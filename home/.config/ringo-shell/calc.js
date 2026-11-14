@@ -15,7 +15,7 @@ function evaluateMath(text) {
 
     if (/^[a-zA-Z]+:\/\//.test(expr) || expr.startsWith("/") || expr.startsWith("~")) return null
 
-    let hasMathOp = /[+\-*/%^]/.test(expr) || /^(sqrt|abs|sin|cos|tan|log|pow)\b/i.test(expr)
+    let hasMathOp = /[+\-*/%^]/.test(expr) || /^(sqrt|abs|sin|cos|tan|log|ln|pow)\b/i.test(expr)
     if (!isExplicit && !hasMathOp) return null
 
     let clean = expr
@@ -23,7 +23,11 @@ function evaluateMath(text) {
         .replace(/÷/g, "/")
         .replace(/\^/g, "**")
         .replace(/\bpi\b/gi, "Math.PI")
-        .replace(/\b(sin|cos|tan|log)\(/gi, (m, f) => "Math." + f.toLowerCase() + "(")
+        .replace(/\b(sin|cos|tan)\(/gi, (m, f) => "Math." + f.toLowerCase() + "(")
+        // log is base 10 as on a calculator; ln is the natural log (after log, so
+        // the Math.log it writes is not matched again)
+        .replace(/\blog\(/gi, "Math.log10(")
+        .replace(/\bln\(/gi, "Math.log(")
         .replace(/\be\b/gi, "Math.E")
         .replace(/\bsqrt\(([^)]+)\)/gi, "Math.sqrt($1)")
         .replace(/\babs\(([^)]+)\)/gi, "Math.abs($1)")
@@ -32,7 +36,7 @@ function evaluateMath(text) {
         .replace(/(\d+(?:\.\d+)?)\s*%\s*(?:of)?\s*(\d+(?:\.\d+)?)/gi, "($1/100 * $2)")
         .replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)")
 
-    let check = clean.replace(/Math\.(PI|E|sqrt|abs|round|pow|sin|cos|tan|log)/g, "")
+    let check = clean.replace(/Math\.(PI|E|sqrt|abs|round|pow|sin|cos|tan|log10|log)/g, "")
     if (/[^0-9.+\-*/%(),\s]/.test(check)) return null
 
     try {

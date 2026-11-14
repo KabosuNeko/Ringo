@@ -38,6 +38,8 @@ ShellRoot {
 
     eq("sum", calc("2+3"), "5")
     eq("sin", calc("sin(0)"), "0")
+    eq("log is base 10", calc("log(100)"), "2")
+    eq("ln is natural", calc("ln(1)"), "0")
     eq("percent of", calc("10% of 50"), "5")
     eq("power", calc("2^10"), "1024")
     eq("code is refused", calc("=alert(1)"), null)

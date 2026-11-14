@@ -246,6 +246,7 @@ ShellRoot {
   property string diagnosticVerdict: ""
 
   Component.onCompleted: {
+    root.checkBattery() // a shell started on a low battery warns now, not at the next 1% drop
     WeatherController.weatherLocation = Config.weatherLocation
     WeatherController.weatherUnits = Config.weatherUnits
     WeatherController.refreshInterval = Config.weatherRefreshInterval
@@ -1889,7 +1890,8 @@ function doctorReport(): string {
   IdleMonitor {
     timeout: Math.max(Config.idleScreenOffSeconds + 1, Config.idleSuspendSeconds)
     enabled: Config.idleSuspendSeconds > 0
-    respectInhibitors: false
+    // a playing video holds an idle inhibitor; it must keep the laptop awake too
+    respectInhibitors: true
     onIsIdleChanged: {
       if (isIdle) NiriController.suspend()
     }
