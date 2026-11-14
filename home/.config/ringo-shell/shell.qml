@@ -8,6 +8,8 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
+import "markup.js" as Markup
+import "battery.js" as Battery
 
 ShellRoot {
   id: root
@@ -349,6 +351,27 @@ function doctorReport(): string {
     function onWallpapersDirChanged() { WallpaperController.slideshowDir = Config.wallpapersDir }
   }
 
+  // Warn once per discharge as the battery crosses 15% and then 5%; plugging in
+  // re-arms both. The bar shows the level too, but only from 20% down.
+  property int batteryWarnedAt: 101
+  function checkBattery(): void {
+    if (!SystemMonitor.hasBattery) return
+    if (SystemMonitor.charging) { root.batteryWarnedAt = 101; return }
+    const level = SystemMonitor.batteryPercentage
+    const mark = Battery.warningMark(level, root.batteryWarnedAt)
+    if (mark === 0) return
+    root.batteryWarnedAt = mark
+    const critical = mark === 5
+    Notifier.post(critical ? "Battery critical" : "Battery low",
+                  level + "% left. Plug in the charger.",
+                  critical ? "battery-caution" : "battery-low", "Ringo", critical ? 2 : 1)
+  }
+  Connections {
+    target: SystemMonitor
+    function onBatteryPercentageChanged(): void { root.checkBattery() }
+    function onChargingChanged(): void { root.checkBattery() }
+  }
+
   // refresh timer only runs while the weather UI is on screen
   readonly property bool weatherUiVisible: weatherPopup.shown || box.miniDashboard
   // playback timer stays off while the control center is closed
@@ -686,6 +709,14 @@ function doctorReport(): string {
           showUnit: false
           Layout.alignment: Qt.AlignVCenter
           onToggleWeather: weatherPopup.shown = !weatherPopup.shown
+        }
+
+        Text {
+          visible: box.hasBattery && !box.charging && box.batteryLevel <= 20
+          text: box.batteryIcon + " " + box.batteryLevel + "%"
+          color: box.batteryIconColor
+          font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.pillScale; weight: 600 }
+          Layout.alignment: Qt.AlignVCenter
         }
 
         Item {
@@ -1487,10 +1518,7 @@ function doctorReport(): string {
 
                   Text {
                     id: bodyText
-                    text: modelData.body ? modelData.body.replace(
-                      /\[([^\]]+)\]\(["']?([^)"']+)["']?\)/g,
-                      '<a href="$2">$1</a>'
-                    ) : ""
+                    text: Markup.notificationBody(modelData.body)
                     textFormat: Text.StyledText
                     linkColor: Theme.accent
                     color: Theme.fg4
@@ -1813,9 +1841,10 @@ function doctorReport(): string {
     actionsSupported: true
     actionIconsSupported: true
     bodySupported: true
-    bodyMarkupSupported: true
+    // bodies are rendered as escaped text plus http(s) links: see markup.js
+    bodyMarkupSupported: false
     bodyHyperlinksSupported: true
-    bodyImagesSupported: true
+    bodyImagesSupported: false
     persistenceSupported: true
     onNotification: notif => {
       notif.tracked = true

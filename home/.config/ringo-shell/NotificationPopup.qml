@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import "markup.js" as Markup
 
 Item {
   id: root
@@ -63,10 +64,7 @@ Item {
       }
 
       Text {
-        text: root.notif ? root.notif.body.replace(
-          /\[([^\]]+)\]\(["']?([^)"']+)["']?\)/g,
-          '<a href="$2">$1</a>'
-        ) : ""
+        text: root.notif ? Markup.notificationBody(root.notif.body) : ""
         textFormat: Text.StyledText
         linkColor: Theme.accent
         color: Theme.fg4
