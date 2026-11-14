@@ -21,13 +21,26 @@ Scope {
     networkTimeout.restart()
   }
 
+  // `nmcli -t` separates fields with ':' and escapes ':' and '\' inside a
+  // field with '\', so a VPN named "work:hn" arrives as "work\:hn".
+  function splitTerse(line: string): var {
+    const fields = [""]
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i]
+      if (c === "\\" && i + 1 < line.length) fields[fields.length - 1] += line[++i]
+      else if (c === ":") fields.push("")
+      else fields[fields.length - 1] += c
+    }
+    return fields
+  }
+
   function parseNetworkDevices(text): void {
     const rows = []
     const lines = text.split("\n")
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim()
       if (line.length === 0) continue
-      const parts = line.split(":")
+      const parts = model.splitTerse(line)
       if (parts.length < 3 || parts[1] !== "ethernet") continue
       rows.push({
         device: parts[0],
@@ -44,7 +57,7 @@ Scope {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim()
       if (line.length === 0) continue
-      const parts = line.split(":")
+      const parts = model.splitTerse(line)
       if (parts.length < 2) continue
       if (parts[1] !== "vpn" && parts[1] !== "wireguard") continue
       rows.push({
