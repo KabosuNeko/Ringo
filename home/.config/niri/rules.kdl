@@ -71,15 +71,6 @@ layer-rule {
     }
 }
 
-layer-rule {
-    match namespace="^ringo-lock$"
-    background-effect {
-        xray true
-        blur true
-        noise 0.05
-        saturation 1
-    }
-}
 
 layer-rule {
     match namespace="^ringo-backdrop$"

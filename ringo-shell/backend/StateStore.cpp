@@ -41,6 +41,10 @@ StateStore::StateStore(QObject *parent) : QObject(parent) {
 StateStore::~StateStore() {
     // The debounce timer is about to die with the object. Persist a pending
     // toggle instead of losing it on logout/reboot.
+    flush();
+}
+
+void StateStore::flush() {
     if (m_saveTimer && m_saveTimer->isActive()) {
         m_saveTimer->stop();
         save();

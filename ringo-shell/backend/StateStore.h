@@ -17,6 +17,8 @@ public:
     QVariant get(const QString &key, const QVariant &fallback = {}) const;
     void set(const QString &key, const QVariant &value);
     void remove(const QString &key);
+    // write a pending change now instead of after the debounce
+    void flush();
 
 private:
     explicit StateStore(QObject *parent = nullptr);
