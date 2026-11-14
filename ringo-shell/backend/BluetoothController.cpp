@@ -239,7 +239,7 @@ void BluetoothController::populateExistingDevices() {
         const auto &interfaces = it.value();
         if (!interfaces.contains(kDeviceIface)) continue;
 
-        applyDeviceProperties(path, interfaces.value(kDeviceIface), /*insertIfMissing=*/true);
+        applyDeviceProperties(path, interfaces.value(kDeviceIface));
     }
 }
 
@@ -250,10 +250,8 @@ void BluetoothController::refreshCurrentDeviceName() {
     emit currentDeviceNameChanged();
 }
 
-void BluetoothController::applyDeviceProperties(const QString &objectPath, const QVariantMap &props,
-                                                  bool insertIfMissing) {
+void BluetoothController::applyDeviceProperties(const QString &objectPath, const QVariantMap &props) {
     const int existingIdx = m_devices->indexOfPath(objectPath);
-    if (existingIdx < 0 && !insertIfMissing) return;
 
     BluetoothDeviceModel::Device d;
     d.objectPath = objectPath;
@@ -269,6 +267,10 @@ void BluetoothController::applyDeviceProperties(const QString &objectPath, const
 
     if (props.contains(QStringLiteral("Address")))
         d.address = props.value(QStringLiteral("Address")).toString();
+    else if (d.address.isEmpty()) // a PropertiesChanged delta that made the device listable
+        d.address = objectPath.section(QStringLiteral("dev_"), 1).replace(QLatin1Char('_'), QLatin1Char(':'));
+    if (props.contains(QStringLiteral("Name")))
+        d.named = !props.value(QStringLiteral("Name")).toString().isEmpty();
     if (props.contains(QStringLiteral("Alias")))
         d.name = props.value(QStringLiteral("Alias")).toString();
     else if (props.contains(QStringLiteral("Name")))
@@ -279,6 +281,13 @@ void BluetoothController::applyDeviceProperties(const QString &objectPath, const
         d.connected = props.value(QStringLiteral("Connected")).toBool();
     if (props.contains(QStringLiteral("RSSI")))
         d.rssi = props.value(QStringLiteral("RSSI")).toInt();
+
+    // A scan reports every BLE advertiser in range, and one without a Name gets
+    // its address as Alias. List only devices with a real name or ones that are ours.
+    if (!d.named && !d.paired && !d.connected) {
+        if (existingIdx >= 0) m_devices->removeDeviceByPath(objectPath);
+        return;
+    }
 
     m_devices->upsertDevice(d);
     refreshCurrentDeviceName();
@@ -313,7 +322,7 @@ void BluetoothController::handleInterfacesAdded(const QDBusMessage &msg) {
     }
 
     if (!interfaces.contains(kDeviceIface)) return;
-    applyDeviceProperties(path, interfaces.value(kDeviceIface), /*insertIfMissing=*/true);
+    applyDeviceProperties(path, interfaces.value(kDeviceIface));
 }
 
 void BluetoothController::handleInterfacesRemoved(const QDBusMessage &msg) {
@@ -353,7 +362,7 @@ void BluetoothController::handlePropertiesChanged(const QDBusMessage &msg) {
 
     if (iface == kDeviceIface && path.startsWith(m_adapterPath)) {
         const QVariantMap changed = args.size() > 1 ? qdbus_cast<QVariantMap>(args.at(1)) : QVariantMap();
-        applyDeviceProperties(path, changed, /*insertIfMissing=*/false);
+        applyDeviceProperties(path, changed);
     }
 
     if (iface == kBatteryIface && path.startsWith(m_adapterPath)) {

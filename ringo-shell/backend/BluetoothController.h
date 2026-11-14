@@ -71,7 +71,7 @@ private:
     void disconnectFromBluez();
     bool findAdapter();               // populates m_adapterPath, m_adapterPowered
     void populateExistingDevices();   // walks GetManagedObjects for org.bluez.Device1
-    void applyDeviceProperties(const QString &objectPath, const QVariantMap &props, bool insertIfMissing);
+    void applyDeviceProperties(const QString &objectPath, const QVariantMap &props);
     QString devicePathForAddress(const QString &address) const;
     void refreshCurrentDeviceName(); // scans the model for a connected device, emits if changed
     void setAdapterName(const QString &name);

@@ -21,6 +21,7 @@ public:
         QString objectPath;   // /org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF
         QString address;      // AA:BB:CC:DD:EE:FF
         QString name;
+        bool named = false;   // bluez reported a real Name, not just an address Alias
         bool paired = false;
         bool connected = false;
         int rssi = -1;
