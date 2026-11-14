@@ -202,7 +202,9 @@ alias gitpkg='pacman -Q | grep -i "\-git" | wc -l'          # List amount of -gi
 alias update='sudo pacman -Syu'
 
 # Get fastest mirrors
-alias mirror="sudo cachyos-rate-mirrors"
+if command -v cachyos-rate-mirrors >/dev/null
+    alias mirror="sudo cachyos-rate-mirrors"
+end
 
 
 # Cleanup orphaned packages
