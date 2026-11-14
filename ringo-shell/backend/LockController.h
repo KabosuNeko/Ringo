@@ -35,7 +35,8 @@ public:
 signals:
     void lockedChanged();
     void authenticatingChanged();
-    void unlockResult(bool success);
+    // `message` is PAM's own text when it gave one (e.g. a faillock lockout).
+    void unlockResult(bool success, const QString &message);
 
 private slots:
     void onPrepareForSleep(bool goingToSleep);
@@ -46,7 +47,7 @@ private:
     void setAuthenticating(bool on);
 
     // Runs on the GUI thread; publishes the outcome.
-    void finishUnlock(bool success);
+    void finishUnlock(bool success, const QString &message);
 
     bool m_locked = false;
     bool m_authenticating = false;

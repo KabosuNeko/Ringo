@@ -67,6 +67,8 @@ qt_add_qml_module(IslandBackend
         backend/BluetoothDeviceModel.cpp
         backend/LockController.h
         backend/LockController.cpp
+        backend/PamConversation.h
+        backend/PamConversation.cpp
         backend/SystemMonitor.h
         backend/SystemMonitor.cpp
         backend/WeatherController.h
@@ -154,9 +156,18 @@ target_include_directories(test_fuzzy_search PRIVATE
 target_link_libraries(test_fuzzy_search PRIVATE Qt6::Core Qt6::Qml)
 add_test(NAME fuzzy_search COMMAND test_fuzzy_search)
 
+add_executable(test_pam_conversation
+    tests/test_pam_conversation.cpp
+    backend/PamConversation.cpp
+)
+target_include_directories(test_pam_conversation PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend)
+target_link_libraries(test_pam_conversation PRIVATE Qt6::Core)
+add_test(NAME pam_conversation COMMAND test_pam_conversation)
+
 # The C++ tests check with assert(); a Release build defines NDEBUG and would
 # compile every check away, so the tests always passed.
-foreach(t test_bluetooth_model test_fuzzy_search)
+foreach(t test_bluetooth_model test_fuzzy_search test_pam_conversation)
     target_compile_options(${t} PRIVATE -UNDEBUG)
 endforeach()
 

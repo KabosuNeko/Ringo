@@ -1,7 +1,9 @@
 #include "LockController.h"
+#include "PamConversation.h"
 #include "StateStore.h"
 
 #include <QByteArray>
+#include <QFile>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
@@ -13,48 +15,13 @@
 
 #include <security/pam_appl.h>
 
-#include <cstdlib>
-#include <cstring>
-
 namespace {
 
-// Answers the password echo-off prompt with the password from tryUnlock();
-// other message styles are left to PAM so it can surface them itself.
-struct ConversationData {
-    const char *password;
-};
-
-int conversation(int numMsg, const struct pam_message **msg,
-                 struct pam_response **resp, void *data) {
-    auto *convData = static_cast<ConversationData *>(data);
-    auto *responses = static_cast<struct pam_response *>(
-        calloc(static_cast<size_t>(numMsg), sizeof(struct pam_response)));
-    if (responses == nullptr) {
-        return PAM_BUF_ERR;
-    }
-
-    for (int i = 0; i < numMsg; ++i) {
-        const int style = msg[i]->msg_style;
-        if (style == PAM_PROMPT_ECHO_OFF || style == PAM_PROMPT_ECHO_ON) {
-            responses[i].resp = strdup(convData->password);
-            if (responses[i].resp == nullptr) {
-                for (int j = 0; j < i; ++j) {
-                    free(responses[j].resp);
-                }
-                free(responses);
-                return PAM_BUF_ERR;
-            }
-        }
-    }
-
-    *resp = responses;
-    return PAM_SUCCESS;
-}
-
 // Runs on the calling (worker) thread; `password` is owned and wiped by the caller.
-bool authenticate(const QByteArray &user, const QByteArray &password) {
-    ConversationData data{password.constData()};
-    struct pam_conv conv = {conversation, &data};
+// `message` receives what PAM wanted the user to read, if anything.
+bool authenticate(const QByteArray &user, const QByteArray &password, QString *message) {
+    PamConversationData data{password.constData(), {}};
+    struct pam_conv conv = {pamConversation, &data};
     pam_handle_t *handle = nullptr;
 
     int result = pam_start("system-auth", user.constData(), &conv, &handle);
@@ -68,6 +35,7 @@ bool authenticate(const QByteArray &user, const QByteArray &password) {
     }
 
     pam_end(handle, result);
+    *message = data.messages;
     return result == PAM_SUCCESS;
 }
 
@@ -76,8 +44,17 @@ bool authenticate(const QByteArray &user, const QByteArray &password) {
 namespace {
 // The login session that is locked. A shell reload, restart or crash starts a
 // new LockController; it must come back locked instead of opening the session.
-// Keyed by session so a fresh login after a reboot is not locked again.
+// Keyed by boot and session: logind numbers sessions from scratch every boot
+// ("c1" again), so a session id alone would lock a fresh login after a reboot.
 const QString kLockedSessionKey = QStringLiteral("lock.session");
+
+QString currentSession() {
+    const QByteArray session = qgetenv("XDG_SESSION_ID");
+    if (session.isEmpty()) return QString();
+    QFile bootId(QStringLiteral("/proc/sys/kernel/random/boot_id"));
+    if (!bootId.open(QIODevice::ReadOnly)) return QString();
+    return QString::fromLatin1(bootId.readAll().trimmed()) + QLatin1Char('/') + QString::fromLocal8Bit(session);
+}
 const QString kLogin1Service = QStringLiteral("org.freedesktop.login1");
 const QString kLogin1Path = QStringLiteral("/org/freedesktop/login1");
 const QString kLogin1Manager = QStringLiteral("org.freedesktop.login1.Manager");
@@ -85,7 +62,7 @@ const QString kLogin1Manager = QStringLiteral("org.freedesktop.login1.Manager");
 
 LockController::LockController(QObject *parent)
     : QObject(parent) {
-    const QString session = QString::fromLocal8Bit(qgetenv("XDG_SESSION_ID"));
+    const QString session = currentSession();
     m_locked = !session.isEmpty()
         && StateStore::instance().get(kLockedSessionKey).toString() == session;
 
@@ -152,7 +129,7 @@ void LockController::tryUnlock(const QString &password) {
 
     const QByteArray user = qgetenv("USER");
     if (user.isEmpty() || password.isEmpty()) {
-        emit unlockResult(false);
+        emit unlockResult(false, QString());
         return;
     }
 
@@ -162,7 +139,8 @@ void LockController::tryUnlock(const QString &password) {
     QPointer<LockController> guard(this);
     QThreadPool::globalInstance()->start(
         [guard, user, password = password.toUtf8()]() mutable {
-            const bool ok = authenticate(user, password);
+            QString message;
+            const bool ok = authenticate(user, password, &message);
             // The password copy lives and dies on this worker thread.
             password.fill('\0');
 
@@ -171,21 +149,21 @@ void LockController::tryUnlock(const QString &password) {
             }
             QMetaObject::invokeMethod(
                 guard.data(),
-                [guard, ok]() {
+                [guard, ok, message]() {
                     if (LockController *self = guard.data()) {
-                        self->finishUnlock(ok);
+                        self->finishUnlock(ok, message);
                     }
                 },
                 Qt::QueuedConnection);
         });
 }
 
-void LockController::finishUnlock(bool success) {
+void LockController::finishUnlock(bool success, const QString &message) {
     setAuthenticating(false);
     if (success) {
         setLocked(false);
     }
-    emit unlockResult(success);
+    emit unlockResult(success, message);
 }
 
 void LockController::setLocked(bool on) {
@@ -194,7 +172,7 @@ void LockController::setLocked(bool on) {
     }
     m_locked = on;
     StateStore &store = StateStore::instance();
-    if (on) store.set(kLockedSessionKey, QString::fromLocal8Bit(qgetenv("XDG_SESSION_ID")));
+    if (on) store.set(kLockedSessionKey, currentSession());
     else store.remove(kLockedSessionKey);
     store.flush(); // a crash right after locking must still find the lock on disk
     emit lockedChanged();

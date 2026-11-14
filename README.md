@@ -127,7 +127,7 @@ ringo-shell call lock lock
 
 `controlCenter`, `miniDashboard`, `appLauncher`, `wallpaperSwitcher`, `powerMenu`, `recordMenu`, `keybinds`, `settings`, `calendar` and `weather` each take `toggle`, `open` or `hide` (`settings page <name>` opens a sub-page); `airplaneMode` takes `on`, `off`, `toggle` or `status`.
 
-The lock screen is an `ext-session-lock` surface: niri keeps the session locked even if the shell crashes or reloads, and the restarted shell locks again (the locked session id is kept in the state file). PAM is the only way to dismiss it.
+The lock screen is an `ext-session-lock` surface: niri keeps the session locked even if the shell crashes or reloads, and the restarted shell locks again (the boot and login session that is locked are kept in the state file, so a fresh login after a reboot is not locked). After repeated wrong passwords the lock screen shows PAM's own message, such as a `pam_faillock` lockout. PAM is the only way to dismiss it.
 
 ## Keybinds
 

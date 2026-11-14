@@ -89,6 +89,7 @@ WlSessionLock {
           Layout.alignment: Qt.AlignHCenter
           visible: false
           text: "Incorrect password"
+          horizontalAlignment: Text.AlignHCenter
           color: Theme.deleting
           font.family: Theme.fontFamily
           font.pixelSize: Theme.fontLg
@@ -182,10 +183,12 @@ WlSessionLock {
     // PAM runs on a worker thread; the outcome lands here on the GUI thread.
     Connections {
       target: LockController
-      function onUnlockResult(success) {
+      function onUnlockResult(success, message) {
         if (success) {
           errorText.visible = false
         } else {
+          // PAM's own words when it has them, e.g. faillock's "account is locked"
+          errorText.text = message.length > 0 ? message : "Incorrect password"
           errorText.visible = true
           shakeAnim.restart()
           passField.forceActiveFocus()
