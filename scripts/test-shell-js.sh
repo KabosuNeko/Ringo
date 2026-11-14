@@ -1,0 +1,72 @@
+#!/bin/sh
+# Headless check for the shell's pure JS helpers: the notification body escaper
+# (untrusted input) and the launcher calculator (runs input through Function()).
+# Needs Quickshell, not a compositor: CI runs it with QT_QPA_PLATFORM=offscreen.
+set -eu
+
+QS=${1:-qs}
+REPO_DIR=$(cd -- "$(dirname "$0")/.." && pwd)
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT INT TERM
+
+for f in markup.js calc.js battery.js WiredVpnModel.qml; do
+    cp "$REPO_DIR/home/.config/ringo-shell/$f" "$TMP/"
+done
+
+cat >"$TMP/shell.qml" <<'EOF'
+import Quickshell
+import QtQuick
+import "markup.js" as Markup
+import "calc.js" as Calc
+import "battery.js" as Battery
+
+ShellRoot {
+  WiredVpnModel { id: wired }
+
+  Component.onCompleted: {
+    const fails = []
+    const eq = (name, got, want) => {
+      if (got !== want) fails.push(name + ": got " + JSON.stringify(got) + ", want " + JSON.stringify(want))
+    }
+    const calc = text => { const r = Calc.evaluateMath(text); return r ? r.result : null }
+
+    eq("img is escaped", Markup.notificationBody('<img src="https://x/t.png">'), '&lt;img src="https://x/t.png"&gt;')
+    eq("https link", Markup.notificationBody("[docs](https://a.b/c)"), '<a href="https://a.b/c">docs</a>')
+    eq("file link stays text", Markup.notificationBody("[x](file:///etc/passwd)"), "[x](file:///etc/passwd)")
+    eq("ampersand", Markup.notificationBody("a & b"), "a &amp; b")
+    eq("no body", Markup.notificationBody(undefined), "")
+
+    eq("sum", calc("2+3"), "5")
+    eq("sin", calc("sin(0)"), "0")
+    eq("percent of", calc("10% of 50"), "5")
+    eq("power", calc("2^10"), "1024")
+    eq("code is refused", calc("=alert(1)"), null)
+    eq("names are refused", calc("1+constructor"), null)
+    // these would evaluate if the character check were gone
+    eq("functions are refused", calc("=(()=>42)()"), null)
+    eq("other Math calls are refused", calc("=Math.max(1,9)"), null)
+
+    eq("nmcli escaped colon", JSON.stringify(wired.splitTerse("work\\:hn:vpn:")), '["work:hn","vpn",""]')
+    eq("nmcli escaped backslash", JSON.stringify(wired.splitTerse("a\\\\:b")), '["a\\\\","b"]')
+    wired.parseNetworkConnections("work\\:hn:vpn:wg0\nhome:802-11-wireless:\n")
+    eq("vpn name keeps its colon", wired.vpnConnections.length === 1 && wired.vpnConnections[0].name, "work:hn")
+
+    eq("battery 15% first", Battery.warningMark(14, 101), 15)
+    eq("battery 15% once", Battery.warningMark(13, 15), 0)
+    eq("battery then 5%", Battery.warningMark(5, 15), 5)
+    eq("battery straight to 5%", Battery.warningMark(3, 101), 5)
+    eq("battery 5% once", Battery.warningMark(2, 5), 0)
+    eq("battery fine", Battery.warningMark(60, 101), 0)
+
+    console.log(fails.length ? "JS_FAIL " + fails.join("; ") : "JS_OK")
+    Qt.quit()
+  }
+}
+EOF
+
+out=$(HOME="$TMP" timeout 12 "$QS" -p "$TMP/shell.qml" 2>&1) || true
+if ! printf '%s\n' "$out" | grep -q 'JS_OK'; then
+    printf '%s\n' "$out"
+    exit 1
+fi
+printf 'shell js: ok\n'

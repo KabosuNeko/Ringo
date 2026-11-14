@@ -13,6 +13,9 @@ int FuzzySearch::score(const QString &pattern, const QString &target) const
 
     const QString pLower = pattern.toLower();
     const QString tLower = target.toLower();
+    // toLower() can change the length ("İ" becomes two code units); read the
+    // original casing only while its indexes still line up with tLower's.
+    const QString &cased = tLower.length() == target.length() ? target : tLower;
 
     if (tLower == pLower) return 1000;
     if (tLower.startsWith(pLower)) return 500 + (100 - std::min<int>(static_cast<int>(target.length()), 100));
@@ -36,13 +39,13 @@ int FuzzySearch::score(const QString &pattern, const QString &target) const
             if (tIdx == 0) {
                 matchScore += 60; // Start of target bonus
             } else {
-                const QChar prevChar = target.at(tIdx - 1);
+                const QChar prevChar = cased.at(tIdx - 1);
                 // Word boundary bonus
                 if (prevChar == QLatin1Char(' ') || prevChar == QLatin1Char('-') ||
                     prevChar == QLatin1Char('_') || prevChar == QLatin1Char('.') ||
                     prevChar == QLatin1Char('/')) {
                     matchScore += 45;
-                } else if (prevChar.isLower() && target.at(tIdx).isUpper()) {
+                } else if (prevChar.isLower() && cased.at(tIdx).isUpper()) {
                     matchScore += 40; // camelCase bonus
                 }
             }

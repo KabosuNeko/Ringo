@@ -13,7 +13,7 @@ jobs:
     name: build IslandBackend
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install dependencies
         run: |
@@ -45,7 +45,7 @@ jobs:
     name: lint scripts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install shellcheck
         run: |
@@ -73,7 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Quickshell
         run: pacman -Syu --noconfirm --needed quickshell
@@ -92,3 +92,8 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: sh scripts/test-config-jsonc.sh
+
+      - name: Notification markup and launcher calculator
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: sh scripts/test-shell-js.sh
