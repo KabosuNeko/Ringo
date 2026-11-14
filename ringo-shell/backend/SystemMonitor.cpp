@@ -1,4 +1,5 @@
 #include "SystemMonitor.h"
+#include <QFileInfo>
 #include <QFile>
 #include <QDBusArgument>
 #include <QDBusConnection>
@@ -111,9 +112,11 @@ void SystemMonitor::pollBandwidth() {
         const QByteArray line = f.readLine();
         int colon = line.indexOf(':');
         if (colon < 0) continue;
-        // skip loopback
-        QByteArray iface = line.left(colon).trimmed();
-        if (iface == "lo") continue;
+        // Physical interfaces only: a VPN (wg0, tun0) or bridge carries traffic
+        // that also crosses the real NIC and would be counted twice. Loopback
+        // has no device either.
+        const QByteArray iface = line.left(colon).trimmed();
+        if (!QFileInfo::exists(QStringLiteral("/sys/class/net/%1/device").arg(QString::fromLatin1(iface)))) continue;
         // fields after colon: rx_bytes ... (8th field) tx_bytes
         const char *p = line.constData() + colon + 1;
         qint64 vals[10];

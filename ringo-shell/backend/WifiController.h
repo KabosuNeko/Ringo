@@ -140,7 +140,6 @@ private:
     bool m_connmanServiceRegistered = false;
     bool m_serviceRegistrationProbed = false;
     QString m_connectedDeviceSignalPath;
-    QString m_connectedDeviceSignalBackend;
     bool m_stateRefreshInProgress = false;
     bool m_stateRefreshPending = false;
     bool m_networkRefreshInProgress = false;

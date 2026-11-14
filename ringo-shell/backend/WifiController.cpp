@@ -909,8 +909,7 @@ void WifiController::reloadSavedConnections() {
 }
 
 void WifiController::reconnectDeviceSignals(const QString &devicePath) {
-    const QString backend = m_backendName;
-    if (m_connectedDeviceSignalPath == devicePath && m_connectedDeviceSignalBackend == backend)
+    if (m_connectedDeviceSignalPath == devicePath)
         return;
 
     disconnectDeviceSignals();
@@ -944,7 +943,6 @@ void WifiController::reconnectDeviceSignals(const QString &devicePath) {
     );
 
     m_connectedDeviceSignalPath = devicePath;
-    m_connectedDeviceSignalBackend = backend;
 }
 
 void WifiController::disconnectDeviceSignals() {
@@ -977,7 +975,6 @@ void WifiController::disconnectDeviceSignals() {
     );
 
     m_connectedDeviceSignalPath.clear();
-    m_connectedDeviceSignalBackend.clear();
 }
 
 QVariant WifiController::getProperty(const QString &service, const QString &path, const QString &interfaceName, const QString &propertyName) const {
