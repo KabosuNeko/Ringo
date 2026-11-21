@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
+import Quickshell.Services.Polkit
 import "markup.js" as Markup
 import "battery.js" as Battery
 
@@ -398,8 +399,8 @@ function doctorReport(): string {
   PanelWindow {
     id: panelWindow
     visible: !LockController.locked
-    readonly property bool overlayActive: box.controlCenter || box.miniDashboard || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer || box.settingsOpen
-    readonly property bool fullKeyboardOverlay: box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer || box.settingsOpen
+    readonly property bool overlayActive: box.polkitOpen || box.controlCenter || box.miniDashboard || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer || box.settingsOpen
+    readonly property bool fullKeyboardOverlay: box.polkitOpen || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer || box.settingsOpen
     WlrLayershell.layer: overlayActive ? WlrLayershell.Overlay : WlrLayershell.Top
     WlrLayershell.namespace: "ringo-shell"
     WlrLayershell.keyboardFocus: fullKeyboardOverlay
@@ -505,17 +506,23 @@ function doctorReport(): string {
       readonly property real dpi: Config.dpiScale * Math.max(1, (panelWindow.screen ? panelWindow.screen.height : 1080) / 1080)
 
       property bool cliphistPreviewing: false
+      // A password prompt outranks everything on the island: it takes it over and
+      // closes the rest (OverlaySlot, toasts and OSDs stay hidden until it is done).
+      readonly property bool polkitOpen: polkitAgent.isActive && polkitAgent.flow !== null
+      onPolkitOpenChanged: if (polkitOpen) root.closeOverlays()
+
       // both overlays are Loader-hosted: reset what outlives a closed instance
       onCliphistOpenChanged: if (!cliphistOpen) cliphistPreviewing = false
       onAppLauncherChanged: if (!appLauncher) pendingLauncherQuery = ""
 
-      readonly property bool slotOpenActive: cliphistOpen || appLauncher
+      readonly property bool slotOpenActive: polkitOpen || cliphistOpen || appLauncher
           || wallpaperSwitcherOpen || powerMenuOpen || recordMenuOpen
           || keybindViewer || settingsOpen
       readonly property bool slotOverlayActive: slotOpenActive
           || cliphistSlot.closing || appLauncherSlot.closing
           || wallpaperSlot.closing || powerSlot.closing
           || recordSlot.closing || keybindSlot.closing || settingsSlot.closing
+          || polkitSlot.closing
       readonly property bool popoverClosing: (!controlCenter && controlCenterPanel.opacity > 0)
           || (!miniDashboard && miniDashboardPanel.opacity > 0)
       readonly property bool popoverActive: slotOverlayActive || controlCenter || miniDashboard || popoverClosing
@@ -526,6 +533,7 @@ function doctorReport(): string {
       // The first shown entry wins; with none, the island hugs the bar row.
       readonly property var surfaceSize: {
         const sizes = [
+          [polkitOpen, 420, polkitSlot.openHeight + 28],
           [activeOsd !== "", 220, 40],
           [notificationModule.active, 320, notificationModule.currentHasActions ? 78 : 52],
           [controlCenter, 410, ccColumn.implicitHeight + 20],
@@ -597,6 +605,7 @@ function doctorReport(): string {
         onExited: box.hovered = false
 
         onClicked: (mouse) => {
+          if (box.polkitOpen) return
 
           if (box.controlCenter) {
             if (mouse.button === Qt.LeftButton)
@@ -822,7 +831,7 @@ function doctorReport(): string {
       }
 
       OsdBar {
-          active: box.activeOsd === "volume"
+          active: box.activeOsd === "volume" && !box.polkitOpen
           icon: volumeModule.icon
           iconColor: volumeModule.muted ? volumeModule.mutedFg : Theme.fg
           percent: volumeModule.vol / 100
@@ -832,7 +841,7 @@ function doctorReport(): string {
       }
 
       OsdBar {
-          active: box.activeOsd === "brightness"
+          active: box.activeOsd === "brightness" && !box.polkitOpen
           icon: brightnessModule.icon
           percent: brightnessModule.percent
           valueText: Math.round(brightnessModule.percent * 100) + "%"
@@ -840,7 +849,7 @@ function doctorReport(): string {
       }
 
       OsdBar {
-        active: box.activeOsd === "battery"
+        active: box.activeOsd === "battery" && !box.polkitOpen
         icon: box.batteryIcon
         iconColor: box.batteryIconColor
         valueText: box.charging ? "Charging" : "Charging stopped"
@@ -852,6 +861,7 @@ function doctorReport(): string {
         id: toastPopup
         active: notificationModule.active
                 && box.activeOsd === ""
+                && !box.polkitOpen
         notif: notificationModule.current
         onDismissRequested: {
           // dismiss() drops the entry from the stack and the queue; advance()
@@ -913,6 +923,23 @@ function doctorReport(): string {
             if (box.wallpaperSwitcherOpen && wallpaperLoader.item)
               wallpaperLoader.item.forceActiveFocus()
           }
+        }
+      }
+
+      // polkit's password prompt (see polkitOpen)
+      OverlaySlot {
+        id: polkitSlot
+        open: box.polkitOpen
+        yieldsToPolkit: false
+        openHeight: polkitLoader.item ? polkitLoader.item.implicitHeight : 0
+
+        Loader {
+          id: polkitLoader
+          anchors.fill: parent
+          active: box.polkitOpen || polkitSlot.closing
+
+          sourceComponent: PolkitPrompt { flow: polkitAgent.flow }
+          onLoaded: item.focusField()
         }
       }
 
@@ -1127,7 +1154,7 @@ function doctorReport(): string {
             if (box.controlCenter) controlCenterPanel.forceActiveFocus()
           }
         }
-        opacity: box.controlCenter && box.activeOsd === "" && !notificationModule.active ? 1 : 0
+        opacity: box.controlCenter && box.activeOsd === "" && !notificationModule.active && !box.polkitOpen ? 1 : 0
         visible: opacity > 0
 
         Behavior on opacity {
@@ -1615,7 +1642,7 @@ function doctorReport(): string {
             if (box.miniDashboard) miniDashboardPanel.forceActiveFocus()
           }
         }
-        opacity: box.miniDashboard
+        opacity: !box.polkitOpen && box.miniDashboard
                  && !notificationModule.active
                  && box.activeOsd === ""
                  && !box.cliphistOpen ? 1 : 0
@@ -1908,5 +1935,8 @@ function doctorReport(): string {
   }
 
   LockScreen {}
+
+  // The session polkit agent; its prompt lives in the island (polkitSlot).
+  PolkitAgent { id: polkitAgent }
 
 }

@@ -1,5 +1,4 @@
 
-spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store" "-max-items" "200"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store" "-max-items" "200"
 spawn-at-startup "sh" "-c" "$HOME/.local/bin/ringo-shell"

@@ -9,6 +9,8 @@ Item {
   property bool blocked: false
   property real openHeight: 0
   property real widthInset: 28
+  // every slot but polkit's own hides while a password prompt holds the island
+  property bool yieldsToPolkit: true
 
   default property alias payload: slot.data
 
@@ -32,7 +34,7 @@ Item {
              : (closing ? Math.max(0, shownWidth - widthInset) : 0)
   // freeze the size during the exit so anchored children do not collapse
   height: open ? openHeight : (closing ? shownHeight : 0)
-  opacity: open && !blocked ? 1 : 0
+  opacity: open && !blocked && !(yieldsToPolkit && box.polkitOpen) ? 1 : 0
   visible: opacity > 0
   enabled: open
 

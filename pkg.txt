@@ -31,7 +31,6 @@ xdg-desktop-portal
 xdg-desktop-portal-gtk
 xdg-desktop-portal-gnome
 xdg-utils
-polkit-gnome
 qt6-wayland
 cmake
 gruvbox-gtk-theme-git
