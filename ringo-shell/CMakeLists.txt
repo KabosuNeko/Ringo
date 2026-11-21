@@ -133,6 +133,20 @@ target_link_libraries(test_wallpaper_modes PRIVATE
 
 add_test(NAME wallpaper_modes COMMAND test_wallpaper_modes)
 
+# The run/stop contract. Failure paths run anywhere; the run/stop part needs a
+# compositor and runs only under scripts/test-wallpaper-engine.sh (nested niri).
+add_executable(test_wallpaper_run
+    tests/test_wallpaper_run.c
+    ${WALLPAPER_DIR}/wallpaper.c
+    ${WALLPAPER_PROTO_DIR}/xdg-shell-protocol.c
+    ${WALLPAPER_PROTO_DIR}/xdg-output-unstable-v1-protocol.c
+    ${WALLPAPER_PROTO_DIR}/wlr-layer-shell-unstable-v1-protocol.c)
+target_compile_definitions(test_wallpaper_run PRIVATE _GNU_SOURCE)
+target_include_directories(test_wallpaper_run PRIVATE ${WALLPAPER_DIR} ${WALLPAPER_PROTO_DIR})
+target_link_libraries(test_wallpaper_run PRIVATE PkgConfig::WAYLAND_CLIENT m Threads::Threads)
+add_test(NAME wallpaper_run COMMAND test_wallpaper_run)
+set_tests_properties(wallpaper_run PROPERTIES ENVIRONMENT "WAYLAND_DISPLAY=")
+
 # Pure model regression: duplicate BlueZ paths and row removal.
 add_executable(test_bluetooth_model
     tests/test_bluetooth_model.cpp
