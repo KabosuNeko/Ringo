@@ -22,7 +22,8 @@ WlSessionLock {
       anchors.fill: parent
       fillMode: Image.PreserveAspectCrop
       asynchronous: true
-      sourceSize: Qt.size(lockSurface.width, lockSurface.height)
+      // pre-blurred at a quarter of the screen; Backdrop.qml loads it the same way
+      sourceSize: Qt.size(Math.ceil(lockSurface.width / 4), Math.ceil(lockSurface.height / 4))
       source: "file://" + Quickshell.env("HOME") + "/.cache/wal/wallpaper_blurred.jpg"
     }
 

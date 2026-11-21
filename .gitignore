@@ -19,3 +19,6 @@ home/.config/fish/fish_variables
 .stow*
 # Agent session state
 .omo/
+
+# crash reports another program left after running from the repo
+.sentry-native/

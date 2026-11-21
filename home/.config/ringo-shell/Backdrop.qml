@@ -31,7 +31,9 @@ PanelWindow {
         fillMode: Image.PreserveAspectCrop
         cache: false
         asynchronous: true
-        sourceSize: Qt.size(Screen.width, Screen.height)
+        // the blur already works at a quarter of the screen (WallpaperController::runBlur):
+        // a full-size texture would hold 16x the pixels for the same look
+        sourceSize: Qt.size(Math.ceil(Screen.width / 4), Math.ceil(Screen.height / 4))
         source: "file://" + Quickshell.env("HOME") + "/.cache/wal/wallpaper_blurred.jpg"
     }
 
