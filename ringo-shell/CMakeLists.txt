@@ -73,8 +73,6 @@ qt_add_qml_module(IslandBackend
         backend/SystemMonitor.cpp
         backend/WeatherController.h
         backend/WeatherController.cpp
-        backend/MprisController.h
-        backend/MprisController.cpp
         backend/BrightnessController.h
         backend/BrightnessController.cpp
         backend/NiriController.h

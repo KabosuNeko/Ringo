@@ -209,10 +209,10 @@ ShellRoot {
 
   IpcHandler {
     target: "media"
-    function playPause(): void { MprisController.playPause() }
-    function next(): void { MprisController.next() }
-    function prev(): void { MprisController.prev() }
-    function stop(): void { MprisController.stop() }
+    function playPause(): void { Media.playPause() }
+    function next(): void { Media.next() }
+    function prev(): void { Media.prev() }
+    function stop(): void { Media.stop() }
   }
 
   IpcHandler {
@@ -378,7 +378,7 @@ function doctorReport(): string {
   readonly property bool weatherUiVisible: weatherPopup.shown || box.miniDashboard
   // playback timer stays off while the control center is closed
   Binding {
-    target: MprisController
+    target: Media
     property: "active"
     value: box.controlCenter
   }

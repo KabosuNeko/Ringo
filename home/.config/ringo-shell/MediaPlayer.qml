@@ -6,17 +6,17 @@ import IslandBackend
 Rectangle {
     id: mediaCard
     Layout.fillWidth: true
-    implicitHeight: MprisController.hasPlayer ? 116 : 0
+    implicitHeight: Media.hasPlayer ? 116 : 0
     radius: Theme.radiusLg
     color: Theme.cardBg
-    visible: MprisController.hasPlayer
+    visible: Media.hasPlayer
     clip: true
     border.color: Theme.cardBorder
     border.width: 1
 
-    property real mprisProgress: MprisController.progress
-    property string mprisTimePlayed: formatMprisTime(MprisController.polledPosition)
-    property string mprisTimeTotal: formatMprisTime(MprisController.polledLength)
+    property real mprisProgress: Media.progress
+    property string mprisTimePlayed: formatMprisTime(Media.polledPosition)
+    property string mprisTimeTotal: formatMprisTime(Media.polledLength)
 
     function formatMprisTime(val) {
         let n = Number(val)
@@ -59,9 +59,9 @@ Rectangle {
                     Image {
                         id: artImg
                         anchors.fill: parent
-                        source: MprisController.artUrl
+                        source: Media.artUrl
                         fillMode: Image.PreserveAspectCrop
-                        visible: MprisController.artUrl !== "" && status !== Image.Error
+                        visible: Media.artUrl !== "" && status !== Image.Error
                         asynchronous: true
                         // album art need not stay decoded once the control center is closed
                         cache: false
@@ -70,7 +70,7 @@ Rectangle {
 
                     Text {
                         anchors.centerIn: parent
-                        visible: MprisController.artUrl === "" || artImg.status === Image.Error || artImg.status === Image.Null
+                        visible: Media.artUrl === "" || artImg.status === Image.Error || artImg.status === Image.Null
                         text: "\uf001"
                         font.family: Theme.nerdFontFamily
                         font.pixelSize: Theme.fontXxl
@@ -88,7 +88,7 @@ Rectangle {
                     spacing: 6
 
                     Text {
-                        text: MprisController.track !== "" ? MprisController.track : "Nothing playing"
+                        text: Media.track !== "" ? Media.track : "Nothing playing"
                         color: Theme.fg
                         font { family: Theme.fontFamily; pixelSize: Theme.fontMd; weight: 700 }
                         elide: Text.ElideRight
@@ -100,7 +100,7 @@ Rectangle {
                         color: Theme.chipBg
                         implicitHeight: 16
                         implicitWidth: tagText.implicitWidth + 8
-                        visible: MprisController.playing
+                        visible: Media.playing
 
                         Text {
                             id: tagText
@@ -113,7 +113,7 @@ Rectangle {
                 }
 
                 Text {
-                    text: MprisController.artist !== "" ? MprisController.artist : "Unknown Artist"
+                    text: Media.artist !== "" ? Media.artist : "Unknown Artist"
                     color: Theme.fg4
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
                     elide: Text.ElideRight
@@ -137,7 +137,7 @@ Rectangle {
                         Accessible.name: "Previous track"
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: MprisController.prev()
+                        onClicked: Media.prev()
                     }
                 }
 
@@ -152,7 +152,7 @@ Rectangle {
 
                     Text {
                         anchors.centerIn: parent
-                        text: MprisController.playing ? "󰏤" : "󰐊"
+                        text: Media.playing ? "󰏤" : "󰐊"
                         font.family: Theme.nerdFontFamily
                         font.pixelSize: Theme.fontXl
                         color: Theme.bg
@@ -162,10 +162,10 @@ Rectangle {
                     MouseArea {
                         id: playMouse
                         Accessible.role: Accessible.Button
-                        Accessible.name: MprisController.playing ? "Pause" : "Play"
+                        Accessible.name: Media.playing ? "Pause" : "Play"
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: MprisController.playPause()
+                        onClicked: Media.playPause()
                     }
                 }
 
@@ -181,7 +181,7 @@ Rectangle {
                         Accessible.name: "Next track"
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: MprisController.next()
+                        onClicked: Media.next()
                     }
                 }
             }
@@ -215,10 +215,10 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: (mouse) => {
-                        let len = MprisController.polledLength
+                        let len = Media.polledLength
                         if (len <= 0) return
                         let ratio = mouse.x / width
-                        MprisController.seek(ratio * len)
+                        Media.seek(ratio * len)
                     }
                 }
             }

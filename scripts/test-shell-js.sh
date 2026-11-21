@@ -9,7 +9,7 @@ REPO_DIR=$(cd -- "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
-for f in markup.js calc.js battery.js WiredVpnModel.qml; do
+for f in markup.js calc.js battery.js media.js WiredVpnModel.qml; do
     cp "$REPO_DIR/home/.config/ringo-shell/$f" "$TMP/"
 done
 
@@ -19,6 +19,7 @@ import QtQuick
 import "markup.js" as Markup
 import "calc.js" as Calc
 import "battery.js" as Battery
+import "media.js" as Media
 
 ShellRoot {
   WiredVpnModel { id: wired }
@@ -59,6 +60,17 @@ ShellRoot {
     eq("battery straight to 5%", Battery.warningMark(3, 101), 5)
     eq("battery 5% once", Battery.warningMark(2, 5), 0)
     eq("battery fine", Battery.warningMark(60, 101), 0)
+
+    const playing = { isPlaying: true, paused: false }
+    const pausedA = { isPlaying: false, paused: true }
+    const pausedB = { isPlaying: false, paused: true }
+    const stopped = { isPlaying: false, paused: false }
+    eq("media prefers playing", Media.pickPlayer([pausedA, playing], pausedA), playing)
+    eq("media keeps the last paused", Media.pickPlayer([pausedA, pausedB], pausedB), pausedB)
+    eq("media any paused", Media.pickPlayer([stopped, pausedA], null), pausedA)
+    eq("media none", Media.pickPlayer([], null), null)
+    eq("media youtube art", Media.artUrl("", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1"), "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
+    eq("media own art wins", Media.artUrl("file:///a.png", "https://youtu.be/x"), "file:///a.png")
 
     console.log(fails.length ? "JS_FAIL " + fails.join("; ") : "JS_OK")
     Qt.quit()
