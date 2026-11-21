@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Services.UPower
 import IslandBackend
 
 Item {
@@ -186,7 +187,15 @@ Item {
       Layout.fillWidth: true
       Layout.preferredHeight: 44
       radius: Theme.radiusLg
-      readonly property string currentProfile: PowerProfileController.activeProfile
+      readonly property string currentProfile: PowerProfiles.profile === PowerProfile.PowerSaver ? "power-saver"
+                                             : PowerProfiles.profile === PowerProfile.Performance ? "performance"
+                                             : "balanced"
+
+      function cycleProfile(): void {
+        const order = [PowerProfile.PowerSaver, PowerProfile.Balanced]
+        if (PowerProfiles.hasPerformanceProfile) order.push(PowerProfile.Performance)
+        PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length]
+      }
       readonly property bool isCustomProfile: currentProfile !== "balanced" && currentProfile !== ""
 
       color: isCustomProfile
@@ -248,7 +257,7 @@ Item {
         id: ppMouse
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: PowerProfileController.cycleNext()
+        onClicked: ppBtn.cycleProfile()
       }
     }
 
