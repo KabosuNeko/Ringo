@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Services.Notifications
 import QtQuick
 import IslandBackend
 
@@ -109,7 +110,8 @@ Item {
 
   // pending queue is capped like the stack so a burst cannot grow it unbounded
   function schedule(entry): void {
-    if (dndEnabled) return
+    // Quiet mode holds popups back, but a critical one (battery at 5%) still shows.
+    if (dndEnabled && !(entry.notif && entry.notif.urgency === NotificationUrgency.Critical)) return
     queue.push(entry)
     while (queue.length > maxStored) queue.shift()
     if (!current) advance()
