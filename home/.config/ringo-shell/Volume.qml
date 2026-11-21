@@ -5,8 +5,11 @@ import QtQuick.Layouts
 RowLayout {
   id: root
   signal volumeChanged
-  onVolChanged: root.volumeChanged()
-  onMutedChanged: root.volumeChanged()
+  // PipeWire answers after startup: its first volume is not a key press
+  property bool settled: false
+  onReadyChanged: if (ready) Qt.callLater(() => root.settled = true)
+  onVolChanged: if (root.settled) root.volumeChanged()
+  onMutedChanged: if (root.settled) root.volumeChanged()
   property string fg: Theme.fg
   property string mutedFg: Theme.deleting
   property var sink: Pipewire.defaultAudioSink

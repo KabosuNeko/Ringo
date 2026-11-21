@@ -14,10 +14,6 @@ class SystemMonitor final : public QObject {
     Q_PROPERTY(QString ip READ ip NOTIFY ipChanged)
     Q_PROPERTY(QString iface READ iface NOTIFY ifaceChanged)
     Q_PROPERTY(bool vpn READ vpn NOTIFY vpnChanged)
-    Q_PROPERTY(bool hasBattery READ hasBattery NOTIFY hasBatteryChanged)
-    Q_PROPERTY(int batteryPercentage READ batteryPercentage NOTIFY batteryPercentageChanged)
-    Q_PROPERTY(bool charging READ charging NOTIFY chargingChanged)
-    Q_PROPERTY(QString batteryIcon READ batteryIcon NOTIFY batteryIconChanged)
     Q_PROPERTY(QString uptime READ uptime NOTIFY uptimeChanged)
 
     Q_PROPERTY(QString username READ username CONSTANT)
@@ -40,11 +36,7 @@ public:
     QString ip() const { return m_ip; }
     QString iface() const { return m_iface; }
     bool vpn() const { return m_vpn; }
-    bool hasBattery() const { return m_hasBattery; }
 
-    int batteryPercentage() const { return m_batteryPercentage; }
-    bool charging() const { return m_charging; }
-    QString batteryIcon() const { return m_batteryIcon; }
     QString uptime() const { return m_uptime; }
     int cpuPercent() const { return m_cpuPercent; }
     int ramPercent() const { return m_ramPercent; }
@@ -57,10 +49,6 @@ signals:
     void ipChanged();
     void ifaceChanged();
     void vpnChanged();
-    void hasBatteryChanged();
-    void batteryPercentageChanged();
-    void chargingChanged();
-    void batteryIconChanged();
     void uptimeChanged();
     void cpuPercentChanged();
     void ramPercentChanged();
@@ -71,13 +59,10 @@ private slots:
     void pollBandwidth();
     void pollNetwork();
     void pollUptime();
-    void pollBattery();
-    void handleUPowerPropertiesChanged(const QString &interface, const QVariantMap &changed, const QStringList &invalidated);
 
 private:
     static QString fmtRate(double bps);
     static QString fmtUptime(double seconds);
-    void updateBatteryIcon();
     void pollCpu();
     void pollRam();
     void setRxRate(const QString &v);
@@ -85,9 +70,6 @@ private:
     void setIp(const QString &v);
     void setIface(const QString &v);
     void setVpn(bool v);
-    void setHasBattery(bool v);
-    void setBatteryPercentage(int v);
-    void setCharging(bool v);
     void setUptime(const QString &v);
 
     QString m_rxRate = QStringLiteral("... ");
@@ -95,10 +77,6 @@ private:
     QString m_ip = QStringLiteral("...");
     QString m_iface = QStringLiteral("...");
     bool m_vpn = false;
-    bool m_hasBattery = false;
-    int m_batteryPercentage = 0;
-    bool m_charging = false;
-    QString m_batteryIcon = QStringLiteral("󰂃");
     QString m_uptime = QStringLiteral("...");
 
     int m_cpuPercent = 0;

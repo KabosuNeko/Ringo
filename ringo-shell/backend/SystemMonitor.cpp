@@ -1,14 +1,7 @@
 #include "SystemMonitor.h"
 #include <QFileInfo>
 #include <QFile>
-#include <QDBusArgument>
-#include <QDBusConnection>
-#include <QDBusInterface>
-#include <QDBusMessage>
-#include <QDBusObjectPath>
-#include <QDBusReply>
 #include <QNetworkInterface>
-#include <QVariantMap>
 #include <cmath>
 #include <algorithm>
 
@@ -26,18 +19,6 @@ SystemMonitor::SystemMonitor(QObject *parent) : QObject(parent) {
     m_uptimeTimer.setInterval(60000);
     m_uptimeTimer.setSingleShot(false);
     connect(&m_uptimeTimer, &QTimer::timeout, this, &SystemMonitor::pollUptime);
-
-    // UPower PropertiesChanged fires reliably on this object, so there is no
-    // polling timer; the bar is fed by this signal plus the initial read below.
-    QDBusConnection::systemBus().connect(
-        QStringLiteral("org.freedesktop.UPower"),
-        QStringLiteral("/org/freedesktop/UPower/devices/DisplayDevice"),
-        QStringLiteral("org.freedesktop.DBus.Properties"),
-        QStringLiteral("PropertiesChanged"),
-        this, SLOT(handleUPowerPropertiesChanged(QString,QVariantMap,QStringList)));
-
-    // One read so the bar has a value before the first signal.
-    pollBattery();
 }
 
 void SystemMonitor::setTelemetryActive(bool active) {
@@ -97,9 +78,6 @@ void SystemMonitor::setTxRate(const QString &v) { if (m_txRate==v) return; m_txR
 void SystemMonitor::setIp(const QString &v) { if (m_ip==v) return; m_ip=v; emit ipChanged(); }
 void SystemMonitor::setIface(const QString &v) { if (m_iface==v) return; m_iface=v; emit ifaceChanged(); }
 void SystemMonitor::setVpn(bool v) { if (m_vpn==v) return; m_vpn=v; emit vpnChanged(); }
-void SystemMonitor::setHasBattery(bool v) { if (m_hasBattery==v) return; m_hasBattery=v; emit hasBatteryChanged(); }
-void SystemMonitor::setBatteryPercentage(int v) { if (m_batteryPercentage==v) return; m_batteryPercentage=v; emit batteryPercentageChanged(); }
-void SystemMonitor::setCharging(bool v) { if (m_charging==v) return; m_charging=v; emit chargingChanged(); }
 void SystemMonitor::setUptime(const QString &v) { if (m_uptime==v) return; m_uptime=v; emit uptimeChanged(); }
 
 void SystemMonitor::pollBandwidth() {
@@ -279,85 +257,4 @@ void SystemMonitor::pollUptime() {
     QByteArray data = f.readAll();
     double secs = data.split(' ')[0].toDouble();
     setUptime(fmtUptime(secs));
-}
-
-void SystemMonitor::pollBattery() {
-    const QString upower = QStringLiteral("org.freedesktop.UPower");
-    auto readBattery = [&](const QString &path) -> bool {
-        QDBusInterface battery(upower, path,
-                               QStringLiteral("org.freedesktop.DBus.Properties"),
-                               QDBusConnection::systemBus());
-        QDBusReply<QVariant> presentReply = battery.call(
-            QStringLiteral("Get"), QStringLiteral("org.freedesktop.UPower.Device"),
-            QStringLiteral("IsPresent"));
-        if (presentReply.isValid() && !presentReply.value().toBool()) return false;
-        QDBusReply<QVariant> pctReply = battery.call(
-            QStringLiteral("Get"), QStringLiteral("org.freedesktop.UPower.Device"),
-            QStringLiteral("Percentage"));
-        if (!pctReply.isValid()) return false;
-        QDBusReply<QVariant> stateReply = battery.call(
-            QStringLiteral("Get"), QStringLiteral("org.freedesktop.UPower.Device"),
-            QStringLiteral("State"));
-        const uint state = stateReply.isValid() ? stateReply.value().toUInt() : 2;
-        setHasBattery(true);
-        setBatteryPercentage(int(std::round(pctReply.value().toDouble())));
-        setCharging(state == 1 || state == 4);
-        updateBatteryIcon();
-        return true;
-    };
-
-    const QString displayPath = QStringLiteral("/org/freedesktop/UPower/devices/DisplayDevice");
-    if (readBattery(displayPath)) return;
-
-    // DisplayDevice can be absent on some UPower setups. Enumerate the real
-    // battery objects instead of assuming BAT0 (this laptop is BAT1).
-    QDBusMessage request = QDBusMessage::createMethodCall(
-        upower, QStringLiteral("/org/freedesktop/UPower"),
-        QStringLiteral("org.freedesktop.UPower"), QStringLiteral("EnumerateDevices"));
-    const QDBusMessage reply = QDBusConnection::systemBus().call(request);
-    QList<QDBusObjectPath> paths;
-    if (reply.type() != QDBusMessage::ErrorMessage && !reply.arguments().isEmpty()) {
-        const QVariant arg = reply.arguments().constFirst();
-        if (arg.userType() == qMetaTypeId<QDBusArgument>())
-            paths = qdbus_cast<QList<QDBusObjectPath>>(qvariant_cast<QDBusArgument>(arg));
-        else
-            paths = arg.value<QList<QDBusObjectPath>>();
-    }
-    for (const QDBusObjectPath &path : paths) {
-        if (!path.path().contains(QStringLiteral("battery"))) continue;
-        if (readBattery(path.path())) return;
-    }
-    setHasBattery(false);
-}
-
-void SystemMonitor::handleUPowerPropertiesChanged(const QString &interface, const QVariantMap &changed, const QStringList &) {
-    if (interface != QStringLiteral("org.freedesktop.UPower.Device")) return;
-    if (changed.contains(QStringLiteral("Percentage"))) setBatteryPercentage(int(std::round(changed.value(QStringLiteral("Percentage")).toDouble())));
-    if (changed.contains(QStringLiteral("State"))) {
-        uint s = changed.value(QStringLiteral("State")).toUInt();
-        setCharging(s == 1 || s == 4);
-    }
-    if (changed.contains(QStringLiteral("Percentage")) || changed.contains(QStringLiteral("State")))
-        updateBatteryIcon();
-    if (changed.contains(QStringLiteral("IsPresent"))) {
-        bool p = changed.value(QStringLiteral("IsPresent")).toBool();
-        setHasBattery(p);
-    }
-}
-
-void SystemMonitor::updateBatteryIcon() {
-    QString icon;
-    if (!m_hasBattery) { icon = QStringLiteral("󰂃"); }
-    else if (m_charging) { icon = QStringLiteral("󰂄"); }
-    else {
-        int p = m_batteryPercentage;
-        if (p >= 90) icon = QStringLiteral("󰁹");
-        else if (p >= 80) icon = QStringLiteral("󰂂");
-        else if (p >= 60) icon = QStringLiteral("󰂀");
-        else if (p >= 40) icon = QStringLiteral("󰁿");
-        else if (p >= 20) icon = QStringLiteral("󰁽");
-        else if (p >= 10) icon = QStringLiteral("󰁻");
-        else icon = QStringLiteral("󰂃");
-    }
-    if (m_batteryIcon != icon) { m_batteryIcon = icon; emit batteryIconChanged(); }
 }

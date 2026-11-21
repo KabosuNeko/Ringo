@@ -7,3 +7,14 @@ function warningMark(level, warnedAt) {
         if (level <= mark && mark < warnedAt) return mark
     return 0
 }
+
+// Nerd-font glyph for the level: a plug while charging, an empty cell for a
+// missing or nearly empty battery.
+function icon(level, charging, present) {
+    if (!present) return "󰂃"
+    if (charging) return "󰂄"
+    const steps = [[90, "󰁹"], [80, "󰂂"], [60, "󰂀"], [40, "󰁿"], [20, "󰁽"], [10, "󰁻"]]
+    for (const [min, glyph] of steps)
+        if (level >= min) return glyph
+    return "󰂃"
+}

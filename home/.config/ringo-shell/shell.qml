@@ -9,6 +9,7 @@ import QtQuick.Controls
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import Quickshell.Services.Polkit
+import Quickshell.Services.UPower
 import "markup.js" as Markup
 import "battery.js" as Battery
 
@@ -357,9 +358,9 @@ function doctorReport(): string {
   // re-arms both. The bar shows the level too, but only from 20% down.
   property int batteryWarnedAt: 101
   function checkBattery(): void {
-    if (!SystemMonitor.hasBattery) return
-    if (SystemMonitor.charging) { root.batteryWarnedAt = 101; return }
-    const level = SystemMonitor.batteryPercentage
+    if (!box.hasBattery) return
+    if (box.charging) { root.batteryWarnedAt = 101; return }
+    const level = box.batteryLevel
     const mark = Battery.warningMark(level, root.batteryWarnedAt)
     if (mark === 0) return
     root.batteryWarnedAt = mark
@@ -369,8 +370,10 @@ function doctorReport(): string {
                   critical ? "battery-caution" : "battery-low", "Ringo", critical ? 2 : 1)
   }
   Connections {
-    target: SystemMonitor
-    function onBatteryPercentageChanged(): void { root.checkBattery() }
+    target: box
+    // hasBattery turns true once UPower has answered, after startup
+    function onHasBatteryChanged(): void { root.checkBattery() }
+    function onBatteryLevelChanged(): void { root.checkBattery() }
     function onChargingChanged(): void { root.checkBattery() }
   }
 
@@ -473,17 +476,22 @@ function doctorReport(): string {
       property bool settingsOpen: false
       property string settingsPage: "main"
 
-      readonly property bool hasBattery: SystemMonitor.hasBattery
-      readonly property bool charging: SystemMonitor.charging
-      readonly property string batteryIconColor: !SystemMonitor.hasBattery
-        || SystemMonitor.charging
-        || SystemMonitor.batteryPercentage >= 40
+      readonly property var batteryDevice: UPower.displayDevice
+      readonly property bool hasBattery: batteryDevice.ready && batteryDevice.isLaptopBattery
+                                         && batteryDevice.isPresent
+      readonly property bool charging: batteryDevice.state === UPowerDeviceState.Charging
+                                       || batteryDevice.state === UPowerDeviceState.FullyCharged
+      readonly property int batteryLevel: Math.round(batteryDevice.percentage * 100)
+      readonly property string batteryIconColor: !hasBattery || charging || batteryLevel >= 40
         ? Theme.batteryGood
-        : SystemMonitor.batteryPercentage >= 20 ? Theme.batteryWarn : Theme.batteryCritical
-      readonly property int batteryLevel: SystemMonitor.batteryPercentage
-      readonly property string batteryIcon: SystemMonitor.batteryIcon
+        : batteryLevel >= 20 ? Theme.batteryWarn : Theme.batteryCritical
+      readonly property string batteryIcon: Battery.icon(batteryLevel, charging, hasBattery)
+      // UPower answers after startup: the first charging value is not a plug event
+      property bool batterySettled: false
+      onHasBatteryChanged: if (hasBattery) Qt.callLater(() => box.batterySettled = true)
 
       onChargingChanged: {
+        if (!box.batterySettled) return
         if (!box.controlCenter) box.activeOsd = "battery"
         osdHideTimer.interval = Config.osdDuration
         osdHideTimer.restart()
