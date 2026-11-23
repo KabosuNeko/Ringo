@@ -33,7 +33,7 @@ State split (do not mix these):
 | `ringo-shell/backend/engines/wallpaper/` | Vendored wallpaper renderer (layer-shell; the shell's Qt decoder hands it pixels) |
 | `home/.config/niri/autostart.kdl` | What starts with the session; the night light is started by `NightLightController`, not from here |
 | `home/.config/niri/` | Compositor config: `config.kdl` includes `keybinds/rules/settings/autostart.kdl` |
-| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `screenshot.sh`, `color-picker.sh`, `scratchpad.sh` |
+| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh` |
 | `scripts/` | `gen-keybinds-doc.sh` (docs generator + `--check`) |
 | `docs/KEYBINDS.md` | **Generated** reference — never edit by hand |
 | `home/` | GNU Stow package; every file is symlinked into `$HOME` |
