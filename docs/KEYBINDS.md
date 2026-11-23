@@ -41,6 +41,8 @@ Regenerate with `scripts/gen-keybinds-doc.sh` after changing either file
 | `Print` | `screenshot` |
 | `Ctrl+Print` | `screenshot-screen` |
 | `Alt+Print` | `screenshot-window` |
+| `Mod+Print` | Screenshot Region and Annotate — `spawn-sh "screenshot.sh annotate"` |
+| `Mod+Shift+Print` | Copy Text from Screen Region (OCR) — `spawn-sh "screenshot.sh ocr"` |
 | `Mod+F11` | Record Screen — `spawn-sh "record.sh"` |
 
 ## Windows & layout

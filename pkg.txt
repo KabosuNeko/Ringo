@@ -40,6 +40,12 @@ python-pywal16
 niri
 xwayland-satellite
 wl-screenrec-git
+grim
+slurp
+satty
+tesseract
+tesseract-data-eng
+tesseract-data-vie
 eza
 bat
 fd

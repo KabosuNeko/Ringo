@@ -24,6 +24,8 @@ binds {
     Print { screenshot; }
     Ctrl+Print { screenshot-screen; }
     Alt+Print { screenshot-window; }
+    Mod+Print hotkey-overlay-title="Screenshot Region and Annotate" { spawn-sh "screenshot.sh annotate"; }
+    Mod+Shift+Print hotkey-overlay-title="Copy Text from Screen Region (OCR)" { spawn-sh "screenshot.sh ocr"; }
 
     Mod+F11 hotkey-overlay-title="Record Screen" { spawn-sh "record.sh"; }
 
