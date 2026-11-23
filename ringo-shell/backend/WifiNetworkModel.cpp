@@ -82,3 +82,14 @@ std::optional<WifiNetworkModel::NetworkEntry> WifiNetworkModel::networkForSsid(c
 
     return std::nullopt;
 }
+
+QString WifiNetworkModel::keyMgmtFor(uint privacyFlags, uint wpaFlags, uint rsnFlags) {
+    // NM_802_11_AP_SEC_KEY_MGMT_* bits of WpaFlags/RsnFlags
+    constexpr uint kPsk = 0x100, k8021x = 0x200, kSae = 0x400;
+    const uint keys = wpaFlags | rsnFlags;
+    if (keys & kPsk) return QStringLiteral("wpa-psk");
+    if (keys & kSae) return QStringLiteral("sae");
+    if (keys & k8021x) return QStringLiteral("wpa-eap");
+    if (privacyFlags & 0x1) return QStringLiteral("wep");
+    return QStringLiteral("none");
+}

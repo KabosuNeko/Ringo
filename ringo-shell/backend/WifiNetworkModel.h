@@ -8,11 +8,15 @@ class WifiNetworkModel final : public QAbstractListModel {
     Q_OBJECT
 
 public:
+    // NetworkManager key-mgmt for an access point's flags: "none" for open,
+    // "wpa-psk", "sae" (WPA3 only), "wpa-eap" (802.1X) or "wep".
+    static QString keyMgmtFor(uint privacyFlags, uint wpaFlags, uint rsnFlags);
+
     struct NetworkEntry {
         QString objectPath;
         QString ssid;
         QString displayName;
-        QString type;
+        QString type;  // keyMgmtFor()
         int signal = 0;
         bool secure = false;
         bool savedConnection = false;

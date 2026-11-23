@@ -170,6 +170,16 @@ ColumnLayout {
     }
   }
 
+  Text {
+    visible: WifiController.enabled
+    Layout.fillWidth: true
+    Layout.leftMargin: 10
+    text: "Right-click a saved network to forget it"
+    color: Theme.fg5
+    font { family: Theme.fontFamily; pixelSize: Theme.fontXs }
+    elide: Text.ElideRight
+  }
+
   Flickable {
     id: wifiList
 
@@ -216,7 +226,11 @@ ColumnLayout {
             if (!wifiNetRow.rowEnabled) return
             panel.selectRow(wifiNetRow.rowIndex)
             if (connected) { WifiController.disconnectCurrent(); return }
-            if (savedConnection || !secure) { WifiController.connectToNetwork(ssid); return }
+            // enterprise and WEP fail in the backend with a message, without a password prompt
+            if (savedConnection || !secure || type === "wpa-eap" || type === "wep") {
+              WifiController.connectToNetwork(ssid)
+              return
+            }
             panel.startPassword(ssid)
           }
 
@@ -225,8 +239,16 @@ ColumnLayout {
           MouseArea {
             anchors.fill: parent
             cursorShape: wifiNetRow.rowEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             enabled: wifiNetRow.rowEnabled
-            onClicked: wifiNetRow.activate()
+            onClicked: (mouse) => {
+              if (mouse.button === Qt.RightButton) {
+                panel.selectRow(wifiNetRow.rowIndex)
+                if (savedConnection) WifiController.forgetNetwork(ssid)
+                return
+              }
+              wifiNetRow.activate()
+            }
           }
 
           RowLayout {

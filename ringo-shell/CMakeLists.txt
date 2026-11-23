@@ -157,6 +157,15 @@ target_include_directories(test_bluetooth_model PRIVATE
 target_link_libraries(test_bluetooth_model PRIVATE Qt6::Core)
 add_test(NAME bluetooth_model COMMAND test_bluetooth_model)
 
+add_executable(test_wifi_keymgmt
+    tests/test_wifi_keymgmt.cpp
+    backend/WifiNetworkModel.cpp
+)
+target_include_directories(test_wifi_keymgmt PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend)
+target_link_libraries(test_wifi_keymgmt PRIVATE Qt6::Core)
+add_test(NAME wifi_keymgmt COMMAND test_wifi_keymgmt)
+
 add_executable(test_fuzzy_search
     tests/test_fuzzy_search.cpp
     backend/FuzzySearch.cpp
@@ -177,7 +186,7 @@ add_test(NAME pam_conversation COMMAND test_pam_conversation)
 
 # The C++ tests check with assert(); a Release build defines NDEBUG and would
 # compile every check away, so the tests always passed.
-foreach(t test_bluetooth_model test_fuzzy_search test_pam_conversation)
+foreach(t test_bluetooth_model test_wifi_keymgmt test_fuzzy_search test_pam_conversation)
     target_compile_options(${t} PRIVATE -UNDEBUG)
 endforeach()
 

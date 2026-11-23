@@ -45,7 +45,6 @@ constexpr auto kConnmanService = "net.connman";
 constexpr auto kRootPath = "/";
 
 constexpr uint kWifiDeviceType = 2;
-constexpr uint kAccessPointPrivacyFlag = 0x1;
 
 QDBusArgument &operator<<(QDBusArgument &argument, const ConnectionSettingsMap &settings) {
     argument.beginMap(QMetaType::fromType<QString>(), QMetaType::fromType<QVariantMap>());
@@ -392,7 +391,7 @@ void WifiController::connectToNetwork(const QString &ssid, const QString &passwo
     if (selectedNetwork->savedConnection) {
         ok = activateSavedConnection(trimmedSsid, accessPointPath);
     } else {
-        ok = addAndActivateConnection(trimmedSsid, accessPointPath, password, selectedNetwork->secure);
+        ok = addAndActivateConnection(trimmedSsid, accessPointPath, password, selectedNetwork->type);
     }
 
     m_actionInProgress = false;
@@ -403,6 +402,28 @@ void WifiController::connectToNetwork(const QString &ssid, const QString &passwo
 
     m_savedConnectionsDirty = true;
     setInfoMessage(QStringLiteral("Connecting to %1...").arg(trimmedSsid));
+    refreshStateInternal();
+}
+
+void WifiController::forgetNetwork(const QString &ssid) {
+    clearMessages();
+    const QString connectionPath = m_savedConnectionsBySsid.value(ssid);
+    if (!isValidPath(connectionPath))
+        return;
+
+    const QDBusMessage reply = callMethod(
+        kNetworkManagerService,
+        connectionPath,
+        kNetworkManagerSettingsConnectionInterface,
+        QStringLiteral("Delete")
+    );
+    if (reply.type() == QDBusMessage::ErrorMessage) {
+        setErrorMessage(errorTextForReply(reply, QStringLiteral("Unable to forget %1.").arg(ssid)));
+        return;
+    }
+
+    m_savedConnectionsDirty = true;
+    setInfoMessage(QStringLiteral("Forgot %1.").arg(ssid));
     refreshStateInternal();
 }
 
@@ -784,7 +805,8 @@ void WifiController::refreshNetworksInternal(bool rescan, bool triggeredBySignal
             const uint flags = unwrapVariant(props.value(QStringLiteral("Flags"))).toUInt();
             const uint wpaFlags = unwrapVariant(props.value(QStringLiteral("WpaFlags"))).toUInt();
             const uint rsnFlags = unwrapVariant(props.value(QStringLiteral("RsnFlags"))).toUInt();
-            const bool secure = (flags & kAccessPointPrivacyFlag) != 0 || wpaFlags != 0 || rsnFlags != 0;
+            const QString keyMgmt = WifiNetworkModel::keyMgmtFor(flags, wpaFlags, rsnFlags);
+            const bool secure = keyMgmt != QLatin1String("none");
             const bool connected = !m_currentSsid.isEmpty() && ssid == m_currentSsid;
             const QString key = ssid.isEmpty() ? QStringLiteral("__hidden__") : ssid;
 
@@ -792,7 +814,7 @@ void WifiController::refreshNetworksInternal(bool rescan, bool triggeredBySignal
             nextEntry.objectPath = accessPointPath;
             nextEntry.ssid = ssid;
             nextEntry.displayName = labelForSsid(ssid);
-            nextEntry.type = secure ? QStringLiteral("secure") : QStringLiteral("open");
+            nextEntry.type = keyMgmt;
             nextEntry.signal = signal;
             nextEntry.secure = secure;
             nextEntry.savedConnection = m_savedConnectionsBySsid.contains(ssid);
@@ -1222,11 +1244,20 @@ bool WifiController::activateSavedConnection(const QString &ssid, const QString 
     return true;
 }
 
-bool WifiController::addAndActivateConnection(const QString &ssid, const QString &accessPointPath, const QString &password, bool secure) {
+bool WifiController::addAndActivateConnection(const QString &ssid, const QString &accessPointPath, const QString &password, const QString &keyMgmt) {
     if (!isValidPath(accessPointPath)) {
         setErrorMessage(QStringLiteral("Selected network is no longer available."));
         return false;
     }
+
+    // checked before NetworkManager stores a profile that can never connect
+    if (keyMgmt == QLatin1String("wpa-eap") || keyMgmt == QLatin1String("wep")) {
+        setErrorMessage(QStringLiteral("%1 networks are not supported here; use nmcli.")
+                            .arg(keyMgmt == QLatin1String("wep") ? QStringLiteral("WEP") : QStringLiteral("Enterprise (802.1X)")));
+        return false;
+    }
+
+    const bool secure = keyMgmt != QLatin1String("none");
 
     if (secure && password.trimmed().isEmpty()) {
         setErrorMessage(QStringLiteral("Enter a password first."));
@@ -1258,7 +1289,7 @@ bool WifiController::addAndActivateConnection(const QString &ssid, const QString
 
     if (secure) {
         QVariantMap securitySection;
-        securitySection.insert(QStringLiteral("key-mgmt"), QStringLiteral("wpa-psk"));
+        securitySection.insert(QStringLiteral("key-mgmt"), keyMgmt);
         securitySection.insert(QStringLiteral("psk"), password);
         settings.insert(QStringLiteral("802-11-wireless-security"), securitySection);
     }
