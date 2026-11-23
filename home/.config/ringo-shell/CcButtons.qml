@@ -34,6 +34,8 @@ Item {
   property bool chargeLimitSupported: false
   property bool chargeLimitOn: false
   property int chargeLimitEnd: 80
+  // read once up front too, so the tile is in place before the first open
+  onBatteryPathChanged: if (batteryPath) chargeLimitRead.running = true
   onControlCenterOpenChanged: if (controlCenterOpen && batteryPath) chargeLimitRead.running = true
 
   Process {
@@ -53,7 +55,10 @@ Item {
 
   Process {
     id: chargeLimitSet
-    onExited: chargeLimitRead.running = true
+    onExited: (code) => {
+      if (code !== 0) Notifier.post("Battery care", "UPower refused the change", "dialog-error", "Ringo")
+      chargeLimitRead.running = true
+    }
   }
 
   function toggleChargeLimit(): void {
