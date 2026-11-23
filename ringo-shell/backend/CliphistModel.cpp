@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QPointer>
+#include <QSaveFile>
 #include <QSet>
 #include <QThreadPool>
 #include <algorithm>
@@ -62,7 +63,9 @@ QVariant CliphistModel::data(const QModelIndex &index, int role) const
     case IsImageRole:
         return entry.isImage;
     case ImagePathRole:
-        return entry.imagePath;
+        // empty until the thumbnail exists: the row's Image then sees a new source
+        // when the worker's dataChanged arrives, instead of keeping its failed load
+        return QFileInfo::exists(entry.imagePath) ? entry.imagePath : QString();
     case RawLineRole:
         return entry.rawLine;
     default:
@@ -197,13 +200,9 @@ void CliphistModel::decodeThumbnail(const ClipEntry &entry)
                                 ? img.scaled(kThumbMaxEdge, kThumbMaxEdge, Qt::KeepAspectRatio,
                                              Qt::SmoothTransformation)
                                 : img;
-                        const QString tmp = targetPath + QStringLiteral(".tmp");
-                        if (thumb.save(tmp, "PNG")) {
-                            QFile::remove(targetPath);
-                            wrote = QFile::rename(tmp, targetPath);
-                        } else {
-                            QFile::remove(tmp);
-                        }
+                        QSaveFile file(targetPath);
+                        wrote = file.open(QIODevice::WriteOnly) && thumb.save(&file, "PNG")
+                                && file.commit();
                     }
                 }
             }

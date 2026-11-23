@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QProcess>
 #include <QRandomGenerator>
+#include <QSaveFile>
 #include <QScreen>
 #include <QThreadPool>
 #include <QTimer>
@@ -140,6 +141,12 @@ WallpaperController::~WallpaperController() {
     // A config reload recreates the singleton; stop the thread instead of
     // leaving it drawing behind the new instance.
     stopEngine();
+    // wal truncates colors.json before writing it and start() reads the wallpaper
+    // back from there: let a running wal finish instead of killing it mid-write.
+    for (QProcess *proc : findChildren<QProcess *>()) {
+        proc->disconnect(this);
+        proc->waitForFinished(2000);
+    }
 }
 
 QString WallpaperController::blurredPath() {
@@ -349,8 +356,6 @@ namespace {
 // the ImageMagick pipeline applied.
 constexpr int kBlurBoxWidth = 12;
 constexpr int kBlurPasses = 3;
-constexpr int kBlurTargetWidth = 1920;
-constexpr int kBlurTargetHeight = 1080;
 constexpr int kBlurJpegQuality = 90;
 
 void blurRows(QImage &img) {
@@ -409,8 +414,7 @@ void blurColumns(QImage &img) {
     img = out;
 }
 
-// Reproduces `magick <src> -resize 25% -blur 0x6 -resize 1920x1080^ -gravity
-// center -extent 1920x1080` without ImageMagick.
+// Reproduces `magick <src> -resize 25% -blur 0x6` without ImageMagick.
 bool writeBlurredWallpaper(const QString &source, const QString &target, QString *error) {
     const QImage src(source);
     if (src.isNull()) {
@@ -426,23 +430,13 @@ bool writeBlurredWallpaper(const QString &source, const QString &target, QString
         blurColumns(small);
     }
 
-    QImage big = small.scaled(kBlurTargetWidth, kBlurTargetHeight, Qt::KeepAspectRatioByExpanding,
-                              Qt::SmoothTransformation);
-    big = big.copy((big.width() - kBlurTargetWidth) / 2, (big.height() - kBlurTargetHeight) / 2,
-                   kBlurTargetWidth, kBlurTargetHeight);
-
-    // Write beside the target and rename so Backdrop's watcher never sees a
-    // half-written JPEG.
-    const QString tmp = target + QStringLiteral(".tmp");
-    if (!big.save(tmp, "JPG", kBlurJpegQuality)) {
-        QFile::remove(tmp);
+    // Saved at the blur's own size: Backdrop and LockScreen load it at a quarter
+    // of the screen and crop it to fit. QSaveFile swaps the file in one step, so
+    // a reader never sees it half-written or missing, even with two writers.
+    QSaveFile file(target);
+    if (!file.open(QIODevice::WriteOnly) || !small.save(&file, "JPG", kBlurJpegQuality)
+        || !file.commit()) {
         *error = QStringLiteral("could not write %1").arg(target);
-        return false;
-    }
-    QFile::remove(target);
-    if (!QFile::rename(tmp, target)) {
-        QFile::remove(tmp);
-        *error = QStringLiteral("could not replace %1").arg(target);
         return false;
     }
     return true;
