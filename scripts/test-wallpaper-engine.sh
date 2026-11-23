@@ -3,7 +3,7 @@
 # session's own wallpaper is never touched. Skips without Wayland or niri.
 set -eu
 
-TEST=${1:-ringo-shell/build/test_wallpaper_run}
+TEST=${1:-$(dirname "$0")/../ringo-shell/build/test_wallpaper_run}
 if [ -z "${WAYLAND_DISPLAY:-}" ] || ! command -v niri > /dev/null 2>&1; then
     echo "skip: needs a Wayland session and niri"
     exit 0

@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Services.UPower
 import IslandBackend
 import QtQuick
 import QtQuick.Layouts
@@ -10,6 +11,8 @@ import QtQuick.Controls
 WlSessionLock {
   id: sessionLock
   locked: LockController.locked
+  // only the count: notification text stays off the lock screen
+  property int notificationCount: 0
   // secure = the compositor has drawn the lock on every output
   onSecureStateChanged: if (sessionLock.secure) LockController.lockSecured()
 
@@ -51,6 +54,58 @@ WlSessionLock {
           color: Theme.fg5
           font.family: Theme.fontFamily
           font.pixelSize: Theme.fontXl
+        }
+
+        // now playing, with the one control that needs no unlock
+        RowLayout {
+          Layout.alignment: Qt.AlignHCenter
+          Layout.topMargin: 12
+          visible: Media.hasPlayer
+          spacing: 8
+
+          Text {
+            Layout.alignment: Qt.AlignVCenter
+            text: Media.playing ? "󰏤" : "󰐊"
+            color: Theme.fg
+            font.family: Theme.nerdFontFamily
+            font.pixelSize: Theme.fontLg
+            MouseArea {
+              anchors.fill: parent
+              anchors.margins: -6
+              cursorShape: Qt.PointingHandCursor
+              Accessible.role: Accessible.Button
+              Accessible.name: Media.playing ? "Pause" : "Play"
+              onClicked: Media.playPause()
+            }
+          }
+          // sized to the text so the row stays centred; long titles elide at the cap
+          Text {
+            Layout.alignment: Qt.AlignVCenter
+            Layout.maximumWidth: 380
+            text: Media.artist !== "" ? Media.track + " · " + Media.artist : Media.track
+            color: Theme.fg5
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontMd
+            elide: Text.ElideRight
+          }
+        }
+
+        Text {
+          readonly property var battery: UPower.displayDevice
+          readonly property bool hasBattery: battery.ready && battery.isLaptopBattery && battery.isPresent
+          readonly property var parts: {
+            const out = []
+            if (hasBattery) out.push("󰁹 " + Math.round(battery.percentage * 100) + "%")
+            if (sessionLock.notificationCount > 0)
+              out.push("󰂚 " + sessionLock.notificationCount)
+            return out
+          }
+          Layout.alignment: Qt.AlignHCenter
+          visible: parts.length > 0
+          text: parts.join("    ")
+          color: Theme.fg5
+          font.family: Theme.nerdFontFamily
+          font.pixelSize: Theme.fontMd
         }
 
         TextField {

@@ -1,7 +1,7 @@
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
+import IslandBackend
 
 PanelWindow {
     id: backdropWindow
@@ -18,11 +18,10 @@ PanelWindow {
         backdropImg.source = "file://" + Quickshell.env("HOME") + "/.cache/wal/wallpaper_blurred.jpg?t=" + Date.now()
     }
 
-    IpcHandler {
-        target: "backdrop"
-        function reload(): void {
-            backdropWindow.reloadImage()
-        }
+    // the backend emits once the blurred file is fully written
+    Connections {
+        target: WallpaperController
+        function onBackdropChanged(): void { backdropWindow.reloadImage() }
     }
 
     Image {

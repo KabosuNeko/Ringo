@@ -33,7 +33,7 @@ State split (do not mix these):
 | `ringo-shell/backend/engines/wallpaper/` | Vendored wallpaper renderer (layer-shell; the shell's Qt decoder hands it pixels) |
 | `home/.config/niri/autostart.kdl` | What starts with the session; the night light is started by `NightLightController`, not from here |
 | `home/.config/niri/` | Compositor config: `config.kdl` includes `keybinds/rules/settings/autostart.kdl` |
-| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh` |
+| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `screenshot.sh`, `color-picker.sh`, `scratchpad.sh` |
 | `scripts/` | `gen-keybinds-doc.sh` (docs generator + `--check`) |
 | `docs/KEYBINDS.md` | **Generated** reference — never edit by hand |
 | `home/` | GNU Stow package; every file is symlinked into `$HOME` |
@@ -129,7 +129,7 @@ QML files need no build step, but **a newly added QML file must be stowed** (`st
 
 ## Testing & QA
 
-CTest (`ringo-shell/tests/`, wired in `ringo-shell/CMakeLists.txt`) runs the wallpaper scaling modes, the wallpaper engine's failure paths, the Bluetooth device model, fuzzy search and the lock screen's PAM conversation without a compositor (built with `-UNDEBUG`, so their `assert()`s run in Release), plus `config_jsonc` (`scripts/test-config-jsonc.sh`: JSONC load and serialized writes) and `shell_js` (`scripts/test-shell-js.sh`: notification body escaping, the launcher calculator, nmcli parsing and battery warnings), which need `qs` but no compositor (CI runs it in an Arch container with `QT_QPA_PLATFORM=offscreen`). CI also runs an end-to-end test of the installer in a throwaway `$HOME` (`scripts/test-install.sh`, which stubs `yay`/`sudo`/`systemctl`/`gsettings`/`xdg-mime` and asserts the stow pre-flight, one symlink per file in `home/` and the rollback path). Verification has three layers:
+CTest (`ringo-shell/tests/`, wired in `ringo-shell/CMakeLists.txt`) runs the wallpaper scaling modes, the wallpaper engine's failure paths, the Bluetooth device model, the Wi-Fi key-mgmt choice, fuzzy search and the lock screen's PAM conversation without a compositor (built with `-UNDEBUG`, so their `assert()`s run in Release), plus `config_jsonc` (`scripts/test-config-jsonc.sh`: JSONC load and serialized writes) and `shell_js` (`scripts/test-shell-js.sh`: notification body escaping, the launcher calculator, nmcli parsing, battery warnings and the focused-output tracker), which need `qs` but no compositor (CI runs it in an Arch container with `QT_QPA_PLATFORM=offscreen`). CI also runs an end-to-end test of the installer in a throwaway `$HOME` (`scripts/test-install.sh`, which stubs `yay`/`sudo`/`systemctl`/`gsettings`/`xdg-mime` and asserts the stow pre-flight, one symlink per file in `home/` and the rollback path). Verification has three layers:
 
 1. **CI** (`.github/workflows/build.yml`): builds the backend on Ubuntu, runs `ctest` and `scripts/test-install.sh`, `sh -n install.sh`, `shellcheck --severity=warning` over POSIX-shebang scripts, a `qmlformat` parse of every shell QML file (in the Arch job), and `scripts/gen-keybinds-doc.sh --check`. It catches compile breaks, QML and shell syntax, stale generated docs, and installer regressions.
 2. **Runtime self-check**: `ringo-shell call doctor check` prints the wallpaper engine's state, the night light's, the palette/state files, and every external tool, with a `verdict:` line. It has caught real bugs (a night light that held no output, a dead weather refresh) — run it after any backend change.

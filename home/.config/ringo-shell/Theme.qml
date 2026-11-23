@@ -48,9 +48,14 @@ Singleton {
     property string fallbackAccent: "#979797"
 
     // wal keys: special.background/foreground, colors.color1 (~/.cache/wal/colors.json)
-    property string walBg: root.fallbackBg
-    property string walFg: root.fallbackFg
-    property string walAccent: root.fallbackAccent
+    property color walBg: root.fallbackBg
+    property color walFg: root.fallbackFg
+    property color walAccent: root.fallbackAccent
+    // a new wallpaper fades the palette over; the first load at startup does not
+    property bool paletteSettled: false
+    Behavior on walBg { enabled: root.paletteSettled; ColorAnimation { duration: root.motionProgress; easing.type: root.easeInOut } }
+    Behavior on walFg { enabled: root.paletteSettled; ColorAnimation { duration: root.motionProgress; easing.type: root.easeInOut } }
+    Behavior on walAccent { enabled: root.paletteSettled; ColorAnimation { duration: root.motionProgress; easing.type: root.easeInOut } }
 
     property color bg: surface(root.walBg, root.surfaceOpacity)
     property color bg1: surface(Qt.lighter(root.walBg, 1.5), root.surfaceOpacity)
@@ -122,7 +127,10 @@ Singleton {
         root.walAccent = root.fallbackAccent
     }
 
-    Component.onCompleted: applyWal()
+    Component.onCompleted: {
+        applyWal()
+        Qt.callLater(() => root.paletteSettled = true)
+    }
 
     property color cardBg: surface(Qt.lighter(root.walBg, 1.25), root.surfaceOpacity * 0.95)
     property color cardBorder: Qt.alpha(root.walFg, 0.09)

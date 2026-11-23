@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 import IslandBackend
 
@@ -21,6 +22,45 @@ Item {
 
   function toggleAirplaneMode(): void {
     setAirplaneMode(!airplaneMode)
+  }
+
+  // UPower's charge limit: it keeps the setting across boots, and polkit lets the
+  // active session change it without a password
+  readonly property string batteryPath: {
+    for (const d of UPower.devices.values)
+      if (d.isLaptopBattery) return "/org/freedesktop/UPower/devices/battery_" + d.nativePath
+    return ""
+  }
+  property bool chargeLimitSupported: false
+  property bool chargeLimitOn: false
+  property int chargeLimitEnd: 80
+  onControlCenterOpenChanged: if (controlCenterOpen && batteryPath) chargeLimitRead.running = true
+
+  Process {
+    id: chargeLimitRead
+    command: ["busctl", "--system", "get-property", "org.freedesktop.UPower", root.batteryPath,
+              "org.freedesktop.UPower.Device", "ChargeThresholdSupported", "ChargeThresholdEnabled",
+              "ChargeEndThreshold"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const lines = text.trim().split("\n")
+        root.chargeLimitSupported = lines[0] === "b true"
+        root.chargeLimitOn = lines[1] === "b true"
+        if (lines[2]) root.chargeLimitEnd = parseInt(lines[2].slice(2)) || 80
+      }
+    }
+  }
+
+  Process {
+    id: chargeLimitSet
+    onExited: chargeLimitRead.running = true
+  }
+
+  function toggleChargeLimit(): void {
+    chargeLimitSet.command = ["busctl", "--system", "call", "org.freedesktop.UPower", root.batteryPath,
+                              "org.freedesktop.UPower.Device", "EnableChargeThreshold", "b",
+                              root.chargeLimitOn ? "false" : "true"]
+    chargeLimitSet.running = true
   }
 
   implicitHeight: bentoGrid.implicitHeight
@@ -196,7 +236,7 @@ Item {
         if (PowerProfiles.hasPerformanceProfile) order.push(PowerProfile.Performance)
         PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length]
       }
-      readonly property bool isCustomProfile: currentProfile !== "balanced" && currentProfile !== ""
+      readonly property bool isCustomProfile: currentProfile !== "balanced"
 
       color: isCustomProfile
              ? (ppHover.hovered ? Qt.lighter(Theme.accentSoft, 1.15) : Theme.accentSoft)
@@ -242,8 +282,7 @@ Item {
           }
 
           Text {
-            text: ppBtn.currentProfile === "" ? "Balanced"
-                : ppBtn.currentProfile.charAt(0).toUpperCase() + ppBtn.currentProfile.slice(1)
+            text: ppBtn.currentProfile.charAt(0).toUpperCase() + ppBtn.currentProfile.slice(1)
             color: ppBtn.isCustomProfile ? Theme.fg : Theme.fg5
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
             elide: Text.ElideRight
@@ -326,15 +365,16 @@ Item {
     }
 
     Rectangle {
-      id: airplaneBtn
+      id: chargeLimitBtn
+      visible: root.chargeLimitSupported
       Layout.fillWidth: true
       Layout.preferredHeight: 44
       radius: Theme.radiusLg
-      color: root.airplaneMode
-              ? (airplaneHover.hovered ? Qt.lighter(Theme.accentSoft, 1.15) : Theme.accentSoft)
-              : (airplaneHover.hovered ? Theme.chipBgHover : Theme.cardBg)
+      color: root.chargeLimitOn
+              ? (chargeLimitHover.hovered ? Qt.lighter(Theme.accentSoft, 1.15) : Theme.accentSoft)
+              : (chargeLimitHover.hovered ? Theme.chipBgHover : Theme.cardBg)
       border.width: 1
-      border.color: root.airplaneMode ? Theme.accent : Theme.cardBorder
+      border.color: root.chargeLimitOn ? Theme.accent : Theme.cardBorder
       Behavior on color { ColorAnimation { duration: Theme.motionBase } }
       Behavior on border.color { ColorAnimation { duration: Theme.motionBase } }
 
@@ -347,13 +387,13 @@ Item {
           Layout.preferredWidth: 28
           Layout.preferredHeight: 28
           radius: Theme.radiusMd
-          color: root.airplaneMode ? Theme.accent : Theme.chipBg
+          color: root.chargeLimitOn ? Theme.accent : Theme.chipBg
           Behavior on color { ColorAnimation { duration: Theme.motionBase } }
 
           Text {
             anchors.centerIn: parent
-            text: "\uf072"
-            color: root.airplaneMode ? Theme.bg : Theme.fg4
+            text: String.fromCodePoint(0xf0083)
+            color: root.chargeLimitOn ? Theme.bg : Theme.fg4
             font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
           }
         }
@@ -363,7 +403,7 @@ Item {
           spacing: 1
 
           Text {
-            text: "Airplane mode"
+            text: "Battery care"
             color: Theme.fg
             font { family: Theme.fontFamily; pixelSize: Theme.fontSm; weight: 600 }
             font.letterSpacing: 0.5
@@ -372,8 +412,8 @@ Item {
           }
 
           Text {
-            text: root.airplaneMode ? "Wi-Fi + Bluetooth off" : "Wireless radios on"
-            color: root.airplaneMode ? Theme.fg : Theme.fg5
+            text: root.chargeLimitOn ? "Charges to " + root.chargeLimitEnd + "%" : "Off, charges to 100%"
+            color: root.chargeLimitOn ? Theme.fg : Theme.fg5
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
             elide: Text.ElideRight
             Layout.fillWidth: true
@@ -381,12 +421,12 @@ Item {
         }
       }
 
-      HoverHandler { id: airplaneHover }
+      HoverHandler { id: chargeLimitHover }
       MouseArea {
-        id: airplaneMouse
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.toggleAirplaneMode()
+        enabled: !chargeLimitSet.running
+        onClicked: root.toggleChargeLimit()
       }
     }
 

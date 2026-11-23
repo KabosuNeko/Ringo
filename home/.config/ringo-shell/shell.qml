@@ -12,6 +12,7 @@ import Quickshell.Services.Polkit
 import Quickshell.Services.UPower
 import "markup.js" as Markup
 import "battery.js" as Battery
+import "outputs.js" as Outputs
 
 ShellRoot {
   id: root
@@ -237,6 +238,10 @@ ShellRoot {
     { name: "wl-paste",          needed: true,  why: "clipboard watcher" },
     { name: "foot",              needed: false, why: "default terminal" },
     { name: "wl-screenrec",      needed: false, why: "screen recording" },
+    { name: "grim",              needed: false, why: "region screenshots" },
+    { name: "slurp",             needed: false, why: "region screenshots" },
+    { name: "satty",             needed: false, why: "screenshot annotation" },
+    { name: "tesseract",         needed: false, why: "screen text (OCR)" },
     { name: "fd",                needed: false, why: "launcher file search" },
     { name: "nmcli",             needed: false, why: "Ethernet/VPN controls" },
     { name: "fcitx5",            needed: false, why: "input method" },
@@ -399,8 +404,33 @@ function doctorReport(): string {
 
   readonly property int notifMaxHeight: 97
 
+  // the island lives on the output that has keyboard focus
+  property string focusedOutput: ""
+  readonly property var barScreen: {
+    const screens = Quickshell.screens
+    for (let i = 0; i < screens.length; i++)
+      if (screens[i].name === root.focusedOutput) return screens[i]
+    return screens.length > 0 ? screens[0] : null
+  }
+  Process {
+    id: niriEvents
+    property var state: ({ outputs: {} })
+    running: true
+    command: ["niri", "msg", "--json", "event-stream"]
+    stdout: SplitParser {
+      onRead: data => {
+        const output = Outputs.focusedOutput(data, niriEvents.state)
+        if (output) root.focusedOutput = output
+      }
+    }
+    // the stream ends when niri reloads or restarts: reconnect
+    onExited: niriEventsRetry.start()
+  }
+  Timer { id: niriEventsRetry; interval: 2000; onTriggered: niriEvents.running = true }
+
   PanelWindow {
     id: panelWindow
+    screen: root.barScreen
     visible: !LockController.locked
     readonly property bool overlayActive: box.polkitOpen || box.controlCenter || box.miniDashboard || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer || box.settingsOpen
     readonly property bool fullKeyboardOverlay: box.polkitOpen || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer || box.settingsOpen
@@ -1846,12 +1876,14 @@ function doctorReport(): string {
 
   CalendarBox {
     id: calendarPopup
+    screen: panelWindow.screen
     datetimeItem: datetimeItem
     anchorY: Config.pillTopMargin + Math.round(box.height * box.dpi) + 5 * Config.dpiScale
   }
 
   WeatherPopup {
     id: weatherPopup
+    screen: panelWindow.screen
     anchorY: Config.pillTopMargin + Math.round(box.height * box.dpi) + 5 * Config.dpiScale
   }
 
@@ -1932,17 +1964,16 @@ function doctorReport(): string {
     }
   }
 
-  Backdrop {
-    id: backdrop
+  // niri draws the overview backdrop per output
+  Variants {
+    model: Quickshell.screens
+    Backdrop {
+      required property var modelData
+      screen: modelData
+    }
   }
 
-  // the backend emits once the blurred file is fully written
-  Connections {
-    target: WallpaperController
-    function onBackdropChanged(): void { backdrop.reloadImage() }
-  }
-
-  LockScreen {}
+  LockScreen { notificationCount: notificationModule.notifications.length }
 
   // The session polkit agent; its prompt lives in the island (polkitSlot).
   PolkitAgent { id: polkitAgent }

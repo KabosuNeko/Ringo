@@ -4,8 +4,7 @@ import Quickshell.Services.Mpris
 import QtQuick
 import "media.js" as MediaLogic
 
-// The player the media card and the media IPC act on, over Quickshell's MPRIS
-// service. Same surface the old C++ MprisController had.
+// The player the media card and the media IPC act on, over Quickshell's MPRIS service.
 Singleton {
   id: root
 
@@ -23,7 +22,8 @@ Singleton {
     const picked = MediaLogic.pickPlayer(players, last)
     return picked ? picked.player : null
   }
-  onPlayerChanged: if (player) lastPlayer = player
+  // deferred: writing lastPlayer inside the change would re-run the binding above
+  onPlayerChanged: if (player) Qt.callLater(() => root.lastPlayer = root.player)
 
   readonly property bool playing: player !== null && player.isPlaying
   readonly property bool hasPlayer: player !== null

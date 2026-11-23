@@ -9,7 +9,7 @@ REPO_DIR=$(cd -- "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
-for f in markup.js calc.js battery.js media.js WiredVpnModel.qml; do
+for f in markup.js calc.js battery.js media.js outputs.js WiredVpnModel.qml; do
     cp "$REPO_DIR/home/.config/ringo-shell/$f" "$TMP/"
 done
 
@@ -20,6 +20,7 @@ import "markup.js" as Markup
 import "calc.js" as Calc
 import "battery.js" as Battery
 import "media.js" as Media
+import "outputs.js" as Outputs
 
 ShellRoot {
   WiredVpnModel { id: wired }
@@ -75,6 +76,12 @@ ShellRoot {
     eq("media none", Media.pickPlayer([], null), null)
     eq("media youtube art", Media.artUrl("", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1"), "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
     eq("media own art wins", Media.artUrl("file:///a.png", "https://youtu.be/x"), "file:///a.png")
+
+    const niri = { outputs: {} }
+    eq("output from workspaces", Outputs.focusedOutput('{"WorkspacesChanged":{"workspaces":[{"id":1,"output":"eDP-1","is_focused":false},{"id":2,"output":"HDMI-A-1","is_focused":true}]}}', niri), "HDMI-A-1")
+    eq("output follows activation", Outputs.focusedOutput('{"WorkspaceActivated":{"id":1,"focused":true}}', niri), "eDP-1")
+    eq("unfocused activation ignored", Outputs.focusedOutput('{"WorkspaceActivated":{"id":2,"focused":false}}', niri), "")
+    eq("window events ignored", Outputs.focusedOutput('{"WindowOpenedOrChanged":{"window":{"id":3}}}', niri), "")
 
     console.log(fails.length ? "JS_FAIL " + fails.join("; ") : "JS_OK")
     Qt.quit()
