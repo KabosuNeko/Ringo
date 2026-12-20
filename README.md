@@ -157,7 +157,6 @@ Its license text ships with the code: `ringo-shell/backend/engines/wallpaper/LIC
 
 Other configurations from the same setup: [mpv](https://github.com/KabosuNeko/mpv) ·
 [Firefox](https://github.com/KabosuNeko/YuzuFox) ·
-[wallpapers](https://github.com/KabosuNeko/Wallpapers) ·
 [neovim](https://github.com/KabosuNeko/nvim)
 
 ## License

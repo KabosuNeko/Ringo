@@ -11,8 +11,7 @@ usage() {
 Ringo installer for Arch Linux (Niri + Wayland only).
 
 Without flags it asks before every step: installs the yay AUR helper, the
-packages listed in pkg.txt, deploys the dotfiles with GNU Stow, optionally
-clones the Wallpapers collection, downloads the Maple Mono NF font, applies
+packages listed in pkg.txt, deploys the dotfiles with GNU Stow, downloads the Maple Mono NF font, applies
 GTK settings, enables the system services and builds/installs the ringo-shell
 C++ backend into ~/.config/ringo-shell/IslandBackend/.
 
@@ -28,8 +27,7 @@ Flags:
                         already be installed. Combined with --yes the optional
                         prompts are answered yes instead.
   --profile core|full   core installs the dependencies, builds the backend and
-                        deploys the dotfiles, skipping the optional Wallpapers
-                        clone and the optional/extra package steps (yay, fish).
+                        deploys the dotfiles, skipping the optional/extra package steps (yay, fish).
                         full (default) is the complete install.
   --rollback            Restore the ringo-shell backend from the backup taken
                         by the previous install (~/.config/ringo-shell/
@@ -264,30 +262,6 @@ if ! command -v fish > /dev/null 2>&1; then
     else
         echo ":: [core] Skipping fish installation."
     fi
-fi
-
-if [ "$PROFILE" = full ]; then
-    if ask "===> Download my Wallpapers collections?"; then
-        echo "==> Fetching Wallpapers..."
-        run mkdir -p "$HOME/Pictures"
-        WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
-
-        if [ -d "$WALLPAPER_DIR/.git" ]; then
-            echo ":: Wallpapers repository already exists. Pulling latest changes..."
-            run git -C "$WALLPAPER_DIR" pull
-        elif [ ! -d "$WALLPAPER_DIR" ] || [ -z "$(ls -A "$WALLPAPER_DIR" 2>/dev/null)" ]; then
-            echo ":: Cloning from https://github.com/KabosuNeko/Wallpapers.git..."
-            run git clone --depth 1 https://github.com/KabosuNeko/Wallpapers.git "$WALLPAPER_DIR"
-            # keep .git: the next run updates the collection with git pull
-            run rm -f "$WALLPAPER_DIR/README.md"
-        else
-            echo ":: Directory $WALLPAPER_DIR already exists and is not empty. Skipping clone."
-        fi
-    else
-        echo ":: Skipping Wallpapers clone."
-    fi
-else
-    echo ":: [core] Skipping Wallpapers clone."
 fi
 
 if command -v gsettings > /dev/null 2>&1; then
