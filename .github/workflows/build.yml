@@ -74,7 +74,7 @@ jobs:
 
       - name: Install the runtime and build qs
         run: |
-          pacman -Syu --noconfirm --needed gcc qt6-declarative dux-qt-runtime
+          pacman -Syu --noconfirm --needed gcc qt6-declarative dux-qt-runtime niri nodejs
           printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' \
             'int main(int argc, char **argv) { return dqr_main(argc, argv); }' |
             cc -O2 -x c - -o /usr/local/bin/qs -ldux-qt-runtime
@@ -88,6 +88,9 @@ jobs:
             /usr/lib/qt6/bin/qmlformat "$f" > /dev/null || { echo "syntax error: $f"; status=1; }
           done
           exit $status
+
+      - name: niri validate
+        run: node scripts/test-niri-settings.js | tee /dev/stderr | grep -q 'validated by niri'
 
       - name: JSONC load and serialized writes
         env:

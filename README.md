@@ -91,6 +91,8 @@ printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, c
 | `notificationDisplayTime` | `3000` | Toast duration, ms |
 | `maxNotificationsInStack` | `20` | Notification history depth |
 | `avoidDuplicateNotifications` | `true` | Collapse repeats into `(n)` |
+| `quietHours`, `quietStart` / `quietEnd` | `false`, `22:00` / `07:00` | Quiet mode by itself between two times |
+| `quietRecording` | `false` | No popups while the screen is recorded |
 | `osdDuration` | `800` | On-screen display duration, ms |
 | `weatherLocation` | `Ho Chi Minh City` | City for the weather widget — and the night light's coordinates |
 | `weatherUnits` | `metric` | `metric` or `imperial` |
@@ -104,6 +106,7 @@ printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, c
 | `slideshowIntervalMinutes` | `30` | How often the slideshow rotates the wallpaper |
 | `idleDimSeconds` / `idleLockSeconds` | `300` / `330` | When the screen dims and the lock screen appears |
 | `idleScreenOffSeconds` / `idleSuspendSeconds` | `360` / `600` | When monitors power off; `0` disables auto-suspend |
+| `lockFingerprint` | `false` | Unlock with a finger next to the password; needs `fprintd` and `fprintd-enroll` |
 
 The Settings window (`Super+Ctrl+S`) edits all of this and more: network, sound, screens, input, power, looks, the bar, windows, notifications, default apps, capture, updates and the system. A key it changes is added to this file; the full list with defaults is at the top of `Config.qml`. Runtime toggles (night light on/off and force, wallpaper mode, slideshow on/off, muted apps) live in the XDG state directory.
 
@@ -138,7 +141,7 @@ ringo-shell call notify post "Summary" "Body" "icon-name" 1
 ringo-shell call appLauncher mode tmux             # or: apps / files / windows / projects
 ringo-shell call settings page display             # any page by its name
 ringo-shell call qr clipboard                      # the clipboard as a QR code
-ringo-shell call cliphist toggle                   # or: wipe
+ringo-shell call cliphist toggle                   # or: wipe / pause
 ringo-shell call brightness step 5                 # or: up / down
 ringo-shell call media playPause                   # or: next / prev / stop
 ringo-shell call lock lock
@@ -146,7 +149,7 @@ ringo-shell call lock lock
 
 `controlCenter`, `miniDashboard`, `appLauncher`, `wallpaperSwitcher`, `powerMenu`, `recordMenu`, `keybinds`, `settings`, `calendar` and `weather` each take `toggle`, `open` or `hide` (`settings page <name>` opens one page); `airplaneMode` takes `on`, `off`, `toggle` or `status`.
 
-The lock screen is an `ext-session-lock` surface: niri keeps the session locked even if the shell crashes or reloads, and the restarted shell locks again (the boot and login session that is locked are kept in the state file, so a fresh login after a reboot is not locked). After repeated wrong passwords the lock screen shows PAM's own message, such as a `pam_faillock` lockout. PAM is the only way to dismiss it.
+The lock screen is an `ext-session-lock` surface: `Super+Alt+L` locks. niri keeps the session locked even if the shell crashes or reloads; `ringo-shell` starts it again within a second and it comes back locked. Should it ever give up (five failed starts in a row), `Super+Alt+L` starts it from the locked screen. The state file keeps which boot and login session is locked, so a fresh login after a reboot is not. After repeated wrong passwords the lock screen shows PAM's own message, such as a `pam_faillock` lockout. PAM is the only way to dismiss it.
 
 ## Launcher
 

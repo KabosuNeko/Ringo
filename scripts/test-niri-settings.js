@@ -43,4 +43,23 @@ assert.equal(o.label, "LG")
 const right = niri.place({ ...o, x: 5, y: 5 }, { ...o, scale: 2 }, "right")
 assert.deepEqual([right.x, right.y], [720, 0])
 assert.deepEqual(JSON.parse(JSON.stringify(niri.outputCommands({ ...o, on: false }))), [["DP-1", "off"]])
-console.log("niri settings: ok")
+
+// what niri itself says about the repo's config, alone and with every setting changed
+const { spawnSync } = require("node:child_process")
+if (spawnSync("niri", ["--version"]).error) {
+    console.log("niri settings: ok (niri is not installed: config not validated)")
+} else {
+    const home = fs.mkdtempSync(require("node:os").tmpdir() + "/ringo-niri-")
+    const state = home + "/.local/state/quickshell/ringo-shell/"
+    fs.cpSync(__dirname + "/../home/.config/niri", home + "/.config/niri", { recursive: true })
+    fs.mkdirSync(state, { recursive: true })
+    try {
+        for (const settings of ["", config(), all]) {
+            fs.writeFileSync(state + "niri.kdl", settings)
+            const run = spawnSync("niri", ["validate", "-c", home + "/.config/niri/config.kdl"],
+                                  { env: { ...process.env, HOME: home }, encoding: "utf8" })
+            assert.equal(run.status, 0, run.stderr + "\n" + settings)
+        }
+    } finally { fs.rmSync(home, { recursive: true }) }
+    console.log("niri settings: ok, config validated by niri")
+}

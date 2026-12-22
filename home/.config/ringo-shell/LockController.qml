@@ -95,6 +95,17 @@ Singleton {
     onCompleted: result => root.finish(result === PamResult.Success)
   }
 
+  // A module that never answers would keep the password field disabled for good.
+  Timer {
+    interval: 30000
+    running: root.authenticating
+    onTriggered: {
+      pam.abort()
+      d.messages = ["The password check did not answer. Try again."]
+      root.finish(false)
+    }
+  }
+
   // Its own conversation next to the password's, so that neither waits for the other.
   PamContext {
     id: finger
