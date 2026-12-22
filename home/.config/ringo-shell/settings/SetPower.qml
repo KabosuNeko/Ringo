@@ -84,6 +84,14 @@ ColumnLayout {
   }
 
   Section { text: "Lock screen" }
+  Process {
+    id: fingers
+    property bool enrolled: false
+    running: true
+    environment: ({ LC_ALL: "C" })
+    command: ["sh", "-c", 'fprintd-list "$(id -un)" 2>/dev/null | grep -q "^ *- *#"']
+    onExited: code => enrolled = code === 0
+  }
   Setting {
     label: "Blur"
     Range { value: s.lockBlur; from: 0; to: 64; step: 4; onMoved: v => Config.set("lockBlur", v) }
@@ -96,6 +104,11 @@ ColumnLayout {
     label: "Clock"
     hint: "The time and date above the password"
     Toggle { checked: s.lockClock; onToggled: on => Config.set("lockClock", on) }
+  }
+  Setting {
+    label: "Fingerprint"
+    hint: fingers.enrolled ? "Unlocks next to the password, which always works" : "Needs fprintd and a finger enrolled with fprintd-enroll"
+    Toggle { checked: s.lockFingerprint; enabled: fingers.enrolled || s.lockFingerprint; onToggled: on => Config.set("lockFingerprint", on) }
   }
   Setting {
     label: "Message"

@@ -57,10 +57,14 @@ RowLayout {
     }
   }
 
+  // the sink may be gone by now: headphones pulled out during a drag
+  function set(volume: real): void {
+    if (ready) sink.audio.volume = Math.max(0, Math.min(Config.s.volumeMax / 100, volume))
+  }
   function step(delta: real): void {
     if (!ready) return
     sink.audio.muted = false
-    sink.audio.volume = Math.max(0, Math.min(Config.s.volumeMax / 100, sink.audio.volume + delta))
+    set(sink.audio.volume + delta)
   }
 
   PwObjectTracker {

@@ -173,6 +173,7 @@ ColumnLayout {
   Setting {
     visible: BrightnessController.maximum > 0
     label: "Built-in screen"
+    hint: BrightnessController.error
     // from 1: a black screen hides the slider that would bring it back
     Range { value: Math.round(BrightnessController.percent * 100); from: 1; to: 100; suffix: "%"; onMoved: v => BrightnessController.setPercent(v / 100) }
   }

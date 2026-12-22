@@ -308,11 +308,11 @@ Item {
       Layout.fillWidth: true
       Layout.preferredHeight: 44
       radius: Theme.radiusLg
-      color: notificationModule.dndEnabled
+      color: Notifier.quiet
               ? (dndHover.hovered ? Qt.lighter(Theme.accentSoft, 1.15) : Theme.accentSoft)
               : (dndHover.hovered ? Theme.chipBgHover : Theme.cardBg)
       border.width: 1
-      border.color: notificationModule.dndEnabled ? Theme.accent : Theme.cardBorder
+      border.color: Notifier.quiet ? Theme.accent : Theme.cardBorder
       Behavior on color { ColorAnimation { duration: Theme.motionBase } }
       Behavior on border.color { ColorAnimation { duration: Theme.motionBase } }
 
@@ -325,13 +325,13 @@ Item {
           Layout.preferredWidth: 28
           Layout.preferredHeight: 28
           radius: Theme.radiusMd
-          color: notificationModule.dndEnabled ? Theme.accent : Theme.chipBg
+          color: Notifier.quiet ? Theme.accent : Theme.chipBg
           Behavior on color { ColorAnimation { duration: Theme.motionBase } }
 
           Text {
             anchors.centerIn: parent
             text: String.fromCodePoint(0xf1f6)
-            color: notificationModule.dndEnabled ? Theme.bg : Theme.fg4
+            color: Notifier.quiet ? Theme.bg : Theme.fg4
             font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
           }
         }
@@ -350,8 +350,8 @@ Item {
           }
 
           Text {
-            text: notificationModule.dndEnabled ? "Active" : "Off"
-            color: notificationModule.dndEnabled ? Theme.fg : Theme.fg5
+            text: Notifier.quiet ? Notifier.quietReason : "Off"
+            color: Notifier.quiet ? Theme.fg : Theme.fg5
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
             elide: Text.ElideRight
             Layout.fillWidth: true

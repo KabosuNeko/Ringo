@@ -12,6 +12,7 @@ Singleton {
   property int brightness: 0
   readonly property real percent: maximum > 0 ? brightness / maximum : 0
   property int saved: 0 // before dim()
+  property string error: ""
 
   // brightness moved, by us or by anything else; the first read is not a move
   signal adjusted
@@ -86,10 +87,11 @@ Singleton {
       value = root.brightness
       running = true
     }
-    command: ["brightnessctl", "-q", "-c", "backlight", "-d", root.device, "set", value]
+    command: ["setpriv", "--pdeathsig", "TERM", "brightnessctl", "-q", "-c", "backlight", "-d", root.device, "set", value]
     stderr: StdioCollector { id: writeError }
     onExited: code => {
-      if (code !== 0) console.warn("brightnessctl:", writeError.text.trim())
+      root.error = code === 0 ? "" : code === 127 ? "brightnessctl is not installed (pacman -S brightnessctl)"
+        : writeError.text.trim() || "brightnessctl exited with code " + code
       if (code === 0 && value !== root.brightness) Qt.callLater(write)
       else Qt.callLater(root.read)
     }

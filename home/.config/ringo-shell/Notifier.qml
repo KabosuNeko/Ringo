@@ -1,11 +1,20 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import "notifications.js" as Logic
 
-// Posts through the shell's own notification server, and holds Quiet Mode.
+// Posts through the shell's own notification server, and holds Quiet Mode: switched on
+// by hand, or on its own during the hours or the recording picked in Settings.
 Singleton {
   property bool dndEnabled: StateStore.get("notification.dnd", false) === true
   onDndEnabledChanged: StateStore.set("notification.dnd", dndEnabled)
+
+  readonly property string quietReason: dndEnabled ? "Active"
+    : Config.s.quietRecording && Recorder.active ? "While recording"
+    : Config.s.quietHours && Logic.withinHours(Config.s.quietStart, Config.s.quietEnd, clock.date) ? "Until " + Config.s.quietEnd
+    : ""
+  readonly property bool quiet: quietReason !== ""
+  SystemClock { id: clock; enabled: Config.s.quietHours; precision: SystemClock.Minutes }
 
   // apps that have notified, and those whose notifications only land in the history
   property var apps: StateStore.get("notification.apps", [])

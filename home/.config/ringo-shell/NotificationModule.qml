@@ -1,19 +1,24 @@
 import Quickshell
 import Quickshell.Services.Notifications
 import QtQuick
+import "notifications.js" as Logic
 
 Item {
   id: root
 
+  // Entries copy what the UI shows: it outlives the Notification, which goes away once
+  // untracked. A changed entry is a new object, so every binding on it notices.
   property var queue: []
   property var current: null
   readonly property bool active: current !== null
   property int displayTime: Config.notificationDisplayTime
+  // a popup hides an open overlay, so a critical one stays only while there is none
+  property bool overlayOpen: false
+  onOverlayOpenChanged: if (current?.critical) armTimer()
 
   property int _idCounter: 0
-  readonly property bool dndEnabled: Notifier.dndEnabled
   property var notifications: []
-  property var notificationsReversed: [] // pre-computed. avoid recomputing per bindig
+  readonly property var notificationsReversed: notifications.slice().reverse()
   property int maxStored: Config.maxNotificationsInStack
   property bool avoidDuplicateNotifications: Config.avoidDuplicateNotifications
 
@@ -24,134 +29,119 @@ Item {
     return notif.actions.filter(a => a && a.text && a.text.length > 0)
   }
 
-  function syncReversed(): void {
-    notificationsReversed = notifications.slice().reverse()
-  }
-
-  function makeEntry(notif) {
-    const entry = {}
-    for (let key in notif) {
-      entry[key] = notif[key]
+  function fields(notif, count: int): var {
+    return {
+      notif: notif,
+      appIcon: notif.appIcon,
+      body: notif.body,
+      actions: notif.actions,
+      critical: notif.urgency === NotificationUrgency.Critical,
+      baseSummary: notif.summary,
+      summary: Logic.title(notif.summary, count),
+      count: count
     }
-    entry.notif = notif
-    entry.baseSummary = notif.summary
-    entry.count = 1
-    entry.receivedTime = new Date()
-    entry.tracked = true
-    entry._id = _idCounter++
-    return entry
-  }
-
-  function findDuplicate(notif) {
-    for (let i = 0; i < notifications.length; i++) {
-      const e = notifications[i]
-      if (e.appName === notif.appName &&
-          e.baseSummary === notif.summary &&
-          e.body === notif.body) {
-        return e
-      }
-    }
-    return null
   }
 
   function enqueue(notif): void {
-      Notifier.seen(notif.appName)
-      if (avoidDuplicateNotifications) {
-        const dup = findDuplicate(notif)
-        if (dup) {
-          dup.count += 1
-          dup.summary = dup.baseSummary + " (" + dup.count + ")"
-          dup.receivedTime = new Date()
+    Notifier.seen(notif.appName)
+    const same = avoidDuplicateNotifications ? notifications.find(e =>
+      e.appName === notif.appName && e.baseSummary === notif.summary && e.body === notif.body) : undefined
+    const entry = Object.assign({
+      _id: same ? same._id : _idCounter++,
+      appName: notif.appName,
+      receivedTime: new Date()
+    }, fields(notif, same ? same.count + 1 : 1))
+    watch(notif, entry._id)
 
-          const idx = notifications.indexOf(dup)
-          if (idx !== -1) notifications.splice(idx, 1)
-          notifications.push(dup)
-
-          trimStack()
-          syncReversed()
-          notificationsChanged()
-          schedule(dup)
-          return
-        }
-      }
-
-    const entry = makeEntry(notif)
-    notifications.push(entry)
+    notifications = notifications.filter(e => e !== same).concat([entry])
+    if (same) {
+      replace(entry._id, entry)
+      if (same.notif) same.notif.tracked = false
+    }
     trimStack()
-    syncReversed()
-    notificationsChanged()
     schedule(entry)
   }
 
-  function advance(): void {
-    if (queue.length === 0) { current = null; return }
-    current = queue.shift()
-    hideTimer.restart()
+  // An app changes a notification in place (a download's progress) or takes it back.
+  function watch(notif, id: int): void {
+    const changed = () => {
+      changes[id] = notif
+      Qt.callLater(root.applyChanges) // one update sets several properties
+    }
+    for (const property of ["summary", "body", "appIcon", "actions", "urgency"])
+      notif[property + "Changed"].connect(changed)
+    notif.closed.connect(reason => {
+      if (reason === NotificationCloseReason.CloseRequested && entryOf(id)?.notif === notif) dismiss(id)
+    })
   }
 
-  // dropped entries are forgotten everywhere they were referenced, so no toast outlives its entry
+  property var changes: ({})
+  function applyChanges(): void {
+    const pending = changes
+    changes = {}
+    for (const id in pending) {
+      const entry = entryOf(Number(id))
+      if (entry && entry.notif === pending[id]) replace(entry._id, fields(pending[id], entry.count))
+    }
+  }
+
+  function entryOf(id: int): var {
+    return notifications.find(e => e._id === id) ?? (current?._id === id ? current : null)
+  }
+
+  function replace(id: int, fields: var): void {
+    notifications = Logic.update(notifications, id, fields)
+    queue = Logic.update(queue, id, fields)
+    if (current?._id !== id) return
+    current = Object.assign({}, current, fields)
+    armTimer()
+  }
+
+  function armTimer(): void {
+    if (current && (!current.critical || overlayOpen)) hideTimer.restart()
+    else hideTimer.stop()
+  }
+
+  function advance(): void {
+    current = queue[0] ?? null
+    queue = queue.slice(1)
+    armTimer()
+  }
+
+  onMaxStoredChanged: trimStack()
   function trimStack(): void {
     while (notifications.length > maxStored) {
-      const old = notifications.shift()
+      const old = notifications[Logic.oldest(notifications)]
+      notifications = notifications.filter(e => e !== old)
+      queue = queue.filter(e => e._id !== old._id) // no popup outlives its row
       if (old.notif) old.notif.tracked = false
-      old.tracked = false
-      const qidx = queue.indexOf(old)
-      if (qidx !== -1) queue.splice(qidx, 1)
     }
   }
 
-  onMaxStoredChanged: {
-    if (notifications.length > maxStored) {
-      trimStack()
-      syncReversed()
-      notificationsChanged()
-    }
-  }
-
-  // pending queue is capped like the stack so a burst cannot grow it unbounded
   function schedule(entry): void {
     // Quiet mode holds popups back, but a critical one (battery at 5%) still shows.
-    const critical = entry.notif && entry.notif.urgency === NotificationUrgency.Critical
-    if ((dndEnabled || Notifier.muted.includes(entry.appName)) && !critical) return
+    if ((Notifier.quiet || Notifier.muted.includes(entry.appName)) && !entry.critical) return
+    if (current?._id === entry._id || queue.some(e => e._id === entry._id)) return // a repeat of one that is up or waiting
     if (Config.s.notificationSound) Quickshell.execDetached(["canberra-gtk-play", "-i", "message-new-instant"])
-    queue.push(entry)
-    while (queue.length > maxStored) queue.shift()
+    queue = Logic.enqueue(queue, entry, maxStored)
     if (!current) advance()
   }
 
-  function findEntry(target) {
-    for (let i = 0; i < notifications.length; i++) {
-      const e = notifications[i]
-      if (e === target || e.notif === target || e._id === target)
-        return i
-    }
-    return -1
-  }
-
-  function dismiss(target): void {
-    const idx = findEntry(target)
-    if (idx === -1) return
-    const entry = notifications[idx]
-    notifications.splice(idx, 1)
+  function dismiss(id: int): void {
+    const entry = entryOf(id)
+    if (!entry) return
+    notifications = notifications.filter(e => e._id !== id)
+    queue = queue.filter(e => e._id !== id)
+    if (current?._id === id) advance()
     if (entry.notif) entry.notif.tracked = false
-    entry.tracked = false
-    const qidx = queue.indexOf(entry)
-    if (qidx !== -1) queue.splice(qidx, 1)
-    syncReversed()
-    notificationsChanged()
   }
 
   function clearAll(): void {
-    for (let i = 0; i < notifications.length; i++) {
-      if (notifications[i].notif) notifications[i].notif.tracked = false
-      notifications[i].tracked = false
-    }
+    const all = notifications
     notifications = []
-    notificationsReversed = []
     queue = []
-    current = null
-    hideTimer.stop()
-    notificationsChanged()
+    advance()
+    for (const entry of all) if (entry.notif) entry.notif.tracked = false
   }
 
   Timer {

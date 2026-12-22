@@ -142,6 +142,25 @@ Item {
           }
 
           Text {
+            text: CliphistModel.paused ? "Paused: resume" : "Pause"
+            color: CliphistModel.paused || pauseHover.containsMouse ? Theme.accent : Theme.fg4
+            font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+
+            MouseArea {
+              id: pauseHover
+              width: parent.implicitWidth
+              height: parent.height
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              Accessible.role: Accessible.Button
+              Accessible.name: CliphistModel.paused ? "Resume the clipboard history" : "Pause the clipboard history"
+              onClicked: CliphistModel.setPaused(!CliphistModel.paused)
+            }
+          }
+
+          Text {
             text: (CliphistModel.count === 0 ? 0 : root.selectedIndex + 1)
                    + " / " + CliphistModel.count + " (" + CliphistModel.totalCount + ")"
             color: Theme.fg4

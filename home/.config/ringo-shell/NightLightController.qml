@@ -19,11 +19,15 @@ Singleton {
   readonly property real latitude: locationExplicit ? Config.nightLightLatitude : WeatherController.latitude
   readonly property real longitude: locationExplicit ? Config.nightLightLongitude : WeatherController.longitude
 
+  // the weather has said where this is, or it does not matter; 0,0 is off the coast of Africa
+  readonly property bool placed: Config.s.nightSchedule === "hours" || latitude !== 0 || longitude !== 0
+  onPlacedChanged: Qt.callLater(root.restart)
+
   readonly property string args: ["-t", Config.nightLightLowTemperature, "-T", Config.nightLightHighTemperature,
     "-g", Config.nightLightGamma.toFixed(3), ...(Config.s.nightSchedule === "hours"
       ? ["-S", Config.s.nightEnd, "-s", Config.s.nightStart] : ["-l", latitude.toFixed(4), "-L", longitude.toFixed(4)])].join(" ")
 
-  onArgsChanged: restart()
+  onArgsChanged: Qt.callLater(root.restart)
   onEnabledChanged: {
     // the default is not written back: that would loop through the binding above
     if (StateStore.get("nightlight.enabled", true) !== enabled) StateStore.set("nightlight.enabled", enabled)
@@ -41,6 +45,7 @@ Singleton {
   function start(): void { if (!engine.running) restart() }
 
   function restart(): void {
+    error = ""
     retryTimer.stop()
     engine.retried = false
     relaunch()
@@ -51,7 +56,18 @@ Singleton {
       engine.relaunch = true
       engine.running = false
       killTimer.restart()
+    } else if (enabled && !placed) {
+      error = "waiting for the weather to say where the sun sets; pick a place in Settings > Bar or set hours in Settings > Display"
     } else engine.running = enabled
+  }
+
+  // The weather is otherwise only fetched at startup and when it is looked at. Once
+  // one answer is cached this never runs again.
+  Timer {
+    interval: 60000
+    repeat: true
+    running: root.enabled && !root.placed && WeatherController.location !== ""
+    onTriggered: WeatherController.refresh()
   }
 
   // wlsunset cycles off -> high -> low -> off on SIGUSR1 and prints the new state;
@@ -106,7 +122,7 @@ Singleton {
       signalled = false
       if (relaunch) {
         relaunch = false
-        Qt.callLater(() => { engine.running = root.enabled })
+        Qt.callLater(root.relaunch)
       } else if (root.enabled) {
         if (code === 127) {
           root.error = "wlsunset is not installed (pacman -S wlsunset)"

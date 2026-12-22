@@ -34,6 +34,7 @@ ShellRoot {
     function toggle(): void { const next = !box.cliphistOpen; root.closeOverlays(); box.cliphistOpen = next }
     function open(): void { root.closeOverlays(); box.cliphistOpen = true }
     function hide(): void { box.cliphistOpen = false }
+    function pause(): void { CliphistModel.setPaused(!CliphistModel.paused) }
     function wipe(): void {
       CliphistModel.clearAll()
       Notifier.post("Clipboard", "Clipboard cleared", "edit-clear", "Ringo", 1, 2000)
@@ -143,7 +144,7 @@ ShellRoot {
     function toggle(): void { Notifier.dndEnabled = !Notifier.dndEnabled }
     function on(): void { Notifier.dndEnabled = true }
     function off(): void { Notifier.dndEnabled = false }
-    function status(): string { return Notifier.dndEnabled ? "on" : "off" }
+    function status(): string { return Notifier.quiet ? "on" : "off" }
   }
 
   IpcHandler {
@@ -339,6 +340,7 @@ ShellRoot {
 
   Component.onCompleted: {
     root.checkBattery() // a shell started on a low battery warns now, not at the next 1% drop
+    root.reportConfigError() // a file broken before the start
     WeatherController.refresh()
     WallpaperController.slideshowDir = Config.wallpapersDir
     WallpaperController.slideshowIntervalMinutes = Config.slideshowIntervalMinutes
@@ -394,6 +396,8 @@ function doctorReport(): string {
   if (nl.enabled && !nl.active && nl.error === "")
     problems.push("night light: enabled but wlsunset is not running")
   else if (nl.enabled && nl.error.length > 0) problems.push("night light: " + nl.error)
+  if (Config.configError !== "") problems.push("settings: " + Config.configError)
+  if (BrightnessController.error !== "") problems.push("brightness: " + BrightnessController.error)
   doctorLookup.running = true
   out.push("")
   out.push(problems.length === 0 ? "verdict: ok" : "verdict: " + problems.join(" | "))
@@ -401,12 +405,19 @@ function doctorReport(): string {
   }
 
 
+  function reportConfigError(): void {
+    if (Config.configError.length > 0)
+      Notifier.post("Settings", Config.configError, "dialog-error", "Ringo", 2, 5000)
+  }
+  Connections {
+    target: BrightnessController
+    function onErrorChanged() {
+      if (BrightnessController.error !== "") Notifier.post("Brightness", BrightnessController.error, "dialog-error")
+    }
+  }
   Connections {
     target: Config
-    function onConfigErrorChanged() {
-      if (Config.configError.length > 0)
-        Notifier.post("Settings", Config.configError, "dialog-error", "Ringo", 2, 5000)
-    }
+    function onConfigErrorChanged() { root.reportConfigError() }
     function onSlideshowIntervalMinutesChanged() { WallpaperController.slideshowIntervalMinutes = Config.slideshowIntervalMinutes }
     function onWallpapersDirChanged() { WallpaperController.slideshowDir = Config.wallpapersDir }
   }
@@ -950,10 +961,7 @@ function doctorReport(): string {
                 && !box.polkitOpen
         notif: notificationModule.current
         onDismissRequested: {
-          // dismiss() drops the entry from the stack and the queue; advance()
-          // retires the toast it was showing (and picks up the next queued one)
-          notificationModule.dismiss(notificationModule.current)
-          notificationModule.advance()
+          notificationModule.dismiss(notificationModule.current._id)
         }
       }
 
@@ -1247,7 +1255,7 @@ function doctorReport(): string {
                   border.color: Theme.cardBorder
 
                   Rectangle {
-                    width: parent.width * (volumeModule.vol / 100)
+                    width: parent.width * Math.min(1, volumeModule.vol / Config.s.volumeMax)
                     height: parent.height
                     radius: box.sliderRadius
                     color: box.sliderColor
@@ -1263,11 +1271,11 @@ function doctorReport(): string {
                     anchors.topMargin: -box.sliderHitSlop
                     anchors.bottomMargin: -box.sliderHitSlop
                     onClicked: (mouse) => {
-                      volumeModule.sink.audio.volume = Math.max(0, Math.min(1, mouse.x / width))
+                      volumeModule.set(mouse.x / width * Config.s.volumeMax / 100)
                     }
                     onPositionChanged: (mouse) => {
                       if (pressed)
-                        volumeModule.sink.audio.volume = Math.max(0, Math.min(1, mouse.x / width))
+                        volumeModule.set(mouse.x / width * Config.s.volumeMax / 100)
                     }
                   }
                 }
@@ -1899,7 +1907,7 @@ function doctorReport(): string {
     }
   }
 
-  NotificationModule { id: notificationModule; visible: false }
+  NotificationModule { id: notificationModule; visible: false; overlayOpen: panelWindow.overlayActive }
 
   IdleInhibitor { window: panelWindow; enabled: KeepAwake.on }
 

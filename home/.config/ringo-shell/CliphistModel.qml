@@ -9,6 +9,21 @@ Singleton {
 
   readonly property string cacheDir: Quickshell.env("HOME") + "/.cache/ringo-shell/cliphist-imgs"
 
+  // clip-store.sh drops what is copied while this file exists; a logout removes it
+  readonly property string pauseFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/ringo-clipboard-paused"
+  property bool paused: false
+  function setPaused(on: bool): void {
+    Quickshell.execDetached(on ? ["touch", pauseFile] : ["rm", "-f", pauseFile])
+  }
+  FileView {
+    path: root.pauseFile
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.paused = true
+    onLoadFailed: root.paused = false
+  }
+
   property var entries: [] // [{ id, label, isImage }], newest first
   property string searchQuery: ""
   readonly property var filtered: {

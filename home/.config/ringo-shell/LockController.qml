@@ -10,6 +10,12 @@ Singleton {
 
   readonly property bool locked: d.locked
   readonly property bool authenticating: d.password !== ""
+  // LockScreen: the compositor has drawn the lock on every output
+  property bool secured: false
+  onSecuredChanged: {
+    letSleep()
+    startFingerprint()
+  }
 
   signal unlockResult(success: bool, message: string)
   // logind says the machine woke up
@@ -35,9 +41,15 @@ Singleton {
     if (!pam.start()) finish(false)
   }
 
-  // LockScreen calls this once the compositor has drawn the lock on every output.
-  function lockSecured(): void {
-    if (d.sleepPending) inhibitor.running = false // lets logind suspend
+  // Lets logind suspend, but not before the lock is on screen.
+  function letSleep(): void {
+    if (d.sleepPending && secured) inhibitor.running = false
+  }
+
+  // Three misreads end it until the next password attempt, wake-up or lock.
+  readonly property bool fingerprint: finger.active
+  function startFingerprint(): void {
+    if (secured && locked && Config.s.lockFingerprint && !finger.active) finger.start()
   }
 
   function setLocked(on: bool): void {
@@ -49,7 +61,10 @@ Singleton {
   function finish(success: bool): void {
     if (!authenticating) return
     d.password = ""
-    if (success) setLocked(false)
+    if (success) {
+      finger.abort()
+      setLocked(false)
+    } else startFingerprint()
     unlockResult(success, d.messages.join("\n"))
   }
 
@@ -80,6 +95,20 @@ Singleton {
     onCompleted: result => root.finish(result === PamResult.Success)
   }
 
+  // Its own conversation next to the password's, so that neither waits for the other.
+  PamContext {
+    id: finger
+    configDirectory: Quickshell.shellPath("pam")
+    config: "fingerprint"
+    onCompleted: result => {
+      if (result !== PamResult.Success || !root.locked) return
+      d.password = "" // drops the outcome of a password still being checked
+      pam.abort()
+      root.setLocked(false)
+      root.unlockResult(true, "")
+    }
+  }
+
   // Lid close, the power menu's Sleep and idle suspend all go through logind,
   // which waits for this inhibitor until the lock is on screen.
   Process {
@@ -87,7 +116,11 @@ Singleton {
     running: true
     command: ["setpriv", "--pdeathsig", "TERM", "systemd-inhibit", "--what=sleep", "--mode=delay",
               "--who=ringo-shell", "--why=Lock the screen before sleeping", "sleep", "infinity"]
-    onExited: if (!d.sleepPending) console.warn("no logind sleep inhibitor; the lock screen may draw after resume")
+    onExited: {
+      if (d.sleepPending) return
+      console.warn("lost the logind sleep inhibitor; the lock screen may draw after resume")
+      inhibitorRetry.start()
+    }
   }
 
   Process {
@@ -103,12 +136,22 @@ Singleton {
         if (!d.sleepPending) {
           inhibitor.running = true // for the next suspend
           root.resumed()
-        } else if (root.locked) root.lockSecured()
-        else root.lock()
+          root.startFingerprint()
+        } else {
+          root.lock()
+          root.letSleep() // when it was locked before
+        }
       }
     }
-    onExited: restart.start()
+    onExited: {
+      // the wake-up may have been missed with it
+      d.sleepPending = false
+      inhibitor.running = true
+      restart.start()
+    }
   }
+
+  Timer { id: inhibitorRetry; interval: 30000; onTriggered: if (!d.sleepPending) inhibitor.running = true }
 
   Timer { id: restart; interval: 5000; onTriggered: logind.running = true }
 }

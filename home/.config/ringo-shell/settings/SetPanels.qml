@@ -44,12 +44,18 @@ ColumnLayout {
   Section { text: "Clipboard" }
   Setting {
     label: "History"
-    hint: CliphistModel.totalCount + " entries, kept by cliphist; passwords you copy land here too"
+    hint: CliphistModel.totalCount + " entries, kept by cliphist; passwords too, unless the app marks them as such"
     RowLayout {
       spacing: 8
       Button { text: "Open"; onClicked: call("cliphist") }
       ConfirmButton { label: "Clear"; enabled: CliphistModel.totalCount > 0; onConfirmed: CliphistModel.clearAll() }
     }
+  }
+
+  Setting {
+    label: "Pause the history"
+    hint: "What is copied meanwhile is not kept; ends with the session"
+    Toggle { checked: CliphistModel.paused; onToggled: on => CliphistModel.setPaused(on) }
   }
 
   Section { text: "Wallpaper switcher" }

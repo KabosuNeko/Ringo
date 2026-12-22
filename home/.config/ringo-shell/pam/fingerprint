@@ -1,0 +1,4 @@
+#%PAM-1.0
+# The lock screen's second way in, next to the password (Settings > Power > Fingerprint).
+auth     required  pam_fprintd.so  max-tries=3 timeout=-1
+account  required  pam_permit.so

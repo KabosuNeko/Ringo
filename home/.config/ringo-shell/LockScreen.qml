@@ -12,8 +12,7 @@ WlSessionLock {
   locked: LockController.locked
   // only the count: notification text stays off the lock screen
   property int notificationCount: 0
-  // secure = the compositor has drawn the lock on every output
-  onSecureStateChanged: if (sessionLock.secure) LockController.lockSecured()
+  onSecureStateChanged: LockController.secured = sessionLock.secure
 
   WlSessionLockSurface {
     id: lockSurface
@@ -122,7 +121,7 @@ WlSessionLock {
           implicitHeight: 44
           // input neutralised while a PAM conversation is in flight so a second Enter cannot queue
           enabled: !LockController.authenticating
-          placeholderText: LockController.authenticating ? "Checking…" : "Password"
+          placeholderText: LockController.authenticating ? "Checking…" : LockController.fingerprint ? "Password or finger" : "Password"
           echoMode: TextInput.Password
           color: Theme.fg
           placeholderTextColor: Theme.fg5
