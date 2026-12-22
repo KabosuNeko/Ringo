@@ -14,12 +14,6 @@ qt_add_qml_module(IslandBackend
     VERSION 1.0
     PLUGIN_TARGET IslandBackendPlugin
     SOURCES
-        backend/BluetoothPairingAgent.h
-        backend/BluetoothPairingAgent.cpp
-        backend/BluetoothController.h
-        backend/BluetoothController.cpp
-        backend/BluetoothDeviceModel.h
-        backend/BluetoothDeviceModel.cpp
         backend/LockController.h
         backend/LockController.cpp
         backend/PamConversation.h
@@ -62,16 +56,6 @@ add_custom_command(TARGET IslandBackendPlugin POST_BUILD
     COMMENT "Stripping prefer line from generated qmldir"
 )
 
-# Pure model regression: duplicate BlueZ paths and row removal.
-add_executable(test_bluetooth_model
-    tests/test_bluetooth_model.cpp
-    backend/BluetoothDeviceModel.cpp
-)
-target_include_directories(test_bluetooth_model PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend)
-target_link_libraries(test_bluetooth_model PRIVATE Qt6::Core)
-add_test(NAME bluetooth_model COMMAND test_bluetooth_model)
-
 add_executable(test_fuzzy_search
     tests/test_fuzzy_search.cpp
     backend/FuzzySearch.cpp
@@ -92,7 +76,7 @@ add_test(NAME pam_conversation COMMAND test_pam_conversation)
 
 # The C++ tests check with assert(); a Release build defines NDEBUG and would
 # compile every check away, so the tests always passed.
-foreach(t test_bluetooth_model test_fuzzy_search test_pam_conversation)
+foreach(t test_fuzzy_search test_pam_conversation)
     target_compile_options(${t} PRIVATE -UNDEBUG)
 endforeach()
 

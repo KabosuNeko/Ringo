@@ -53,9 +53,6 @@ Rectangle {
   property string pendingSsid: ""
   property bool showPassword: false
 
-  // why the pairing overlay refused the submitted secret
-  property string pairingError: ""
-
   // rows above the list on a sub-page: back, plus the radio and scan rows on the
   // two network pages
   readonly property int subStaticRows: 3
@@ -296,7 +293,6 @@ Rectangle {
 
   function activateSelected(): void {
     if (panel.passwordVisible) { panel.submitPassword(); return }
-    if (panel.page === "bluetooth" && BluetoothPairingAgent.requestActive) { panel.submitPairing(); return }
     if (panel.page === "nightlight") {
       if (panel.selectedIndex === 0) panel.pageRequested("main")
       else if (panel.selectedIndex === 1)
@@ -338,7 +334,7 @@ Rectangle {
     if (panel.page === "wifi") {
       if (WifiController.enabled) WifiController.scan()
     } else if (panel.page === "bluetooth") {
-      if (BluetoothController.enabled) BluetoothController.refreshDevices(true)
+      if (BluetoothController.enabled) BluetoothController.scan()
     }
   }
 
@@ -358,7 +354,6 @@ Rectangle {
 
   function handleEscape(): void {
     if (panel.passwordVisible) { panel.cancelPassword(); return }
-    if (panel.page === "bluetooth" && BluetoothPairingAgent.requestActive) { panel.cancelPairing(); return }
     if (panel.page !== "main") { panel.pageRequested("main"); return }
     panel.closeRequested()
   }
@@ -389,48 +384,6 @@ Rectangle {
     panel.forceActiveFocus()
   }
 
-  function submitPairing(): void {
-    if (!BluetoothPairingAgent.requestActive) return
-
-    if (BluetoothPairingAgent.requestRequiresInput) {
-      const secret = btPairOverlay.field.text.trim()
-      // submitSecret() silently refuses empty or out-of-range input; validate
-      // here so the overlay never stays up around a field that goes nowhere.
-      if (secret.length === 0) {
-        panel.pairingError = BluetoothPairingAgent.requestNumericInput
-              ? "Enter the passkey shown on the device" : "Enter the PIN"
-        btPairOverlay.field.forceActiveFocus()
-        return
-      }
-      if (BluetoothPairingAgent.requestNumericInput && !/^\d{1,6}$/.test(secret)) {
-        panel.pairingError = "A passkey is 1–6 digits"
-        btPairOverlay.field.forceActiveFocus()
-        return
-      }
-      BluetoothPairingAgent.submitSecret(secret)
-      if (BluetoothPairingAgent.requestActive) {
-        panel.pairingError = "A passkey is 1–6 digits"
-        btPairOverlay.field.forceActiveFocus()
-        return
-      }
-      btPairOverlay.field.text = ""
-      panel.pairingError = ""
-    } else if (BluetoothPairingAgent.requestRequiresConfirmation) {
-      BluetoothPairingAgent.confirmRequest()
-    } else {
-      BluetoothPairingAgent.cancelRequest()
-    }
-    panel.forceActiveFocus()
-  }
-
-  function cancelPairing(): void {
-    if (!BluetoothPairingAgent.requestActive) return
-    if (BluetoothPairingAgent.requestRequiresConfirmation) BluetoothPairingAgent.rejectRequest()
-    else BluetoothPairingAgent.cancelRequest()
-    btPairOverlay.field.text = ""
-    panel.forceActiveFocus()
-  }
-
   Keys.onUpPressed: panel.moveSelection(-1)
   Keys.onDownPressed: panel.moveSelection(1)
   Keys.onReturnPressed: panel.activateSelected()
@@ -445,12 +398,11 @@ Rectangle {
     panel.passwordVisible = false
     panel.passwordSsid = ""
     panel.pendingSsid = ""
-    panel.pairingError = ""
     if (panel.page === "main" || panel.page === "wifi") wired.refreshNetwork()
     if (panel.page !== "wifi") WifiController.stopScan()
     if (panel.page !== "bluetooth") BluetoothController.stopScan()
     if (panel.page === "wifi" && WifiController.enabled) WifiController.scan()
-    else if (panel.page === "bluetooth" && BluetoothController.enabled) BluetoothController.refreshDevices(true)
+    else if (panel.page === "bluetooth" && BluetoothController.enabled) BluetoothController.scan()
     else if (panel.page === "apps") appsModel.refreshApps()
     panel.forceActiveFocus()
   }
@@ -458,24 +410,23 @@ Rectangle {
   Component.onCompleted: {
     wired.refreshNetwork()
     if (panel.page === "wifi" && WifiController.enabled) WifiController.scan()
-    else if (panel.page === "bluetooth" && BluetoothController.enabled) BluetoothController.refreshDevices(true)
+    else if (panel.page === "bluetooth" && BluetoothController.enabled) BluetoothController.scan()
     else if (panel.page === "apps") appsModel.refreshApps()
   }
 
   // the host unloads the panel on close, which can come before visible changes
   Component.onDestruction: WifiController.stopScan()
 
-  // Both models reset wholesale (a rescan re-sorts by signal, a device drops out,
-  // the radio goes off) and the Repeaters rebuild their delegates; re-resolve the
-  // selection once that has settled.
+  // Both lists change under the cursor (a rescan re-sorts by signal, a device drops
+  // out, the radio goes off); re-resolve the selection once the Repeaters settled.
   Connections {
     target: WifiController
     function onNetworksChanged() { Qt.callLater(panel.rebindSelection) }
   }
 
   Connections {
-    target: BluetoothController.devices
-    function onModelReset() { Qt.callLater(panel.rebindSelection) }
+    target: BluetoothController
+    function onDevicesChanged() { Qt.callLater(panel.rebindSelection) }
   }
 
   // A password attempt ends either connected — dismiss the overlay — or with the
@@ -505,11 +456,6 @@ Rectangle {
   // that just turned visible (and the input's enabled binding) has settled.
   function focusPassword(): void {
     if (panel.passwordVisible) passwordOverlay.field.forceActiveFocus()
-  }
-
-  function focusBtSecret(): void {
-    if (BluetoothPairingAgent.requestActive && BluetoothPairingAgent.requestRequiresInput)
-      btPairOverlay.field.forceActiveFocus()
   }
 
   // value: live text for the right side, on: switch state, activate: row click,
@@ -912,7 +858,4 @@ Rectangle {
 
   // ------------------------------------------------------- wifi password
   SettingsWifiPasswordOverlay { id: passwordOverlay }
-
-  // ------------------------------------------------- bluetooth pairing agent
-  SettingsPairingOverlay { id: btPairOverlay }
 }

@@ -102,6 +102,15 @@ cmake --build ringo-shell/build -j"$(nproc)"
 
 Runtime toggles (night light on/off and force, wallpaper mode, slideshow on/off) live in the XDG state directory. Settings rows that edit notification or idle policy write back to this file.
 
+Bluetooth devices that ask for a PIN or passkey (most keyboards) cannot be paired from Settings. Pair them once in a terminal; after that they connect from Settings like any other:
+
+```sh
+bluetoothctl
+[bluetoothctl]> scan on
+[bluetoothctl]> pair AA:BB:CC:DD:EE:FF     # type the code it asks for
+[bluetoothctl]> trust AA:BB:CC:DD:EE:FF
+```
+
 ## Commands
 
 Every panel and every backend action is reachable from a keybind or a script through `ringo-shell call`:

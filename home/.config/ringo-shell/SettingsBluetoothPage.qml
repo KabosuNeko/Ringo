@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
-import Quickshell.Services.Pipewire
-import IslandBackend
+import Quickshell
 
 // SettingsPanel sub-surface; reads panel state through `panel`, its creation context.
 ColumnLayout {
@@ -147,7 +145,7 @@ ColumnLayout {
       enabled: btScanRow.rowEnabled
       onClicked: {
         panel.selectRow(2)
-        BluetoothController.refreshDevices(true)
+        BluetoothController.scan()
       }
     }
 
@@ -206,15 +204,19 @@ ColumnLayout {
 
       Repeater {
         id: btRepeater
-        model: BluetoothController.enabled ? BluetoothController.devices : null
+        model: ScriptModel { values: BluetoothController.devices }
 
         delegate: Rectangle {
           id: btDevRow
+          required property var modelData
+          required property int index
+          readonly property bool connected: modelData.connected
+          readonly property bool paired: modelData.paired
 
           readonly property int rowIndex: panel.listHeaderRows + index
           readonly property bool rowEnabled: BluetoothController.enabled && !BluetoothController.busy
-          // the model role that names this row across reorders
-          readonly property string rowKey: address
+          // what names this row across reorders
+          readonly property string rowKey: modelData.address
           // selection follows the key, not the position: forgetting or a
           // device dropping out shifts the rows up under the cursor
           readonly property bool isSelected: panel.selectedKey.length > 0
@@ -234,9 +236,9 @@ ColumnLayout {
           function activate(): void {
             if (!btDevRow.rowEnabled) return
             panel.selectRow(btDevRow.rowIndex)
-            if (connected) { BluetoothController.disconnectDevice(address); return }
-            if (paired) { BluetoothController.connectDevice(address); return }
-            BluetoothController.pairDevice(address)
+            if (connected) { modelData.disconnect(); return }
+            if (paired) { BluetoothController.connectTo(modelData); return }
+            BluetoothController.pair(modelData)
           }
 
           HoverHandler { id: btDevHover }
@@ -249,7 +251,7 @@ ColumnLayout {
             onClicked: (mouse) => {
               if (mouse.button === Qt.RightButton) {
                 panel.selectRow(btDevRow.rowIndex)
-                if (paired) BluetoothController.forgetDevice(address)
+                if (paired) BluetoothController.forget(modelData)
                 return
               }
               btDevRow.activate()
@@ -270,7 +272,7 @@ ColumnLayout {
 
             Text {
               Layout.fillWidth: true
-              text: name
+              text: btDevRow.modelData.name
               color: Theme.fg
               font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: connected ? 600 : 500 }
               elide: Text.ElideRight
@@ -278,7 +280,7 @@ ColumnLayout {
 
             Text {
               text: connected ? "Connected"
-                    : paired ? ("Paired" + (battery >= 0 ? " • " + battery + "%" : ""))
+                    : paired ? ("Paired" + (btDevRow.modelData.batteryAvailable ? " • " + Math.round(btDevRow.modelData.battery * 100) + "%" : ""))
                     : "Not paired"
               color: connected ? Theme.accent : Theme.fg4
               font { family: Theme.fontFamily; pixelSize: Theme.fontXs }

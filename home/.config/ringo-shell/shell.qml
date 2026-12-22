@@ -836,30 +836,6 @@ function doctorReport(): string {
         }
       }
 
-      // No surface of its own: the pairing agent is a singleton whose constructor
-      // registers it on the system bus, and the Settings panel only exists while
-      // it is open, so something always-instantiated has to reference it. This
-      // item is also where a request that arrives with Settings closed lands.
-      Item {
-        id: btPairingHost
-
-        width: 0
-        height: 0
-
-        readonly property bool requestActive: BluetoothPairingAgent.requestActive
-
-        // A pending request has no UI anywhere but the Bluetooth page.
-        function openForRequest(): void {
-          root.closeOverlays()
-          box.settingsPage = "bluetooth"
-          box.settingsOpen = true
-        }
-
-        onRequestActiveChanged: {
-          if (requestActive) openForRequest()
-        }
-      }
-
       OsdBar {
           active: box.activeOsd === "volume" && !box.polkitOpen
           icon: volumeModule.icon
