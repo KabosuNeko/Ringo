@@ -20,15 +20,8 @@ WlSessionLock {
     id: lockSurface
     color: Theme.walBg
 
-    // lock surfaces get no compositor blur; the pre-blurred wallpaper stands in
-    Image {
-      anchors.fill: parent
-      fillMode: Image.PreserveAspectCrop
-      asynchronous: true
-      // pre-blurred at a quarter of the screen; Backdrop.qml loads it the same way
-      sourceSize: Qt.size(Math.ceil(lockSurface.width / 4), Math.ceil(lockSurface.height / 4))
-      source: "file://" + Quickshell.env("HOME") + "/.cache/wal/wallpaper_blurred.jpg"
-    }
+    // lock surfaces get no compositor blur
+    BlurredWallpaper { anchors.fill: parent }
 
     Rectangle {
       anchors.fill: parent

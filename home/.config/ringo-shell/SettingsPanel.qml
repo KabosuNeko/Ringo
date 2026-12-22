@@ -560,10 +560,9 @@ Rectangle {
     { icon: "\uf03e", label: "Fit mode",
       value: () => WallpaperController.mode,
       cycle: () => {
-        const modes = ["fill", "fit", "spread", "stretch", "tile"]
+        const modes = WallpaperController.modes
         const i = modes.indexOf(WallpaperController.mode)
-        WallpaperController.mode = modes[(i + 1) % modes.length]
-        WallpaperController.reload()
+        WallpaperController.setMode(modes[(i + 1) % modes.length])
       } },
     { icon: "\uf008", label: "Slideshow",
       value: () => WallpaperController.slideshowEnabled

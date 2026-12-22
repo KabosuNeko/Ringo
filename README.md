@@ -20,13 +20,13 @@
 
 ---
 
-One Quickshell process is the whole shell: bar, launcher, notification daemon, clipboard history, control center, mini dashboard, OSDs, lock screen, polkit agent and wallpaper. A C++ backend (`IslandBackend`) talks to D-Bus directly and runs a layer-shell wallpaper client **inside that process**; the night light is [`wlsunset`](https://git.sr.ht/~kennylevinsen/wlsunset), spawned and watched by the backend.
+One Quickshell process is the whole shell: bar, launcher, notification daemon, clipboard history, control center, mini dashboard, OSDs, lock screen, polkit agent and wallpaper. A C++ backend (`IslandBackend`) talks to D-Bus directly; the night light is [`wlsunset`](https://git.sr.ht/~kennylevinsen/wlsunset), spawned and watched by the backend.
 
 ## Core Components
 
 - **Compositor** — [Niri](https://github.com/YaLTeR/niri), scrollable tiling.
 - **Shell** — `ringo-shell`, QML on Quickshell, plus the `IslandBackend` Qt module.
-- **Wallpaper** — `fill`, `fit`, `stretch`, `tile` or `spread`; decoded by Qt and drawn in-process by the layer-shell engine.
+- **Wallpaper** — `fill`, `fit`, `stretch`, `tile` or `spread`; drawn by the shell on the background layer.
 - **Night light** — sun-following colour temperature, applied by `wlsunset` through `wlr-gamma-control`.
 - **Terminal** — [foot](https://codeberg.org/dnkl/foot). **Login** — [ly](https://github.com/fairyglade/ly).
 - **Palette** — [pywal16](https://github.com/eylles/pywal16) generates `colors.json`, foot colours and the GTK 3, GTK 4/libadwaita and qt6ct colours from the wallpaper (`home/.config/wal/templates/`).
@@ -139,19 +139,10 @@ The lock screen is an `ext-session-lock` surface: niri keeps the session locked 
 | :--- | :--- |
 | `home/` | GNU Stow package: `~/.config/{niri,ringo-shell,foot,fish,gtk-3.0,…}` and `~/.local/bin` |
 | `ringo-shell/backend/` | C++ controllers and models (`IslandBackend`) |
-| `ringo-shell/backend/engines/` | Vendored wallpaper engine, adapted to run in-process |
 | `home/.local/bin/ringo-shell` | Launcher and IPC client |
 | `scripts/`, `docs/` | Documentation generator and its output |
 | `install.sh`, `pkg.txt` | Installer and package manifest |
 | `AGENTS.md` | Repository guidelines (architecture, conventions, how to verify) |
-
-## Credits
-
-| Component | Author | License | Where |
-| :--- | :--- | :--- | :--- |
-| [wawa](https://codeberg.org/sewn/wawa) | sewn | MIT | `ringo-shell/backend/engines/wallpaper/` — layer-shell wallpaper renderer |
-
-Its license text ships with the code: `ringo-shell/backend/engines/wallpaper/LICENSE`.
 
 ## Related Configurations
 

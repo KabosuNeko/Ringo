@@ -1,8 +1,10 @@
 #pragma once
+#include <QJSEngine>
 #include <QObject>
 #include <QString>
 #include <QVariant>
 #include <QVariantMap>
+#include <QtQml/qqml.h>
 
 class QTimer;
 
@@ -10,12 +12,18 @@ class QTimer;
 // (wallpaper mode, night light toggle); lives in the XDG state dir, debounced.
 class StateStore final : public QObject {
     Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
 
 public:
+    static StateStore *create(QQmlEngine *, QJSEngine *) {
+        QJSEngine::setObjectOwnership(&instance(), QJSEngine::CppOwnership);
+        return &instance();
+    }
     static StateStore &instance();
 
-    QVariant get(const QString &key, const QVariant &fallback = {}) const;
-    void set(const QString &key, const QVariant &value);
+    Q_INVOKABLE QVariant get(const QString &key, const QVariant &fallback = {}) const;
+    Q_INVOKABLE void set(const QString &key, const QVariant &value);
     void remove(const QString &key);
     // write a pending change now instead of after the debounce
     void flush();

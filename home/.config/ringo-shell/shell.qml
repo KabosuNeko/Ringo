@@ -83,10 +83,7 @@ ShellRoot {
     target: "wallpaper"
     function set(path: string): void { WallpaperController.apply(path) }
     function reload(): void { WallpaperController.reload() }
-    function setMode(mode: string): void {
-      WallpaperController.mode = mode
-      WallpaperController.reload()
-    }
+    function setMode(mode: string): void { WallpaperController.setMode(mode) }
     function next(): void { WallpaperController.nextSlide() }
     function slideshow(state: string): void {
       if (state === "toggle")
@@ -272,8 +269,7 @@ function doctorReport(): string {
   const wall = WallpaperController
   out.push("")
   out.push("[wallpaper] " + wall.mode + " · " + (wall.path.length > 0 ? wall.path : "(no image)"))
-  out.push("  engine: " + (wall.ready ? "ready" : wall.busy ? "starting" : "stopped")
-           + (wall.slideshowEnabled ? " · slideshow every " + wall.slideshowIntervalMinutes + "m" : ""))
+  if (wall.slideshowEnabled) out.push("  slideshow every " + wall.slideshowIntervalMinutes + "m")
   if (wall.error.length > 0) out.push("  error: " + wall.error)
 
   const nl = NightLightController
@@ -1957,6 +1953,14 @@ function doctorReport(): string {
     respectInhibitors: true
     onIsIdleChanged: {
       if (isIdle) NiriController.suspend()
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+    Wallpaper {
+      required property var modelData
+      screen: modelData
     }
   }
 
