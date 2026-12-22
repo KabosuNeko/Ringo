@@ -229,7 +229,7 @@ WlSessionLock {
       precision: SystemClock.Minutes
     }
 
-    // PAM runs on a worker thread; the outcome lands here on the GUI thread.
+    // PAM runs in the background; the outcome lands here.
     Connections {
       target: LockController
       function onUnlockResult(success, message) {

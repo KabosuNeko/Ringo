@@ -14,10 +14,6 @@ qt_add_qml_module(IslandBackend
     VERSION 1.0
     PLUGIN_TARGET IslandBackendPlugin
     SOURCES
-        backend/LockController.h
-        backend/LockController.cpp
-        backend/PamConversation.h
-        backend/PamConversation.cpp
         backend/SystemMonitor.h
         backend/SystemMonitor.cpp
         backend/WeatherController.h
@@ -44,7 +40,7 @@ target_compile_definitions(IslandBackend PRIVATE RINGO_VERSION="${PROJECT_VERSIO
 
 target_include_directories(IslandBackend PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend)
 
-target_link_libraries(IslandBackend PRIVATE Qt6::Core Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Network pam)
+target_link_libraries(IslandBackend PRIVATE Qt6::Core Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Network)
 
 set_target_properties(IslandBackend IslandBackendPlugin PROPERTIES
     BUILD_WITH_INSTALL_RPATH TRUE
@@ -65,18 +61,9 @@ target_include_directories(test_fuzzy_search PRIVATE
 target_link_libraries(test_fuzzy_search PRIVATE Qt6::Core Qt6::Qml)
 add_test(NAME fuzzy_search COMMAND test_fuzzy_search)
 
-add_executable(test_pam_conversation
-    tests/test_pam_conversation.cpp
-    backend/PamConversation.cpp
-)
-target_include_directories(test_pam_conversation PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend)
-target_link_libraries(test_pam_conversation PRIVATE Qt6::Core)
-add_test(NAME pam_conversation COMMAND test_pam_conversation)
-
 # The C++ tests check with assert(); a Release build defines NDEBUG and would
 # compile every check away, so the tests always passed.
-foreach(t test_fuzzy_search test_pam_conversation)
+foreach(t test_fuzzy_search)
     target_compile_options(${t} PRIVATE -UNDEBUG)
 endforeach()
 

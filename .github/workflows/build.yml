@@ -24,9 +24,6 @@ jobs:
             pkg-config \
             qt6-base-dev \
             qt6-declarative-dev \
-            libpam0g-dev \
-            libwayland-dev \
-            wayland-protocols \
             stow
 
       - name: Configure

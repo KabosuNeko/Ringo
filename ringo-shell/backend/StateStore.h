@@ -26,7 +26,7 @@ public:
     Q_INVOKABLE void set(const QString &key, const QVariant &value);
     void remove(const QString &key);
     // write a pending change now instead of after the debounce
-    void flush();
+    Q_INVOKABLE void flush();
 
 private:
     explicit StateStore(QObject *parent = nullptr);
