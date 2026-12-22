@@ -3,7 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
-import IslandBackend
 
 // Whether the session is locked. PAM is the only way out of it.
 Singleton {
@@ -44,8 +43,7 @@ Singleton {
   function setLocked(on: bool): void {
     if (d.locked === on) return
     d.locked = on
-    StateStore.set("lock.session", on ? session : "")
-    StateStore.flush() // a crash right after locking must still find the lock on disk
+    StateStore.set("lock.session", on ? session : undefined)
   }
 
   function finish(success: bool): void {

@@ -2,7 +2,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import IslandBackend
 
 // Which wallpaper is shown and how: runs wal for the palette, then hands the
 // image to Wallpaper.qml, Backdrop.qml and LockScreen.qml.

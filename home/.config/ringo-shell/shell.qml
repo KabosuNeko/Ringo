@@ -251,6 +251,8 @@ ShellRoot {
     WeatherController.weatherUnits = Config.weatherUnits
     WeatherController.refreshInterval = Config.weatherRefreshInterval
     WeatherController.refresh()
+    NightLightController.enabled = StateStore.get("nightlight.enabled", true)
+    NightLightController.force = StateStore.get("nightlight.force", "off")
     NightLightController.lowTemperature = Config.nightLightLowTemperature
     NightLightController.highTemperature = Config.nightLightHighTemperature
     NightLightController.gamma = Config.nightLightGamma
@@ -326,6 +328,12 @@ function doctorReport(): string {
     NightLightController.clearLocationOverride()
     if (WeatherController.latitude !== 0 || WeatherController.longitude !== 0)
       NightLightController.setAutoLocation(WeatherController.latitude, WeatherController.longitude)
+  }
+
+  Connections {
+    target: NightLightController
+    function onEnabledChanged() { StateStore.set("nightlight.enabled", NightLightController.enabled) }
+    function onForceChanged() { StateStore.set("nightlight.force", NightLightController.force) }
   }
 
   Connections {

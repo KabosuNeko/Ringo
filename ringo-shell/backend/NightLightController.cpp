@@ -1,7 +1,5 @@
 #include "NightLightController.h"
 
-#include "StateStore.h"
-
 #include <QStandardPaths>
 #include <QStringList>
 
@@ -13,8 +11,6 @@
 
 namespace {
 const QString kBinary = QStringLiteral("wlsunset");
-const QString kEnabledKey = QStringLiteral("nightlight.enabled");
-const QString kForceKey = QStringLiteral("nightlight.force");
 constexpr int kRestartDelayMs = 1000;
 constexpr int kTerminateWaitMs = 500;
 constexpr int kHealthyRunMs = 60000;
@@ -28,11 +24,6 @@ int forceIndex(const QString &force) {
 } // namespace
 
 NightLightController::NightLightController(QObject *parent) : QObject(parent) {
-    // Only the UI toggles persist; everything else is config.jsonc's job.
-    m_enabled = StateStore::instance().get(kEnabledKey, true).toBool();
-    const QString force = StateStore::instance().get(kForceKey).toString();
-    if (force == QLatin1String("high") || force == QLatin1String("low")) m_force = force;
-
     m_process.setReadChannel(QProcess::StandardError);
 
     m_restartTimer.setSingleShot(true);
@@ -116,7 +107,6 @@ void NightLightController::setEnabled(bool enabled) {
     if (m_enabled == enabled) return;
     m_enabled = enabled;
     emit enabledChanged();
-    StateStore::instance().set(kEnabledKey, enabled);
     if (enabled) {
         m_restarts = 0;
         startEngine();
@@ -199,7 +189,6 @@ void NightLightController::setForce(const QString &force) {
     if (m_force == normalized) return;
     m_force = normalized;
     emit forceChanged();
-    StateStore::instance().set(kForceKey, normalized);
     applyForce();
 }
 

@@ -2,7 +2,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
-import IslandBackend
 
 // Bluetooth through BlueZ. No pairing agent is registered, so a device that asks
 // for a PIN or passkey has to be paired once with bluetoothctl.

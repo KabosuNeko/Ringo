@@ -28,10 +28,6 @@ qt_add_qml_module(IslandBackend
         backend/CliphistModel.cpp
         backend/NightLightController.h
         backend/NightLightController.cpp
-        backend/Notifier.h
-        backend/Notifier.cpp
-        backend/StateStore.h
-        backend/StateStore.cpp
         backend/Tools.h
         backend/Tools.cpp
 )
