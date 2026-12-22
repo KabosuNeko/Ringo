@@ -33,7 +33,6 @@ xdg-desktop-portal-gtk
 xdg-desktop-portal-gnome
 xdg-utils
 qt6-wayland
-cmake
 gruvbox-gtk-theme-git
 gruvbox-plus-icon-theme
 adwaita-cursors

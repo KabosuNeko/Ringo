@@ -1,7 +1,6 @@
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
-import IslandBackend
 
 Rectangle {
     id: mediaCard

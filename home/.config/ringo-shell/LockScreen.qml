@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.UPower
-import IslandBackend
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls

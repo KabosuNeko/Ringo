@@ -1,4 +1,3 @@
-import IslandBackend
 
 MenuStrip {
   items: [

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://github.com/user-attachments/assets/ac1d9feb-5fda-4bac-ae40-bacb5d0beb46" alt="Ringo Logo" width="160" />
   <h1>Ringo</h1>
-  <p><b>A clean, distraction-free Niri desktop driven by a native C++ Quickshell island.</b></p>
+  <p><b>A clean, distraction-free Niri desktop driven by a Quickshell island.</b></p>
   <p>
     <a href="https://github.com/YaLTeR/niri"><img src="https://img.shields.io/badge/Compositor-Niri-5e81ac?style=flat-square" alt="Niri" /></a>
     <a href="https://git.outfoxxed.me/quickshell/quickshell"><img src="https://img.shields.io/badge/Shell-Quickshell-b48ead?style=flat-square" alt="Quickshell" /></a>
@@ -20,12 +20,12 @@
 
 ---
 
-One Quickshell process is the whole shell: bar, launcher, notification daemon, clipboard history, control center, mini dashboard, OSDs, lock screen, polkit agent and wallpaper. A C++ backend (`IslandBackend`) talks to D-Bus directly; the night light is [`wlsunset`](https://git.sr.ht/~kennylevinsen/wlsunset), spawned and watched by the backend.
+One Quickshell process is the whole shell: bar, launcher, notification daemon, clipboard history, control center, mini dashboard, OSDs, lock screen, polkit agent and wallpaper. It is plain QML and JavaScript, nothing to compile; the night light is [`wlsunset`](https://git.sr.ht/~kennylevinsen/wlsunset), started and watched by the shell.
 
 ## Core Components
 
 - **Compositor** — [Niri](https://github.com/YaLTeR/niri), scrollable tiling.
-- **Shell** — `ringo-shell`, QML on Quickshell, plus the `IslandBackend` Qt module.
+- **Shell** — `ringo-shell`, QML on [Quickshell](https://git.outfoxxed.me/quickshell/quickshell).
 - **Wallpaper** — `fill`, `fit`, `stretch`, `tile` or `spread`; drawn by the shell on the background layer.
 - **Night light** — sun-following colour temperature, applied by `wlsunset` through `wlr-gamma-control`.
 - **Terminal** — [foot](https://codeberg.org/dnkl/foot). **Login** — [ly](https://github.com/fairyglade/ly).
@@ -48,10 +48,9 @@ The installer asks before each step. Flags:
 ./install.sh --dry-run --non-interactive --profile core   # print the plan, change nothing
 ./install.sh --profile core|full                          # core skips the optional extras
 ./install.sh --yes                                        # answer yes to every prompt
-./install.sh --rollback                                   # restore the previous backend plugin
 ```
 
-It installs `yay` and the `pkg.txt` packages, deploys the dotfiles with GNU Stow, and builds the backend into `~/.config/ringo-shell/IslandBackend/` (the previous build is kept in `.backup/` before it is replaced).
+It installs `yay` and the `pkg.txt` packages and deploys the dotfiles with GNU Stow.
 
 Stow refuses to replace files it does not own, so the deploy is simulated with `stow -n` first: if you already have a hand-written `~/.config/niri/config.kdl`, the installer stops, names every conflicting file and changes nothing. Move them aside (or copy in only what you want) and run it again.
 
@@ -61,15 +60,6 @@ Stow refuses to replace files it does not own, so the deploy is simulated with `
 cd ~/Ringo && git pull && stow --restow --no-folding -t ~ home   # update + re-link
 cd ~/Ringo && stow -n -t ~ home                                  # preview
 cd ~/Ringo && stow -D -t ~ home                                  # unlink (your files stay)
-```
-
-Building the backend by hand:
-
-```sh
-cmake -S ringo-shell -B ringo-shell/build -DCMAKE_BUILD_TYPE=Release
-cmake --build ringo-shell/build -j"$(nproc)"
-# copy libIslandBackend.so, libIslandBackendPlugin.so, qmldir, IslandBackend.qmltypes
-# into ~/.config/ringo-shell/IslandBackend/
 ```
 
 ## Configuration
@@ -113,7 +103,7 @@ bluetoothctl
 
 ## Commands
 
-Every panel and every backend action is reachable from a keybind or a script through `ringo-shell call`:
+Every panel and every action is reachable from a keybind or a script through `ringo-shell call`:
 
 ```sh
 ringo-shell call doctor check                      # health report
@@ -147,7 +137,6 @@ The lock screen is an `ext-session-lock` surface: niri keeps the session locked 
 | Path | What lives there |
 | :--- | :--- |
 | `home/` | GNU Stow package: `~/.config/{niri,ringo-shell,foot,fish,gtk-3.0,…}` and `~/.local/bin` |
-| `ringo-shell/backend/` | C++ controllers and models (`IslandBackend`) |
 | `home/.local/bin/ringo-shell` | Launcher and IPC client |
 | `scripts/`, `docs/` | Documentation generator and its output |
 | `install.sh`, `pkg.txt` | Installer and package manifest |

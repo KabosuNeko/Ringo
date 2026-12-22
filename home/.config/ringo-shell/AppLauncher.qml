@@ -3,7 +3,6 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
-import IslandBackend
 import "calc.js" as Calc
 import "fuzzy.js" as FuzzySearch
 

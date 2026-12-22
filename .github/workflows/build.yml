@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  backend:
-    name: build IslandBackend
+  installer:
+    name: installer and fuzzy search
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -18,22 +18,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            cmake \
-            build-essential \
-            pkg-config \
-            qt6-base-dev \
-            qt6-declarative-dev \
-            stow
-
-      - name: Configure
-        run: cmake -S ringo-shell -B build -DCMAKE_BUILD_TYPE=Release
-
-      - name: Build
-        run: cmake --build build -j"$(nproc)"
-
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
+          sudo apt-get install -y --no-install-recommends stow
 
       - name: Fuzzy search ranking
         run: node scripts/test-fuzzy.js

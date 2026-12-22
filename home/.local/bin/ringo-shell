@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# QML in ~/.config/ringo-shell, built backend module in its IslandBackend/.
+# The shell is the QML in ~/.config/ringo-shell.
 
 RINGO_DIR="$HOME/.config/ringo-shell"
 
@@ -7,7 +7,4 @@ if [ "$1" = "call" ]; then
     exec qs ipc -p "$RINGO_DIR" "$@"
 fi
 
-# ${VAR:+:$VAR}: an empty VAR must not leave a trailing ":" (= current directory)
-export LD_LIBRARY_PATH="$RINGO_DIR/IslandBackend${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export QML_IMPORT_PATH="$RINGO_DIR${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 exec qs -n -d -p "$RINGO_DIR"

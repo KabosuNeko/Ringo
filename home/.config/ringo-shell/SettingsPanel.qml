@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
 import Quickshell.Services.Pipewire
-import IslandBackend
 
 // dwm-titus style settings list: sectioned rows with switches and action rows,
 // plus wifi / bluetooth / audio / default-apps sub-pages. Hosted by shell.qml's
@@ -367,7 +366,7 @@ Rectangle {
 
   // The overlay stays up for the whole attempt: it is dismissed on success (the
   // requested ssid comes up connected) or by the user, and a wrong password
-  // leaves the field in place with the backend's error next to it.
+  // leaves the field in place with the error next to it.
   function submitPassword(): void {
     if (!panel.passwordVisible || panel.passwordSsid.length === 0) return
     if (!WifiController.enabled || WifiController.busy) return
@@ -429,8 +428,8 @@ Rectangle {
     function onDevicesChanged() { Qt.callLater(panel.rebindSelection) }
   }
 
-  // A password attempt ends either connected — dismiss the overlay — or with the
-  // backend's error, which keeps it up with the field ready for another try.
+  // A password attempt ends either connected — dismiss the overlay — or with an
+  // error, which keeps it up with the field ready for another try.
   Connections {
     target: WifiController
 

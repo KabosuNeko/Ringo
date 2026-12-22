@@ -2,7 +2,6 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import IslandBackend
 
 // recording state from the pid file record.sh keeps in XDG_RUNTIME_DIR
 Singleton {
@@ -12,17 +11,13 @@ Singleton {
 
   property bool active: false
 
-  function refresh(): void {
-    root.active = Tools.fileExists(root.pidFile)
-  }
-
   // pid file absent is the normal idle state, hence printErrors: false
   FileView {
     path: root.pidFile
     watchChanges: true
     printErrors: false
-    onFileChanged: root.refresh()
+    onFileChanged: reload()
+    onLoaded: root.active = true
+    onLoadFailed: root.active = false
   }
-
-  Component.onCompleted: root.refresh()
 }

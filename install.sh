@@ -3,17 +3,14 @@ set -eu
 
 RINGO_DIR="$(cd "$(dirname "$0")" && pwd)"
 PKG_FILE="$RINGO_DIR/pkg.txt"
-ISLAND_BACKEND_DIR="$HOME/.config/ringo-shell/IslandBackend"
-BACKUP_DIR="$ISLAND_BACKEND_DIR/.backup"
 
 usage() {
     cat <<'EOF'
 Ringo installer for Arch Linux (Niri + Wayland only).
 
 Without flags it asks before every step: installs the yay AUR helper, the
-packages listed in pkg.txt, deploys the dotfiles with GNU Stow, downloads the Maple Mono NF font, applies
-GTK settings, enables the system services and builds/installs the ringo-shell
-C++ backend into ~/.config/ringo-shell/IslandBackend/.
+packages listed in pkg.txt, deploys the dotfiles with GNU Stow, downloads the
+Maple Mono NF font, applies GTK settings and enables the system services.
 
 Flags:
   --help                Print this help and exit.
@@ -26,12 +23,9 @@ Flags:
                         and the required packages (stow, git, yay) must
                         already be installed. Combined with --yes the optional
                         prompts are answered yes instead.
-  --profile core|full   core installs the dependencies, builds the backend and
-                        deploys the dotfiles, skipping the optional/extra package steps (yay, fish).
+  --profile core|full   core installs the dependencies and deploys the
+                        dotfiles, skipping the optional/extra package steps (yay, fish).
                         full (default) is the complete install.
-  --rollback            Restore the ringo-shell backend from the backup taken
-                        by the previous install (~/.config/ringo-shell/
-                        IslandBackend/.backup) and exit.
 EOF
 }
 
@@ -39,7 +33,6 @@ DRY_RUN=0
 ASSUME_YES=0
 NON_INTERACTIVE=0
 PROFILE=full
-ROLLBACK=0
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -55,9 +48,6 @@ while [ "$#" -gt 0 ]; do
             ;;
         --non-interactive)
             NON_INTERACTIVE=1
-            ;;
-        --rollback)
-            ROLLBACK=1
             ;;
         --profile)
             if [ "$#" -lt 2 ]; then
@@ -117,34 +107,6 @@ ask() {
     read -r confirm
     [ "$confirm" = y ] || [ "$confirm" = Y ]
 }
-
-if [ "$ROLLBACK" -eq 1 ]; then
-    if [ ! -d "$BACKUP_DIR" ] || [ -z "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ]; then
-        echo "XXX [ERROR] No backend backup found in $BACKUP_DIR." >&2
-        echo "    --rollback restores the snapshot taken by the previous install run." >&2
-        exit 1
-    fi
-    echo "==> Restoring ringo-shell backend from $BACKUP_DIR"
-    for entry in "$BACKUP_DIR"/* "$BACKUP_DIR"/.[!.]*; do
-        [ -e "$entry" ] || continue
-        name="${entry##*/}"
-        # Restore beside the target and rename, like the install: a running
-        # shell must never load a half-written plugin.
-        run rm -rf "$ISLAND_BACKEND_DIR/.$name.rollback"
-        if ! run cp -a "$entry" "$ISLAND_BACKEND_DIR/.$name.rollback"; then
-            echo "XXX [ERROR] Failed to stage $name for rollback." >&2
-            exit 1
-        fi
-        if ! run mv -f "$ISLAND_BACKEND_DIR/.$name.rollback" "$ISLAND_BACKEND_DIR/$name"; then
-            run rm -f "$ISLAND_BACKEND_DIR/.$name.rollback"
-            echo "XXX [ERROR] Failed to restore $name." >&2
-            exit 1
-        fi
-        report ":: Restored $name"
-    done
-    echo ":: Rollback complete."
-    exit 0
-fi
 
 if [ "$NON_INTERACTIVE" -eq 1 ]; then
     # Never prompt for the sudo password either; a cached timestamp is required.
@@ -380,80 +342,10 @@ if command -v xdg-mime > /dev/null 2>&1 && command -v thunar > /dev/null 2>&1; t
     report ":: Default file manager: thunar"
 fi
 
-if [ -d "$RINGO_DIR/ringo-shell" ]; then
-    if ask "===> Build & install ringo-shell C++ backend?"; then
-        echo ":: Checking ringo-shell build dependencies..."
-        missing=""
-        command -v cmake > /dev/null 2>&1 || missing="${missing}cmake "
-        command -v pkg-config > /dev/null 2>&1 || missing="${missing}pkgconf "
-        command -v wayland-scanner > /dev/null 2>&1 || missing="${missing}wayland "
-        pkg-config --exists wayland-client 2>/dev/null || missing="${missing}wayland "
-        if [ -n "$missing" ]; then
-            echo "XXX [MISSING] $missing"
-            run yay -S --noconfirm $missing
-        fi
-
-        echo ":: Building ringo-shell C++ backend..."
-        cd "$RINGO_DIR/ringo-shell"
-        if ! run cmake -S . -B build -DCMAKE_BUILD_TYPE=Release; then
-            echo "XXX [ERROR] ringo-shell cmake configure failed." >&2
-            exit 1
-        fi
-        if ! run cmake --build build -j"$(nproc)"; then
-            echo "XXX [ERROR] ringo-shell build failed." >&2
-            exit 1
-        fi
-
-        echo ":: Installing ringo-shell backend to ~/.config/ringo-shell/IslandBackend..."
-        run mkdir -p "$ISLAND_BACKEND_DIR"
-
-        # --rollback snapshot; .backup sits inside the directory it snapshots.
-        echo ":: Backend backup path: $BACKUP_DIR"
-        if [ -d "$ISLAND_BACKEND_DIR" ]; then
-            run rm -rf "$BACKUP_DIR"
-            run mkdir -p "$BACKUP_DIR"
-            for entry in "$ISLAND_BACKEND_DIR"/* "$ISLAND_BACKEND_DIR"/.[!.]*; do
-                [ -e "$entry" ] || continue
-                case "$entry" in
-                    "$BACKUP_DIR") continue ;;
-                esac
-                if ! run cp -a "$entry" "$BACKUP_DIR/"; then
-                    echo "XXX [ERROR] Failed to back up $entry." >&2
-                    exit 1
-                fi
-            done
-        fi
-
-        # Copy beside the target and rename: a running shell must never load a
-        # half-written plugin. run() keeps --dry-run from deploying anything.
-        for f in libIslandBackend.so libIslandBackendPlugin.so qmldir IslandBackend.qmltypes; do
-            if ! run cp -f "build/$f" "$HOME/.config/ringo-shell/IslandBackend/.$f.new"; then
-                echo "XXX [ERROR] Failed to stage $f." >&2
-                exit 1
-            fi
-            if ! run mv -f "$HOME/.config/ringo-shell/IslandBackend/.$f.new" \
-                          "$HOME/.config/ringo-shell/IslandBackend/$f"; then
-                run rm -f "$HOME/.config/ringo-shell/IslandBackend/.$f.new"
-                echo "XXX [ERROR] Failed to deploy $f." >&2
-                exit 1
-            fi
-        done
-        if [ -f "$RINGO_DIR/assets/ringo.png" ]; then
-            echo ":: Installing ringo-shell icon..."
-            run mkdir -p "$HOME/.local/share/icons/hicolor/256x256/apps"
-            run mkdir -p "$HOME/.local/share/pixmaps"
-            run cp "$RINGO_DIR/assets/ringo.png" "$HOME/.local/share/icons/hicolor/256x256/apps/ringo.png"
-            run cp "$RINGO_DIR/assets/ringo.png" "$HOME/.local/share/pixmaps/ringo.png"
-        fi
-
-        # build/ is kept (gitignored): the next run rebuilds incrementally.
-        cd "$RINGO_DIR"
-        report ":: ringo-shell installed. Launch with 'ringo-shell'."
-    else
-        echo ":: Skipping ringo-shell installation."
-    fi
-else
-    echo ":: ringo-shell/ directory not found. Skipping ringo-shell installation."
-fi
+echo ":: Installing the ringo-shell icon..."
+run mkdir -p "$HOME/.local/share/icons/hicolor/256x256/apps" "$HOME/.local/share/pixmaps"
+run cp "$RINGO_DIR/assets/ringo.png" "$HOME/.local/share/icons/hicolor/256x256/apps/ringo.png"
+run cp "$RINGO_DIR/assets/ringo.png" "$HOME/.local/share/pixmaps/ringo.png"
+report ":: Done. Launch the shell with 'ringo-shell'."
 
 echo ""

@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Services.Notifications
 import QtQuick
-import IslandBackend
 
 Item {
   id: root
@@ -12,7 +11,7 @@ Item {
   property int displayTime: Config.notificationDisplayTime
 
   property int _idCounter: 0
-  readonly property bool dndEnabled: Notifier.dndEnabled // single source of truth: the backend
+  readonly property bool dndEnabled: Notifier.dndEnabled
   property var notifications: []
   property var notificationsReversed: [] // pre-computed. avoid recomputing per bindig
   property int maxStored: Config.maxNotificationsInStack

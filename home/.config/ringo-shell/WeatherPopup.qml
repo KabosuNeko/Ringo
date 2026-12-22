@@ -2,7 +2,6 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
-import IslandBackend
 
 PanelWindow {
   id: weatherWindow

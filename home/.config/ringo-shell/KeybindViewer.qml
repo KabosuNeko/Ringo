@@ -2,7 +2,6 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
-import IslandBackend
 import "fuzzy.js" as FuzzySearch
 
 // ~/.config/niri/keybinds.kdl plus the shell's own IPC commands
@@ -120,21 +119,12 @@ Item {
 
   readonly property string keybindPath: Quickshell.env("HOME") + "/.config/niri/keybinds.kdl"
 
-  // FileView only watches; text comes from the backend since its accessor is not
-  // a plain string from a handler
   FileView {
-    id: keybindFile
     path: root.keybindPath
     watchChanges: true
-    onLoaded: root.reloadBindings()
-    onFileChanged: root.reloadBindings()
+    onLoaded: root.parse(text())
+    onFileChanged: reload()
   }
-
-  function reloadBindings() {
-    parse(Tools.readText(root.keybindPath))
-  }
-
-  Component.onCompleted: reloadBindings()
 
   Rectangle {
     anchors.fill: parent

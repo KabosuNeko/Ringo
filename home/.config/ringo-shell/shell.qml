@@ -2,7 +2,6 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import IslandBackend
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -235,11 +234,25 @@ ShellRoot {
     { name: "wl-paste",          needed: true,  why: "clipboard watcher" },
     { name: "foot",              needed: false, why: "default terminal" },
     { name: "wl-screenrec",      needed: false, why: "screen recording" },
+    { name: "brightnessctl",     needed: false, why: "screen brightness" },
+    { name: "curl",              needed: false, why: "weather" },
     { name: "fd",                needed: false, why: "launcher file search" },
     { name: "nmcli",             needed: false, why: "Ethernet/VPN controls" },
     { name: "fcitx5",            needed: false, why: "input method" },
     { name: "canberra-gtk-play", needed: false, why: "sound events" }
   ]
+
+  // The report must answer an IPC call at once, so what it needs from the disk is
+  // looked up at startup and again after every report.
+  Process {
+    id: doctorLookup
+    property var missing: []
+    running: true
+    command: ["sh", "-c", `for name; do
+        case $name in /*) [ -e "$name" ] ;; *) command -v "$name" >/dev/null ;; esac || echo "$name"
+      done`, "sh", WallpaperController.colorsPath, StateStore.path, ...root.doctorToolChecks.map(t => t.name)]
+    stdout: StdioCollector { onStreamFinished: doctorLookup.missing = text.split("\n") }
+  }
 
   // The diagnostics verdict outlives the panel: the Settings Loader is destroyed
   // on close, so the row reads it from the host instead of itself.
@@ -256,7 +269,7 @@ ShellRoot {
 
 function doctorReport(): string {
   const out = []
-  out.push(Tools.version())
+  out.push("Ringo")
 
   const wall = WallpaperController
   out.push("")
@@ -272,21 +285,21 @@ function doctorReport(): string {
                                      : nl.error.length > 0 ? "unavailable" : "stopped"))
   out.push("  location: " + (nl.locationExplicit ? "pinned" : "auto") + " "
            + nl.latitude.toFixed(2) + "," + nl.longitude.toFixed(2)
-           + " · " + nl.lowTemperature + "K night / " + nl.highTemperature + "K day"
-           + " · gamma " + nl.gamma.toFixed(2))
+           + " · " + Config.nightLightLowTemperature + "K night / " + Config.nightLightHighTemperature + "K day"
+           + " · gamma " + Config.nightLightGamma.toFixed(2))
   if (nl.error.length > 0) out.push("  error: " + nl.error)
 
-  const wal = Quickshell.env("HOME") + "/.cache/wal/colors.json"
-  const state = Quickshell.env("HOME") + "/.local/state/quickshell/ringo-shell/state.json"
+  const wal = WallpaperController.colorsPath
+  const missing = doctorLookup.missing
   out.push("")
   out.push("[files]")
-  out.push("  palette: " + (Tools.fileExists(wal) ? "ok" : "missing") + "  " + wal)
-  out.push("  state:   " + (Tools.fileExists(state) ? "ok" : "absent") + "  " + state)
+  out.push("  palette: " + (missing.includes(wal) ? "missing" : "ok") + "  " + wal)
+  out.push("  state:   " + (missing.includes(StateStore.path) ? "absent" : "ok") + "  " + StateStore.path)
 
   const missingRequired = []
   const missingOptional = []
   for (const tool of doctorToolChecks) {
-    if (Tools.have(tool.name)) continue
+    if (!missing.includes(tool.name)) continue
     if (tool.needed) missingRequired.push(tool.name + " (" + tool.why + ")")
     else missingOptional.push(tool.name + " (" + tool.why + ")")
   }
@@ -301,8 +314,7 @@ function doctorReport(): string {
   if (nl.enabled && !nl.active && nl.error === "")
     problems.push("night light: enabled but wlsunset is not running")
   else if (nl.enabled && nl.error.length > 0) problems.push("night light: " + nl.error)
-  const stale = Tools.backendStale()
-  if (stale.length > 0) problems.push(stale)
+  doctorLookup.running = true
   out.push("")
   out.push(problems.length === 0 ? "verdict: ok" : "verdict: " + problems.join(" | "))
   return out.join("\n")
