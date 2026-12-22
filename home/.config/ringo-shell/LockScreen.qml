@@ -20,11 +20,11 @@ WlSessionLock {
     color: Theme.walBg
 
     // lock surfaces get no compositor blur
-    BlurredWallpaper { anchors.fill: parent }
+    BlurredWallpaper { anchors.fill: parent; radius: Config.s.lockBlur }
 
     Rectangle {
       anchors.fill: parent
-      color: Qt.rgba(0.08, 0.08, 0.10, 0.6)
+      color: Qt.rgba(0.08, 0.08, 0.10, Config.s.lockDim / 100)
 
       ColumnLayout {
         anchors.centerIn: parent
@@ -32,6 +32,7 @@ WlSessionLock {
 
         Text {
           Layout.alignment: Qt.AlignHCenter
+          visible: Config.s.lockClock
           text: Qt.formatDateTime(clock.date, "hh:mm")
           color: Theme.fg
           font.family: Theme.fontFamily
@@ -42,10 +43,23 @@ WlSessionLock {
 
         Text {
           Layout.alignment: Qt.AlignHCenter
+          visible: Config.s.lockClock
           text: Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy")
           color: Theme.fg5
           font.family: Theme.fontFamily
           font.pixelSize: Theme.fontXl
+        }
+
+        Text {
+          Layout.alignment: Qt.AlignHCenter
+          Layout.maximumWidth: lockSurface.width * 0.8
+          visible: text !== ""
+          text: Config.s.lockMessage
+          textFormat: Text.PlainText
+          color: Theme.fg4
+          font.family: Theme.fontFamily
+          font.pixelSize: Theme.fontXl
+          elide: Text.ElideRight
         }
 
         // now playing, with the one control that needs no unlock

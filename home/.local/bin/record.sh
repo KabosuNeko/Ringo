@@ -15,7 +15,8 @@ if ! command -v wl-screenrec > /dev/null 2>&1; then
 fi
 
 PID_FILE="${XDG_RUNTIME_DIR:-/tmp}/ringo_recording.pid"
-SAVE_DIR="$HOME/Videos"
+# the shell passes what Settings > Capture holds
+SAVE_DIR=${RINGO_RECORD_DIR:-$HOME/Videos}
 REC_PID=""
 REC_FILE=""
 
@@ -84,23 +85,23 @@ stop_recording() {
 
 start_recording() {
     chosen="$1"
-    FILEPATH="$SAVE_DIR/recording_$(date +%Y%m%d_%H%M%S).mp4"
+    FILEPATH="$SAVE_DIR/$(date +"${RINGO_RECORD_NAME:-recording_%Y%m%d_%H%M%S}").mp4"
 
+    set -- --max-fps "${RINGO_RECORD_FPS:-60}" --bitrate "${RINGO_RECORD_QUALITY:-5 MB}" -f "$FILEPATH"
+    [ "${RINGO_RECORD_CURSOR:-true}" = true ] || set -- "$@" --no-cursor
     case "$chosen" in
-        only-sound)
-            wl-screenrec --max-fps 60 --audio --audio-device default.monitor -f "$FILEPATH" &
-            MSG="Recording: System Audio"
-            ;;
-        micro)
-            wl-screenrec --max-fps 60 --audio -f "$FILEPATH" &
-            MSG="Recording: Microphone"
-            ;;
-        no-sound)
-            wl-screenrec --max-fps 60 -f "$FILEPATH" &
-            MSG="Recording: No Sound"
-            ;;
+        only-sound) set -- "$@" --audio --audio-device default.monitor; MSG="Recording: System Audio" ;;
+        micro) set -- "$@" --audio; MSG="Recording: Microphone" ;;
+        no-sound) MSG="Recording: No Sound" ;;
         *) exit 0 ;;
     esac
+    if [ "${RINGO_RECORD_REGION:-false}" = true ]; then
+        geometry=$(slurp) || exit 0 # Esc cancels
+        set -- "$@" -g "$geometry"
+    elif [ -n "${RINGO_RECORD_OUTPUT:-}" ]; then
+        set -- "$@" -o "$RINGO_RECORD_OUTPUT"
+    fi
+    wl-screenrec "$@" &
 
     REC_PID=$!
     REC_FILE="$FILEPATH"

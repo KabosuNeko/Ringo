@@ -1,9 +1,9 @@
 .pragma library
 
-// The mark to warn about now (15, then 5) or 0. `warnedAt` is the last mark
+// The mark to warn about now (`low`, then `critical`) or 0. `warnedAt` is the last mark
 // warned about during this discharge, 101 when none.
-function warningMark(level, warnedAt) {
-    for (const mark of [5, 15])
+function warningMark(level, warnedAt, low = 15, critical = 5) {
+    for (const mark of [critical, low])
         if (level <= mark && mark < warnedAt) return mark
     return 0
 }

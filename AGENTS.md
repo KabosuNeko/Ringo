@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Personal Arch + Niri (Wayland) desktop configuration. One Quickshell process draws the bar, panels, launcher, wallpaper and lock screen. It is QML and plain JavaScript only: nothing is compiled. The night light is the `wlsunset` process the shell spawns and watches.
+Personal Arch + Niri (Wayland) desktop configuration. One Quickshell process draws the bar, panels, launcher, wallpaper and lock screen. It is QML and plain JavaScript only, run by dux-qt-runtime, a Quickshell fork with the same QML API (`import Quickshell`). That package is only a library; `install.sh` builds `~/.local/bin/qs` from two lines of C around it. The night light is the `wlsunset` process the shell spawns and watches.
 
 ## Architecture & Data Flow
 
@@ -23,6 +23,8 @@ State split (do not mix these):
 - **User configuration**: `~/.config/ringo-shell/config.jsonc`, read through `Config.qml` (`FileView` + `JsonAdapter`, watched, applies on save).
 - **Runtime state**: `StateStore.qml` for what the UI mutates (night light on/off + force, wallpaper mode, slideshow, Quiet Mode, Bluetooth on/off, the locked session), in `~/.local/state/quickshell/ringo-shell/state.json`. Keys have dots, so it is `FileView` + `JSON.parse`, not `JsonAdapter`.
 
+- **niri**: `NiriSettings.qml` turns the keys Settings changed into `niri.kdl` in the state directory through `niri.js`; niri's own files are never written. `focus-follows-mouse` lives only there, because a later file cannot turn it off.
+
 ## Key Directories
 
 | Path | Purpose |
@@ -30,7 +32,8 @@ State split (do not mix these):
 | `home/.config/ringo-shell/` | The shell: `shell.qml`, panels, controllers, `Config.qml`, `Theme.qml` |
 | `home/.config/niri/autostart.kdl` | What starts with the session; the night light is started by `NightLightController`, not from here |
 | `home/.config/niri/` | Compositor config: `config.kdl` includes `keybinds/rules/settings/autostart.kdl` |
-| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh` |
+| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh`, `tmux-session.sh` (shows a session), `grab.sh` (OCR, QR, downloads, croc) |
+| `home/.config/ringo-shell/settings/` | The Settings window: `SettingsWindow.qml`, one `Set<Name>.qml` per page, and its controls |
 | `scripts/` | `gen-keybinds-doc.sh` (docs generator + `--check`) and the `test-*` checks |
 | `docs/KEYBINDS.md` | **Generated** reference — never edit by hand |
 | `home/` | GNU Stow package; every file is symlinked into `$HOME` |
@@ -86,7 +89,7 @@ QML files need no build step, but **a newly added QML file must be stowed** (`st
 
 | File | Why it matters |
 | :--- | :--- |
-| `home/.config/ringo-shell/shell.qml` | Root of the shell: controller wiring, every overlay, all 20 IPC targets, `doctorReport()` |
+| `home/.config/ringo-shell/shell.qml` | Root of the shell: controller wiring, every overlay, all IPC targets, `doctorReport()` |
 | `home/.config/ringo-shell/Config.qml` + `config.jsonc` | User knobs (bar, notifications, weather, terminal, wallpaper, night light, slideshow) |
 | `home/.config/ringo-shell/Theme.qml` | Palette derived from pywal (`~/.cache/wal/colors.json`) |
 | `home/.config/niri/autostart.kdl` | What starts with the session (`ringo-shell`, `fcitx5`, clipboard watchers) |
@@ -99,7 +102,7 @@ QML files need no build step, but **a newly added QML file must be stowed** (`st
 
 ## Runtime/Tooling Preferences
 
-- **Arch Linux only**, **Niri** compositor, **Quickshell 0.3.x**; no X11 fallback, no other distro path.
+- **Arch Linux only**, **Niri** compositor, **dux-qt-runtime** (0.4.x); no X11 fallback, no other distro path.
 - The runtime tools are listed in `pkg.txt`; `ringo-shell call doctor check` reports which are missing and whether they are required.
 - Deployment is GNU Stow (`home/` -> `$HOME`).
 - Scripts: POSIX `sh` when they must run anywhere (`record.sh`), bash otherwise, Python 3 for `scratchpad.sh` (despite the `.sh` name). They prefer `ringo-shell call notify post …` and fall back to `notify-send`.
@@ -113,10 +116,12 @@ Headless checks, no compositor needed:
 sh scripts/test-shell-js.sh        # the .js helpers inside qs (QT_QPA_PLATFORM=offscreen)
 sh scripts/test-config-jsonc.sh    # JSONC load and serialized writes, inside qs
 node scripts/test-fuzzy.js         # launcher ranking
+node scripts/test-niri-settings.js # Settings to niri config
+sh scripts/test-tmux-session.sh    # tmux-session.sh with stubs
 sh scripts/test-install.sh         # the installer in a throwaway $HOME, with stubbed system tools
 ```
 
-1. **CI** (`.github/workflows/build.yml`): the four checks above (the `qs` ones in an Arch container), `sh -n install.sh`, `shellcheck --severity=warning`, a `qmlformat` parse of every QML file, and `scripts/gen-keybinds-doc.sh --check`.
+1. **CI** (`.github/workflows/build.yml`): the checks above (the `qs` ones in an Arch container), `sh -n install.sh`, `shellcheck --severity=warning`, a `qmlformat` parse of every QML file, and `scripts/gen-keybinds-doc.sh --check`.
 2. **Runtime self-check**: `ringo-shell call doctor check` prints the wallpaper, the night light, the palette/state files and every external tool, with a `verdict:` line. Tools and files are looked up at startup and after each report, so run it twice after installing something.
 3. **Manual smoke**: restart the shell, check the log for `ERROR` and `TypeError`, look at the surface (`niri msg action screenshot-screen`), exercise the IPC command you touched. Never claim a UI change works without having seen the surface or the reported state.
 

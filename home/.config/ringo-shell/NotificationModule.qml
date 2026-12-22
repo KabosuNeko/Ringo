@@ -55,6 +55,7 @@ Item {
   }
 
   function enqueue(notif): void {
+      Notifier.seen(notif.appName)
       if (avoidDuplicateNotifications) {
         const dup = findDuplicate(notif)
         if (dup) {
@@ -110,7 +111,9 @@ Item {
   // pending queue is capped like the stack so a burst cannot grow it unbounded
   function schedule(entry): void {
     // Quiet mode holds popups back, but a critical one (battery at 5%) still shows.
-    if (dndEnabled && !(entry.notif && entry.notif.urgency === NotificationUrgency.Critical)) return
+    const critical = entry.notif && entry.notif.urgency === NotificationUrgency.Critical
+    if ((dndEnabled || Notifier.muted.includes(entry.appName)) && !critical) return
+    if (Config.s.notificationSound) Quickshell.execDetached(["canberra-gtk-play", "-i", "message-new-instant"])
     queue.push(entry)
     while (queue.length > maxStored) queue.shift()
     if (!current) advance()

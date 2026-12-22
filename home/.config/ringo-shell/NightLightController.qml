@@ -20,7 +20,8 @@ Singleton {
   readonly property real longitude: locationExplicit ? Config.nightLightLongitude : WeatherController.longitude
 
   readonly property string args: ["-t", Config.nightLightLowTemperature, "-T", Config.nightLightHighTemperature,
-    "-g", Config.nightLightGamma.toFixed(3), "-l", latitude.toFixed(4), "-L", longitude.toFixed(4)].join(" ")
+    "-g", Config.nightLightGamma.toFixed(3), ...(Config.s.nightSchedule === "hours"
+      ? ["-S", Config.s.nightEnd, "-s", Config.s.nightStart] : ["-l", latitude.toFixed(4), "-L", longitude.toFixed(4)])].join(" ")
 
   onArgsChanged: restart()
   onEnabledChanged: {

@@ -57,6 +57,12 @@ RowLayout {
     }
   }
 
+  function step(delta: real): void {
+    if (!ready) return
+    sink.audio.muted = false
+    sink.audio.volume = Math.max(0, Math.min(Config.s.volumeMax / 100, sink.audio.volume + delta))
+  }
+
   PwObjectTracker {
     objects: [root.sink]
   }
@@ -64,10 +70,7 @@ RowLayout {
   WheelHandler {
     orientation: Qt.Vertical
     onWheel: (event) => {
-      if (!root.sink || !root.sink.ready) return
-      const step = 0.03
-      const delta = event.angleDelta.y > 0 ? step : -step
-      root.sink.audio.volume = Math.max(0, Math.min(1.0, root.sink.audio.volume + delta))
+      root.step(event.angleDelta.y > 0 ? 0.03 : -0.03)
     }
   }
 }

@@ -143,7 +143,7 @@ Item {
         // Right-click now opens the Wi-fi page inside the Settings menu.
         onClicked: (mouse) => {
           if (mouse.button === Qt.RightButton) {
-            root.settingsRequested("wifi")
+            root.settingsRequested("network")
             return
           }
           WifiController.setEnabled(!WifiController.enabled)
@@ -365,6 +365,70 @@ Item {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: Notifier.dndEnabled = !Notifier.dndEnabled
+      }
+    }
+
+    Rectangle {
+      Layout.fillWidth: true
+      Layout.preferredHeight: 44
+      radius: Theme.radiusLg
+      color: KeepAwake.on
+              ? (awakeHover.hovered ? Qt.lighter(Theme.accentSoft, 1.15) : Theme.accentSoft)
+              : (awakeHover.hovered ? Theme.chipBgHover : Theme.cardBg)
+      border.width: 1
+      border.color: KeepAwake.on ? Theme.accent : Theme.cardBorder
+      Behavior on color { ColorAnimation { duration: Theme.motionBase } }
+      Behavior on border.color { ColorAnimation { duration: Theme.motionBase } }
+
+      RowLayout {
+        anchors.fill: parent
+        anchors.margins: 8
+        spacing: 8
+
+        Rectangle {
+          Layout.preferredWidth: 28
+          Layout.preferredHeight: 28
+          radius: Theme.radiusMd
+          color: KeepAwake.on ? Theme.accent : Theme.chipBg
+          Behavior on color { ColorAnimation { duration: Theme.motionBase } }
+
+          Text {
+            anchors.centerIn: parent
+            text: String.fromCodePoint(0xf0f4)
+            color: KeepAwake.on ? Theme.bg : Theme.fg4
+            font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
+          }
+        }
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: 1
+
+          Text {
+            text: "Keep awake"
+            color: Theme.fg
+            font { family: Theme.fontFamily; pixelSize: Theme.fontSm; weight: 600 }
+            font.letterSpacing: 0.5
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+          }
+
+          Text {
+            text: KeepAwake.on ? "No dim, lock or sleep" : "Off"
+            color: KeepAwake.on ? Theme.fg : Theme.fg5
+            font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+          }
+        }
+      }
+
+      HoverHandler { id: awakeHover }
+      MouseArea {
+        id: awakeMouse
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: KeepAwake.on = !KeepAwake.on
       }
     }
 

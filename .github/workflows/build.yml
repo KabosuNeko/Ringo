@@ -23,6 +23,12 @@ jobs:
       - name: Fuzzy search ranking
         run: node scripts/test-fuzzy.js
 
+      - name: Settings to niri config
+        run: node scripts/test-niri-settings.js
+
+      - name: Tmux sessions
+        run: sh scripts/test-tmux-session.sh
+
       - name: Installer end-to-end
         run: sh scripts/test-install.sh
 
@@ -60,15 +66,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install Quickshell
-        run: pacman -Syu --noconfirm --needed quickshell
+      - name: Install the runtime and build qs
+        run: |
+          pacman -Syu --noconfirm --needed gcc qt6-declarative dux-qt-runtime
+          printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' \
+            'int main(int argc, char **argv) { return dqr_main(argc, argv); }' |
+            cc -O2 -x c - -o /usr/local/bin/qs -ldux-qt-runtime
 
       - name: QML syntax
         # qmlformat only parses: no Quickshell types needed, and the same Qt as
         # the desktop (qmllint's category flags differ between Qt releases)
         run: |
           status=0
-          for f in home/.config/ringo-shell/*.qml; do
+          for f in home/.config/ringo-shell/*.qml home/.config/ringo-shell/settings/*.qml; do
             /usr/lib/qt6/bin/qmlformat "$f" > /dev/null || { echo "syntax error: $f"; status=1; }
           done
           exit $status

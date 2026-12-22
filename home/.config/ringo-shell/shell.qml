@@ -12,6 +12,7 @@ import Quickshell.Services.UPower
 import "markup.js" as Markup
 import "battery.js" as Battery
 import "outputs.js" as Outputs
+import qs.settings
 
 ShellRoot {
   id: root
@@ -26,7 +27,6 @@ ShellRoot {
     box.powerMenuOpen = false
     box.recordMenuOpen = false
     box.keybindViewer = false
-    box.settingsOpen = false
   }
 
   IpcHandler {
@@ -54,17 +54,34 @@ ShellRoot {
     function hide(): void { box.miniDashboard = false }
   }
 
+  function openLauncher(mode: string): void {
+    root.closeOverlays()
+    box.pendingLauncherMode = mode
+    box.appLauncher = true
+    // an open launcher switches in place; a new one reads pendingLauncherMode
+    if (appLauncherLoader.item) appLauncherLoader.item.setMode(mode)
+  }
+
   IpcHandler {
     target: "appLauncher"
-    function toggle(): void { const next = !box.appLauncher; root.closeOverlays(); box.appLauncher = next }
-    function open(): void { root.closeOverlays(); box.appLauncher = true }
+    function toggle(): void { box.appLauncher ? root.closeOverlays() : root.openLauncher(Config.s.launcherMode) }
+    function open(): void { root.openLauncher(Config.s.launcherMode) }
     function hide(): void { box.appLauncher = false }
+    // apps, files, windows, projects or tmux; the mode already in view closes
+    function mode(name: string): void {
+      if (box.appLauncher && appLauncherLoader.item?.view === name) root.closeOverlays()
+      else if (["apps", "files", "windows", "projects", "tmux"].includes(name)) root.openLauncher(name)
+    }
     function search(text: string): void {
       root.closeOverlays()
       box.pendingLauncherQuery = text
+      box.pendingLauncherMode = "apps"
       box.appLauncher = true
       // an open launcher takes the text now; a new one reads pendingLauncherQuery
-      if (appLauncherLoader.item) appLauncherLoader.item.setSearchText(text)
+      if (appLauncherLoader.item) {
+        appLauncherLoader.item.setMode("apps")
+        appLauncherLoader.item.setSearchText(text)
+      }
     }
     function launch(): void {
       if (appLauncherLoader.item) appLauncherLoader.item.launchSelected()
@@ -161,6 +178,8 @@ ShellRoot {
     function post(summary: string, body: string, icon: string, urgency: int): void {
       Notifier.post(summary, body, icon, "Ringo", urgency)
     }
+    // the popup goes, the history keeps it
+    function hide(): void { notificationModule.advance() }
   }
 
   IpcHandler {
@@ -172,10 +191,66 @@ ShellRoot {
 
   IpcHandler {
     target: "settings"
-    function toggle(): void { const next = !box.settingsOpen; box.settingsPage = "main"; root.closeOverlays(); box.settingsOpen = next }
-    function open(): void { box.settingsPage = "main"; root.closeOverlays(); box.settingsOpen = true }
-    function hide(): void { box.settingsOpen = false }
-    function page(name: string): void { root.closeOverlays(); box.settingsPage = name; box.settingsOpen = true }
+    function toggle(): void { root.settingsOpen ? hide() : open() }
+    function open(): void { root.openSettings(root.settingsPage) }
+    function hide(): void { root.settingsOpen = false }
+    function page(name: string): void { root.openSettings(name) }
+  }
+
+  property bool settingsOpen: false
+  property string settingsPage: ""
+  function openSettings(page: string): void {
+    root.closeOverlays()
+    settingsPage = page
+    settingsOpen = true
+  }
+  LazyLoader {
+    active: root.settingsOpen
+    SettingsWindow {
+      pageId: root.settingsPage
+      onPageRequested: id => root.settingsPage = id
+      onCloseRequested: root.settingsOpen = false
+    }
+  }
+
+  // text, a link or a croc code for a phone or another computer to scan
+  property var qr: null
+  LazyLoader {
+    active: root.qr !== null
+    FloatingWindow {
+      title: "Ringo QR"
+      color: Theme.bg
+      implicitWidth: 420
+      implicitHeight: 230
+      onVisibleChanged: if (!visible) root.qr = null
+      Item {
+        anchors { fill: parent; margins: 16 }
+        focus: true
+        Keys.onEscapePressed: root.qr = null
+        QrCode { anchors.fill: parent; text: root.qr?.text ?? ""; hint: root.qr?.hint ?? "" }
+      }
+    }
+  }
+  IpcHandler {
+    target: "qr"
+    function show(text: string, hint: string): void { root.closeOverlays(); root.qr = { text: text, hint: hint } }
+    function clipboard(): void { clipboardText.running = true }
+    function hide(): void { root.qr = null }
+  }
+  Process {
+    id: clipboardText
+    command: ["wl-paste", "--no-newline", "--type", "text"]
+    stdout: StdioCollector { id: clipboardOut }
+    onExited: {
+      if (clipboardOut.text === "") Notifier.post("No text in the clipboard", "", "dialog-information")
+      else root.qr = { text: clipboardOut.text, hint: "The clipboard: scan with a phone camera to open or copy it there" }
+    }
+  }
+
+  IpcHandler {
+    target: "volume"
+    function up(): void { volumeModule.step(0.02) }
+    function down(): void { volumeModule.step(-0.02) }
   }
 
   IpcHandler {
@@ -227,7 +302,6 @@ ShellRoot {
   // needed: false means the feature that uses the tool degrades gracefully
   readonly property var doctorToolChecks: [
     { name: "niri",              needed: true,  why: "compositor" },
-    { name: "qs",                needed: true,  why: "shell runtime" },
     { name: "wal",               needed: true,  why: "palette generation" },
     { name: "cliphist",          needed: true,  why: "clipboard history" },
     { name: "wl-copy",           needed: true,  why: "clipboard writes" },
@@ -237,6 +311,15 @@ ShellRoot {
     { name: "brightnessctl",     needed: false, why: "screen brightness" },
     { name: "curl",              needed: false, why: "weather" },
     { name: "fd",                needed: false, why: "launcher file search" },
+    { name: "tmux",              needed: false, why: "launcher projects and sessions" },
+    { name: "slurp",             needed: false, why: "region recording and screen tools" },
+    { name: "grim",              needed: false, why: "OCR and QR from the screen" },
+    { name: "tesseract",         needed: false, why: "OCR" },
+    { name: "zbarimg",           needed: false, why: "QR scanning" },
+    { name: "qrencode",          needed: false, why: "QR codes" },
+    { name: "yt-dlp",            needed: false, why: "link downloads" },
+    { name: "croc",              needed: false, why: "sending files" },
+    { name: "checkupdates",      needed: false, why: "update count" },
     { name: "nmcli",             needed: false, why: "Ethernet/VPN controls" },
     { name: "fcitx5",            needed: false, why: "input method" },
     { name: "canberra-gtk-play", needed: false, why: "sound events" }
@@ -254,10 +337,6 @@ ShellRoot {
     stdout: StdioCollector { onStreamFinished: doctorLookup.missing = text.split("\n") }
   }
 
-  // The diagnostics verdict outlives the panel: the Settings Loader is destroyed
-  // on close, so the row reads it from the host instead of itself.
-  property string diagnosticVerdict: ""
-
   Component.onCompleted: {
     root.checkBattery() // a shell started on a low battery warns now, not at the next 1% drop
     WeatherController.refresh()
@@ -265,6 +344,7 @@ ShellRoot {
     WallpaperController.slideshowIntervalMinutes = Config.slideshowIntervalMinutes
     WallpaperController.start()
     NightLightController.start()
+    NiriSettings.outputs // created here: it writes what niri includes
   }
 
 function doctorReport(): string {
@@ -331,20 +411,32 @@ function doctorReport(): string {
     function onWallpapersDirChanged() { WallpaperController.slideshowDir = Config.wallpapersDir }
   }
 
-  // Warn once per discharge as the battery crosses 15% and then 5%; plugging in
+  // Warn once per discharge as the battery crosses the low and then the critical level; plugging in
   // re-arms both. The bar shows the level too, but only from 20% down.
   property int batteryWarnedAt: 101
   function checkBattery(): void {
     if (!box.hasBattery) return
     if (box.charging) { root.batteryWarnedAt = 101; return }
     const level = box.batteryLevel
-    const mark = Battery.warningMark(level, root.batteryWarnedAt)
+    const mark = Battery.warningMark(level, root.batteryWarnedAt, Config.s.batteryLow, Config.s.batteryCritical)
     if (mark === 0) return
     root.batteryWarnedAt = mark
-    const critical = mark === 5
+    const critical = mark === Config.s.batteryCritical
+    const action = critical ? Config.s.batteryAction : "none"
+    if (action !== "none") batteryActionTimer.restart()
     Notifier.post(critical ? "Battery critical" : "Battery low",
-                  level + "% left. Plug in the charger.",
+                  level + "% left. Plug in the charger."
+                  + (action === "none" ? "" : action === "suspend" ? " Suspending in a minute." : " Shutting down in a minute."),
                   critical ? "battery-caution" : "battery-low", "Ringo", critical ? 2 : 1)
+  }
+  Timer {
+    id: batteryActionTimer
+    interval: 60000
+    onTriggered: {
+      if (box.charging) return
+      if (Config.s.batteryAction === "suspend") NiriController.suspend()
+      else if (Config.s.batteryAction === "poweroff") NiriController.powerOff()
+    }
   }
   Connections {
     target: box
@@ -404,8 +496,8 @@ function doctorReport(): string {
     id: panelWindow
     screen: root.barScreen
     visible: !LockController.locked
-    readonly property bool overlayActive: box.polkitOpen || box.controlCenter || box.miniDashboard || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer || box.settingsOpen
-    readonly property bool fullKeyboardOverlay: box.polkitOpen || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer || box.settingsOpen
+    readonly property bool overlayActive: box.polkitOpen || box.controlCenter || box.miniDashboard || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer
+    readonly property bool fullKeyboardOverlay: box.polkitOpen || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer
     WlrLayershell.layer: overlayActive ? WlrLayershell.Overlay : WlrLayershell.Top
     WlrLayershell.namespace: "ringo-shell"
     WlrLayershell.keyboardFocus: fullKeyboardOverlay
@@ -467,6 +559,7 @@ function doctorReport(): string {
       property bool appLauncher: false
       property bool keybindViewer: false
       property string pendingLauncherQuery: ""
+      property string pendingLauncherMode: "apps"
       HoverHandler { id: boxHoverHandler; onHoveredChanged: box.hovered = hovered }
       property bool hovered: false
       property bool miniDashboard: false
@@ -475,8 +568,6 @@ function doctorReport(): string {
       property bool wallpaperSwitcherOpen: false
       property bool powerMenuOpen: false
       property bool recordMenuOpen: false
-      property bool settingsOpen: false
-      property string settingsPage: "main"
 
       readonly property var batteryDevice: UPower.displayDevice
       readonly property bool hasBattery: batteryDevice.ready && batteryDevice.isLaptopBattery
@@ -527,11 +618,11 @@ function doctorReport(): string {
 
       readonly property bool slotOpenActive: polkitOpen || cliphistOpen || appLauncher
           || wallpaperSwitcherOpen || powerMenuOpen || recordMenuOpen
-          || keybindViewer || settingsOpen
+          || keybindViewer
       readonly property bool slotOverlayActive: slotOpenActive
           || cliphistSlot.closing || appLauncherSlot.closing
           || wallpaperSlot.closing || powerSlot.closing
-          || recordSlot.closing || keybindSlot.closing || settingsSlot.closing
+          || recordSlot.closing || keybindSlot.closing
           || polkitSlot.closing
       readonly property bool popoverClosing: (!controlCenter && controlCenterPanel.opacity > 0)
           || (!miniDashboard && miniDashboardPanel.opacity > 0)
@@ -553,7 +644,6 @@ function doctorReport(): string {
           [appLauncher, 420, 410],
           [keybindViewer, 560, 400],
           [wallpaperSwitcherOpen, 600, 308],
-          [settingsOpen, 460, 584],
           [powerMenuOpen, 400, 90],
           [recordMenuOpen, 360, 90]
         ]
@@ -641,10 +731,6 @@ function doctorReport(): string {
             if (mouse.button === Qt.LeftButton) box.powerMenuOpen = false
             return
           }
-          if (box.settingsOpen) {
-            if (mouse.button === Qt.LeftButton) box.settingsOpen = false
-            return
-          }
           if (box.recordMenuOpen) {
             if (mouse.button === Qt.LeftButton) box.recordMenuOpen = false
             return
@@ -709,6 +795,7 @@ function doctorReport(): string {
         }
 
         Rectangle {
+          visible: Config.s.barDate || Config.s.barWeather
           Layout.preferredWidth: 4
           Layout.preferredHeight: 4
           radius: Theme.radiusXs
@@ -717,6 +804,7 @@ function doctorReport(): string {
         }
 
         Text {
+          visible: Config.s.barDate
           text: Qt.formatDateTime(clock.date, "ddd MMM d")
           color: Theme.fg4
           font { family: Theme.fontFamily; pixelSize: Theme.fontXs * Config.pillScale; weight: 500 }
@@ -725,6 +813,7 @@ function doctorReport(): string {
 
         WeatherIndicator {
           id: barWeatherIndicator
+          visible: Config.s.barWeather
           weatherFg: Theme.fg4
           showUnit: false
           Layout.alignment: Qt.AlignVCenter
@@ -732,14 +821,25 @@ function doctorReport(): string {
         }
 
         Text {
-          visible: box.hasBattery && !box.charging && box.batteryLevel <= 20
+          visible: box.hasBattery && (Config.s.barBatteryAlways || !box.charging && box.batteryLevel <= 20)
           text: box.batteryIcon + " " + box.batteryLevel + "%"
           color: box.batteryIconColor
           font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.pillScale; weight: 600 }
           Layout.alignment: Qt.AlignVCenter
         }
 
+        Text {
+          visible: Config.s.barUpdates && UpdatesController.count > 0
+          text: "\udb81\udeb0 " + UpdatesController.count
+          color: updatesHover.hovered ? Theme.accent : Theme.fg4
+          font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.pillScale; weight: 600 }
+          Layout.alignment: Qt.AlignVCenter
+          HoverHandler { id: updatesHover; cursorShape: Qt.PointingHandCursor }
+          TapHandler { onTapped: root.openSettings("updates") }
+        }
+
         Item {
+          visible: Config.s.barBell
           Layout.preferredWidth: bellRow.implicitWidth
           Layout.preferredHeight: bellRow.implicitHeight
           Layout.alignment: Qt.AlignVCenter
@@ -963,77 +1063,6 @@ function doctorReport(): string {
         }
       }
 
-      // settings overlay opens through IPC or the control center gear
-      OverlaySlot {
-        id: settingsSlot
-        open: box.settingsOpen
-        openHeight: 560
-        blocked: notificationModule.active
-                 || box.activeOsd !== ""
-                 || box.controlCenter
-                 || box.miniDashboard
-                 || box.cliphistOpen
-                 || box.appLauncher
-                 || box.wallpaperSwitcherOpen
-                 || box.powerMenuOpen
-                 || box.recordMenuOpen
-                 || box.keybindViewer
-
-        Loader {
-          id: settingsLoader
-          anchors.fill: parent
-          active: box.settingsOpen || settingsSlot.closing
-
-          sourceComponent: SettingsPanel {
-            shown: box.settingsOpen || settingsSlot.closing
-            page: box.settingsPage
-            diagnosticVerdict: root.diagnosticVerdict
-            onCloseRequested: box.settingsOpen = false
-            onPageRequested: (name) => box.settingsPage = name
-
-            onOpenWallpaperSwitcher: {
-              root.closeOverlays()
-              box.wallpaperSwitcherOpen = true
-            }
-            onOpenKeybinds: {
-              root.closeOverlays()
-              box.keybindViewer = true
-            }
-            onOpenClipboard: {
-              root.closeOverlays()
-              box.cliphistOpen = true
-            }
-            onDiagnosticsRequested: {
-              const report = root.doctorReport()
-              root.diagnosticVerdict = report.split("\n").pop()
-              Notifier.post("Diagnostics", report, "stethoscope", "Ringo", 0)
-            }
-            onOpenConfigFile: {
-              const term = Config.defaultTerminal
-              if (!term || term.length === 0) return
-              // the overlay holds an exclusive keyboard grab, so it has to go
-              // before the editor can take keys
-              root.closeOverlays()
-              Quickshell.execDetached(["sh", "-c",
-                "command -v " + term + " >/dev/null 2>&1 || exit 0; "
-                + "ed=\"${EDITOR:-}\"; case \"$ed\" in ''|true|:) ed=nvim ;; esac; "
-                + "command -v \"${ed%% *}\" >/dev/null 2>&1 || ed=nvim; "
-                + "command -v \"${ed%% *}\" >/dev/null 2>&1 || exit 0; "
-                + "exec " + term + " -e $ed \"$HOME/.config/ringo-shell/config.jsonc\""])
-            }
-          }
-          onLoaded: item.forceActiveFocus()
-        }
-
-        Connections {
-          target: box
-          function onSettingsOpenChanged() {
-            if (box.settingsOpen && settingsLoader.item)
-              settingsLoader.item.forceActiveFocus()
-          }
-        }
-      }
-
       // record menu opens through IPC (Mod+F11)
       OverlaySlot {
         id: recordSlot
@@ -1054,6 +1083,7 @@ function doctorReport(): string {
           active: box.recordMenuOpen || recordSlot.closing
 
           sourceComponent: RecordMenu {
+            output: root.focusedOutput
             shown: box.recordMenuOpen || recordSlot.closing
             onCloseRequested: box.recordMenuOpen = false
           }
@@ -1089,6 +1119,7 @@ function doctorReport(): string {
           sourceComponent: AppLauncher {
             shown: box.appLauncher || appLauncherSlot.closing
             initialQuery: box.pendingLauncherQuery
+            initialMode: box.pendingLauncherMode
             onCloseRequested: box.appLauncher = false
           }
         }
@@ -1173,7 +1204,7 @@ function doctorReport(): string {
             id: ccButtons
             Layout.fillWidth: true
             controlCenterOpen: box.controlCenter
-            onSettingsRequested: (page) => { root.closeOverlays(); box.settingsPage = page; box.settingsOpen = true }
+            onSettingsRequested: page => root.openSettings(page)
           }
 
 
@@ -1320,7 +1351,7 @@ function doctorReport(): string {
           TrayModule {
             parentWindow: panelWindow
             Layout.fillWidth: true
-            onSettingsRequested: (page) => { root.closeOverlays(); box.settingsPage = page; box.settingsOpen = true }
+            onSettingsRequested: page => root.openSettings(page)
           }
 
           Rectangle {
@@ -1816,7 +1847,7 @@ function doctorReport(): string {
       }
       SystemClock {
         id: clock
-        precision: SystemClock.Minutes
+        precision: Config.clockFormat.includes("s") ? SystemClock.Seconds : SystemClock.Minutes
       }
     }
 
@@ -1869,6 +1900,8 @@ function doctorReport(): string {
   }
 
   NotificationModule { id: notificationModule; visible: false }
+
+  IdleInhibitor { window: panelWindow; enabled: KeepAwake.on }
 
   IdleMonitor {
     // Config.setIdleTimer keeps these ordered; the clamps also protect a

@@ -10,7 +10,8 @@ Ringo installer for Arch Linux (Niri + Wayland only).
 
 Without flags it asks before every step: installs the yay AUR helper, the
 packages listed in pkg.txt, deploys the dotfiles with GNU Stow, downloads the
-Maple Mono NF font, applies GTK settings and enables the system services.
+Maple Mono NF font, applies GTK settings, enables the system services and
+builds qs, the command that runs the shell.
 
 Flags:
   --help                Print this help and exit.
@@ -340,6 +341,16 @@ fi
 if command -v xdg-mime > /dev/null 2>&1 && command -v thunar > /dev/null 2>&1; then
     run xdg-mime default thunar.desktop inode/directory
     report ":: Default file manager: thunar"
+fi
+
+# dux-qt-runtime is only a library: this is the command that runs it.
+echo ":: Building ~/.local/bin/qs..."
+run mkdir -p "$HOME/.local/bin"
+if ! printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' \
+        'int main(int argc, char **argv) { return dqr_main(argc, argv); }' |
+        run cc -O2 -x c - -o "$HOME/.local/bin/qs" -ldux-qt-runtime; then
+    echo "XXX [ERROR] qs was not built: install dux-qt-runtime and gcc, then run this again." >&2
+    exit 1
 fi
 
 echo ":: Installing the ringo-shell icon..."

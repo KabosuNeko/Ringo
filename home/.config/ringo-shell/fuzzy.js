@@ -51,8 +51,18 @@ function inCategory(item, category) {
     return words.some(w => text.includes(w))
 }
 
-// items: [{ name, comment, entry }], best match first, by name without a query
-function filterAndSort(items, query, category) {
+// A pick's weight halves every 4 days: an app used daily stays on top, a one-off fades within two weeks.
+// uses[key] is [score, last picked in unix seconds].
+function weight(use, now) {
+    return Array.isArray(use) ? use[0] * Math.pow(2, -Math.max(0, now - use[1]) / (4 * 24 * 3600)) : 0
+}
+// one recent pick is worth two letters of a match, ten about seven
+const USE = 40
+function touch(use, now) { return [weight(use, now) + 1, now] }
+
+// items: [{ name, comment, entry, key }], best match first, then the most used, then by name
+function filterAndSort(items, query, category, uses = {}) {
+    const now = Date.now() / 1000
     const q = query.trim()
     return items.filter(item => inCategory(item, category))
         .map(item => ({
@@ -60,6 +70,7 @@ function filterAndSort(items, query, category) {
             score: q ? Math.max(score(q, item.name), Math.floor(score(q, item.comment) / 2)) : 1
         }))
         .filter(m => m.score > 0)
+        .map(m => ({ item: m.item, score: m.score + USE * Math.log2(1 + weight(uses[m.item.key], now)) }))
         .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name))
         .map(m => m.item)
 }

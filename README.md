@@ -4,7 +4,7 @@
   <p><b>A clean, distraction-free Niri desktop driven by a Quickshell island.</b></p>
   <p>
     <a href="https://github.com/YaLTeR/niri"><img src="https://img.shields.io/badge/Compositor-Niri-5e81ac?style=flat-square" alt="Niri" /></a>
-    <a href="https://git.outfoxxed.me/quickshell/quickshell"><img src="https://img.shields.io/badge/Shell-Quickshell-b48ead?style=flat-square" alt="Quickshell" /></a>
+    <a href="https://github.com/duxlabs-dev/dux-qt-runtime"><img src="https://img.shields.io/badge/Shell-dux--qt--runtime-b48ead?style=flat-square" alt="dux-qt-runtime" /></a>
     <a href="https://archlinux.org"><img src="https://img.shields.io/badge/OS-Arch_Linux-1793d1?style=flat-square" alt="Arch Linux" /></a>
     <a href="https://github.com/KabosuNeko/Ringo/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-a3be8c?style=flat-square" alt="License" /></a>
   </p>
@@ -20,12 +20,12 @@
 
 ---
 
-One Quickshell process is the whole shell: bar, launcher, notification daemon, clipboard history, control center, mini dashboard, OSDs, lock screen, polkit agent and wallpaper. It is plain QML and JavaScript, nothing to compile; the night light is [`wlsunset`](https://git.sr.ht/~kennylevinsen/wlsunset), started and watched by the shell.
+One Quickshell process is the whole shell: bar, launcher, notification daemon, clipboard history, control center, mini dashboard, OSDs, lock screen, polkit agent and wallpaper. It is plain QML and JavaScript; the night light is [`wlsunset`](https://git.sr.ht/~kennylevinsen/wlsunset), started and watched by the shell.
 
 ## Core Components
 
 - **Compositor** — [Niri](https://github.com/YaLTeR/niri), scrollable tiling.
-- **Shell** — `ringo-shell`, QML on [Quickshell](https://git.outfoxxed.me/quickshell/quickshell).
+- **Shell** — `ringo-shell`, QML on [dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime), a [Quickshell](https://quickshell.org) fork that takes the same QML and uses much less memory. The package is only a library, so the installer compiles a two-line `~/.local/bin/qs` to run it.
 - **Wallpaper** — `fill`, `fit`, `stretch`, `tile` or `spread`; drawn by the shell on the background layer.
 - **Night light** — sun-following colour temperature, applied by `wlsunset` through `wlr-gamma-control`.
 - **Terminal** — [foot](https://codeberg.org/dnkl/foot). **Login** — [ly](https://github.com/fairyglade/ly).
@@ -50,7 +50,7 @@ The installer asks before each step. Flags:
 ./install.sh --yes                                        # answer yes to every prompt
 ```
 
-It installs `yay` and the `pkg.txt` packages and deploys the dotfiles with GNU Stow.
+It installs `yay` and the `pkg.txt` packages, deploys the dotfiles with GNU Stow and builds `~/.local/bin/qs`.
 
 Stow refuses to replace files it does not own, so the deploy is simulated with `stow -n` first: if you already have a hand-written `~/.config/niri/config.kdl`, the installer stops, names every conflicting file and changes nothing. Move them aside (or copy in only what you want) and run it again.
 
@@ -60,6 +60,14 @@ Stow refuses to replace files it does not own, so the deploy is simulated with `
 cd ~/Ringo && git pull && stow --restow --no-folding -t ~ home   # update + re-link
 cd ~/Ringo && stow -n -t ~ home                                  # preview
 cd ~/Ringo && stow -D -t ~ home                                  # unlink (your files stay)
+```
+
+Coming from a version that ran on Quickshell: install the new packages and build `qs` once, then restart the shell.
+
+```sh
+sudo pacman -S --needed dux-qt-runtime brightnessctl gcc
+printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, char **argv) { return dqr_main(argc, argv); }' |
+  cc -O2 -x c - -o ~/.local/bin/qs -ldux-qt-runtime
 ```
 
 ## Configuration
@@ -90,7 +98,9 @@ cd ~/Ringo && stow -D -t ~ home                                  # unlink (your 
 | `idleDimSeconds` / `idleLockSeconds` | `300` / `330` | When the screen dims and the lock screen appears |
 | `idleScreenOffSeconds` / `idleSuspendSeconds` | `360` / `600` | When monitors power off; `0` disables auto-suspend |
 
-Runtime toggles (night light on/off and force, wallpaper mode, slideshow on/off) live in the XDG state directory. Settings rows that edit notification or idle policy write back to this file.
+The Settings window (`Super+Ctrl+S`) edits all of this and more: network, sound, screens, input, power, looks, the bar, windows, notifications, default apps, capture, updates and the system. A key it changes is added to this file; the full list with defaults is at the top of `Config.qml`. Runtime toggles (night light on/off and force, wallpaper mode, slideshow on/off, muted apps) live in the XDG state directory.
+
+What Settings changes about niri goes to `~/.local/state/quickshell/ringo-shell/niri.kdl`, checked with `niri validate` and included last by `config.kdl`; your own files under `~/.config/niri/` are never written. An `output` block of your own wins over the Display page. Window or screen settings need niri 26.04.
 
 Bluetooth devices that ask for a PIN or passkey (most keyboards) cannot be paired from Settings. Pair them once in a terminal; after that they connect from Settings like any other:
 
@@ -118,15 +128,22 @@ ringo-shell call wallpaper setMode tile            # or: fill / fit / spread / s
 ringo-shell call wallpaper slideshow on            # or: off / toggle
 ringo-shell call wallpaper interval 30             # minutes
 ringo-shell call notify post "Summary" "Body" "icon-name" 1
+ringo-shell call appLauncher mode tmux             # or: apps / files / windows / projects
+ringo-shell call settings page display             # any page by its name
+ringo-shell call qr clipboard                      # the clipboard as a QR code
 ringo-shell call cliphist toggle                   # or: wipe
 ringo-shell call brightness step 5                 # or: up / down
 ringo-shell call media playPause                   # or: next / prev / stop
 ringo-shell call lock lock
 ```
 
-`controlCenter`, `miniDashboard`, `appLauncher`, `wallpaperSwitcher`, `powerMenu`, `recordMenu`, `keybinds`, `settings`, `calendar` and `weather` each take `toggle`, `open` or `hide` (`settings page <name>` opens a sub-page); `airplaneMode` takes `on`, `off`, `toggle` or `status`.
+`controlCenter`, `miniDashboard`, `appLauncher`, `wallpaperSwitcher`, `powerMenu`, `recordMenu`, `keybinds`, `settings`, `calendar` and `weather` each take `toggle`, `open` or `hide` (`settings page <name>` opens one page); `airplaneMode` takes `on`, `off`, `toggle` or `status`.
 
 The lock screen is an `ext-session-lock` surface: niri keeps the session locked even if the shell crashes or reloads, and the restarted shell locks again (the boot and login session that is locked are kept in the state file, so a fresh login after a reboot is not locked). After repeated wrong passwords the lock screen shows PAM's own message, such as a `pam_faillock` lockout. PAM is the only way to dismiss it.
+
+## Launcher
+
+Tab goes from apps to open windows (Ctrl+W closes one), projects (each folder in `~/Projects` opens as a tmux session of its name) and running tmux sessions. A session opens in the terminal that already shows tmux, else in a new one. Apps you use often come first. The apps list also holds tools: copy text from the screen (OCR), scan or show a QR code, download a copied link, send files with croc.
 
 ## Keybinds
 
@@ -136,7 +153,7 @@ The lock screen is an `ext-session-lock` surface: niri keeps the session locked 
 
 | Path | What lives there |
 | :--- | :--- |
-| `home/` | GNU Stow package: `~/.config/{niri,ringo-shell,foot,fish,gtk-3.0,…}` and `~/.local/bin` |
+| `home/` | GNU Stow package: `~/.config/{niri,ringo-shell,foot,tmux,fish,gtk-3.0,…}` and `~/.local/bin` |
 | `home/.local/bin/ringo-shell` | Launcher and IPC client |
 | `scripts/`, `docs/` | Documentation generator and its output |
 | `install.sh`, `pkg.txt` | Installer and package manifest |

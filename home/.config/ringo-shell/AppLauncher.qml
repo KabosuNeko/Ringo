@@ -14,12 +14,41 @@ Item {
     property int selectedIndex: 0
     property string searchQuery: ""
     property string initialQuery: ""
+    property string initialMode: "apps"
+    property string mode: "apps"
+    // rows of the windows, projects and tmux modes, before the search text filters them
+    property var listRows: []
+    readonly property var modes: [
+        { id: "apps", glyph: "\uf002", hint: "Search apps, files, web...", empty: "" },
+        { id: "windows", glyph: "\uf2d0", hint: "Switch window, Ctrl+W closes it...", empty: "No open windows" },
+        { id: "projects", glyph: "\uf07b", hint: "Open a project in tmux...", empty: "No folders in ~/Projects" },
+        { id: "tmux", glyph: "\uf120", hint: "Attach a tmux session...", empty: "No tmux sessions" }
+    ]
+    readonly property var currentMode: modes.find(m => m.id === mode)
     property var appsCache: []
+    property var uses: StateStore.get("launcher.uses", {})
+    readonly property string grab: Quickshell.env("HOME") + "/.local/bin/grab.sh"
+    readonly property var tools: [
+        { key: "tool:text", glyph: "󰊄", name: "Copy text from screen", comment: "Pick a region: its text goes to the clipboard (OCR)", run: [grab, "text"] },
+        { key: "tool:qr", glyph: "󰐲", name: "Scan QR code", comment: "Pick a region: the code's text goes to the clipboard", run: [grab, "qr"] },
+        { key: "tool:qrshow", glyph: "󰐳", name: "Show clipboard as QR code", comment: "For a phone to scan", run: [grab, "show"] },
+        { key: "tool:link", glyph: "󰕧", name: "Download from clipboard link", comment: "Video, magnet or .torrent: anpan, else yt-dlp", run: [grab, "link"] },
+        { key: "tool:audio", glyph: "󰎆", name: "Download audio from clipboard link", comment: "yt-dlp, as mp3, into ~/Downloads", run: [grab, "audio"] },
+        { key: "tool:send", glyph: "󰒖", name: "Send files", comment: "To another computer with croc", run: [grab, "send"] }
+    ].concat([100, 90, 80, 70, 60].map(n => ({
+        key: "tool:opacity" + n, glyph: "󰂵", name: "Window opacity " + n + "%", comment: "Every window of the focused app (Settings > Windows)", opacity: n
+    })))
+
+    function used(key: string): void {
+        uses = Object.assign({}, uses, { [key]: FuzzySearch.touch(uses[key], Date.now() / 1000) })
+        StateStore.set("launcher.uses", uses)
+    }
     property var categories: ["All", "Internet", "Dev", "Media", "System"]
     property var resultTypes: ["All", "Apps", "Files", "Web"]
     property string activeCategory: "All"
     property string resultType: "All"
 
+    readonly property string view: mode === "apps" && resultType === "Files" ? "files" : mode
     readonly property bool searching: searchQuery.trim().length > 0
     readonly property var filterChips: searching ? resultTypes : categories
     readonly property string activeFilter: searching ? resultType : activeCategory
@@ -48,7 +77,8 @@ Item {
     readonly property var currentRow: filteredApps.length > 0
         && selectedIndex >= 0 && selectedIndex < filteredApps.length
         ? filteredApps[selectedIndex] : null
-    readonly property string emptyText: !searching ? "No applications found"
+    readonly property string emptyText: mode !== "apps" ? (searching ? "Nothing found" : currentMode.empty)
+        : !searching ? "No applications found"
         : resultType === "Files" ? "No files found"
         : resultType === "Apps" ? "No applications found"
         : "No web results"
@@ -81,12 +111,29 @@ Item {
         }
     }
 
+    Process {
+        id: lister
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // the first line names the mode: a run cut short by a switch must not fill the next list
+                const end = text.indexOf("\n")
+                if (text.slice(0, end) !== root.mode) return
+                root.listRows = root.parseList(text.slice(end + 1))
+                root.filterList()
+            }
+        }
+    }
+
     Timer {
         id: searchDebounce
         interval: 60
         onTriggered: {
+            if (root.mode !== "apps") {
+                root.filterList()
+                return
+            }
             const category = root.searching ? "All" : root.activeCategory
-            root.appMatches = FuzzySearch.filterAndSort(root.appsCache, root.searchQuery, category)
+            root.appMatches = FuzzySearch.filterAndSort(root.appsCache.concat(root.tools), root.searchQuery, category, root.uses)
             root.webMatches = root.resolveWebApps(root.searchQuery)
             root.fileMatches = []
             root.applyResults()
@@ -94,8 +141,8 @@ Item {
         }
     }
 
-    readonly property var mathResult: Calc.evaluateMath(searchQuery)
-    readonly property var specialAction: getSpecialAction(searchQuery)
+    readonly property var mathResult: mode === "apps" ? Calc.evaluateMath(searchQuery) : null
+    readonly property var specialAction: mode === "apps" ? getSpecialAction(searchQuery) : null
     readonly property bool hasSpecialCard: mathResult !== null || specialAction !== null
 
 
@@ -109,7 +156,7 @@ Item {
             return {
                 type: "search",
                 title: "Search Web: " + (q.length > 0 ? "\"" + q + "\"" : "..."),
-                subtitle: "Press Enter to search with Firefox",
+                subtitle: "Press Enter to search",
                 icon: "\uf002",
                 query: q
             }
@@ -131,7 +178,7 @@ Item {
             return {
                 type: "search",
                 title: "Search Web: \"" + t + "\"",
-                subtitle: "Press Enter to search with Firefox",
+                subtitle: "Press Enter to search",
                 icon: "\uf002",
                 query: t
             }
@@ -155,10 +202,12 @@ Item {
 
     function opened(): void {
         loadApps()
+        mode = initialMode === "files" ? "apps" : initialMode
+        fetchList()
         searchQuery = initialQuery
         activeCategory = "All"
-        resultType = "All"
         searchInput.text = initialQuery
+        resultType = initialMode === "files" ? "Files" : "All"
         searchDebounce.triggered()
         selectedIndex = 0
         searchInput.forceActiveFocus()
@@ -174,6 +223,69 @@ Item {
             fileSearch.running = false
             root.fileSearchSeq++
         }
+    }
+
+    function setMode(name: string): void {
+        mode = name === "files" ? "apps" : name
+        // a file search still running would put its results in the new list
+        fileSearch.running = false
+        fileSearchSeq++
+        filteredApps = []
+        searchInput.text = ""
+        resultType = name === "files" ? "Files" : "All"
+        fetchList()
+        searchDebounce.restart()
+    }
+
+    function stepMode(delta: int): void {
+        const i = modes.findIndex(m => m.id === mode)
+        setMode(modes[(i + delta + modes.length) % modes.length].id)
+    }
+
+    function fetchList(): void {
+        listRows = []
+        const command = {
+            windows: "niri msg --json windows",
+            projects: 'for d in "$HOME"/Projects/*/; do [ -d "$d" ] && basename "$d"; done',
+            tmux: "tmux list-sessions -F '#S' 2>/dev/null"
+        }[mode]
+        if (command) lister.exec(["sh", "-c", 'echo "$1"; ' + command, "sh", mode])
+    }
+
+    function parseList(text: string): var {
+        if (mode === "windows") {
+            const at = w => (w.focus_timestamp?.secs ?? 0) + (w.focus_timestamp?.nanos ?? 0) / 1e9
+            return (text.trim() ? JSON.parse(text) : []).sort((a, b) => at(b) - at(a)).map(w => ({
+                name: w.title || w.app_id || "Untitled",
+                comment: w.app_id || "",
+                icon: DesktopEntries.heuristicLookup(w.app_id || "")?.icon ?? "",
+                windowId: w.id
+            }))
+        }
+        return text.split("\n").filter(line => line).map(name => ({ name: name, comment: "", icon: "" }))
+    }
+
+    function filterList(): void {
+        // without a query the list keeps its own order: windows come last used first
+        filteredApps = searching ? FuzzySearch.filterAndSort(listRows, searchQuery, "All") : listRows
+    }
+
+    function closeWindow(row): void {
+        Quickshell.execDetached(["niri", "msg", "action", "close-window", "--id", String(row.windowId)])
+        const at = selectedIndex
+        listRows = listRows.filter(r => r.windowId !== row.windowId)
+        filterList()
+        selectedIndex = Math.max(0, Math.min(at, filteredApps.length - 1))
+    }
+
+    function openListRow(row): void {
+        if (mode === "windows")
+            Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(row.windowId)])
+        else if (mode === "projects")
+            Quickshell.execDetached([Config.defaultTerminal, "-e", "tmux", "new-session", "-As", row.name,
+                                     "-c", Quickshell.env("HOME") + "/Projects/" + row.name])
+        else
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/tmux-session.sh", row.name, Config.defaultTerminal])
     }
 
     function setSearchText(t) {
@@ -206,6 +318,7 @@ Item {
                 name: e.name,
                 comment: e.comment || "",
                 icon: e.icon,
+                key: e.id,
                 entry: e
             })
         }
@@ -317,7 +430,7 @@ Item {
             let shadowed = false
             if (native !== null) {
                 for (let j = 0; j < exact.length; j++) {
-                    if (exact[j].entry.id === native.id) shadowed = true
+                    if (exact[j].entry?.id === native.id) shadowed = true
                 }
             }
             if (!shadowed) rows.push(webs[i])
@@ -338,8 +451,9 @@ Item {
     }
 
     function searchWeb(query) {
-      // Firefox resolves --search with the user's configured default engine.
-      Quickshell.execDetached(["firefox", "--search", query])
+      // without a page of its own, Firefox's default engine
+      Quickshell.execDetached(Config.s.searchUrl === "" ? ["firefox", "--search", query]
+        : ["xdg-open", Config.s.searchUrl.replace("%s", () => encodeURIComponent(query))])
     }
 
     function launchSelected() {
@@ -361,13 +475,18 @@ Item {
 
       if (filteredApps.length === 0) return
       const row = filteredApps[selectedIndex]
-      if (row.file) {
+      if (mode !== "apps") {
+        openListRow(row)
+      } else if (row.file) {
         Quickshell.execDetached(["xdg-open", row.file])
       } else if (row.web) {
         if (row.web.native) launchEntry(row.web.native)
         else Quickshell.execDetached(["xdg-open", row.web.url])
       } else {
-        launchEntry(row.entry)
+        used(row.key)
+        if (row.opacity) NiriSettings.setFocusedOpacity(row.opacity)
+        else if (row.run) Quickshell.execDetached(row.run)
+        else launchEntry(row.entry)
       }
       root.closeRequested()
     }
@@ -400,11 +519,23 @@ Item {
                 anchors.rightMargin: 12
                 spacing: 8
 
-                Text {
-                    text: "\uf002"
-                    color: searchInput.activeFocus ? Theme.accent : Theme.fg5
-                    font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
-                    Behavior on color { ColorAnimation { duration: Theme.motionBase } }
+                Repeater {
+                    model: root.modes
+
+                    delegate: Text {
+                        required property var modelData
+                        text: modelData.glyph
+                        color: root.mode === modelData.id ? Theme.accent : Theme.fg5
+                        font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
+                        Behavior on color { ColorAnimation { duration: Theme.motionBase } }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.setMode(parent.modelData.id)
+                        }
+                    }
                 }
 
                 TextInput {
@@ -418,12 +549,11 @@ Item {
 
                     onTextChanged: {
                         root.searchQuery = text
-                        if (text.trim().length === 0) root.resultType = "All"
                         searchDebounce.restart()
                     }
 
                     Text {
-                        text: "Search apps, files, web..."
+                        text: root.mode === "apps" && root.resultType === "Files" ? "Find a file..." : root.currentMode.hint
                         color: Theme.fg5
                         font: searchInput.font
                         visible: searchInput.text.length === 0
@@ -443,8 +573,18 @@ Item {
                                     : root.selectedIndex - 1
                             appList.positionViewAtIndex(root.selectedIndex, ListView.Contain)
                             event.accepted = true
+                        } else if (event.key === Qt.Key_Tab && event.modifiers & Qt.ControlModifier) {
+                            if (root.mode === "apps") root.cycleFilter()
+                            event.accepted = true
                         } else if (event.key === Qt.Key_Tab) {
-                            root.cycleFilter()
+                            root.stepMode(1)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Backtab) {
+                            root.stepMode(-1)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_W && event.modifiers & Qt.ControlModifier
+                                   && root.mode === "windows") {
+                            if (root.currentRow) root.closeWindow(root.currentRow)
                             event.accepted = true
                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             root.launchSelected()
@@ -478,7 +618,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 5
-            visible: root.searching
+            visible: root.mode !== "apps" ? false : root.searching
                 ? (root.mathResult === null
                     && !(root.specialAction && root.specialAction.type === "url"))
                 : !root.hasSpecialCard
@@ -635,7 +775,7 @@ Item {
 
                     IconImage {
                         id: appIconImg
-                        readonly property string resolvedIcon: Quickshell.iconPath(modelData.icon, true)
+                        readonly property string resolvedIcon: Quickshell.iconPath(modelData.icon ?? "", true)
                         visible: resolvedIcon
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
@@ -646,7 +786,7 @@ Item {
 
                     Text {
                         visible: !appIconImg.resolvedIcon
-                        text: modelData.file ? "\uf15b" : (modelData.web ? "\uf0ac" : "󰣆")
+                        text: root.mode !== "apps" ? root.currentMode.glyph : modelData.glyph ? modelData.glyph : modelData.file ? "\uf15b" : (modelData.web ? "\uf0ac" : "󰣆")
                         color: Theme.accent
                         font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXxl }
                         Layout.alignment: Qt.AlignVCenter
@@ -676,8 +816,8 @@ Item {
                     }
 
                     Text {
-                        readonly property string kind: modelData.file ? "FILE"
-                            : modelData.web ? "WEB" : "APP"
+                        readonly property string kind: root.mode !== "apps" ? "" : modelData.file ? "FILE"
+                            : modelData.web ? "WEB" : modelData.entry ? "APP" : "TOOL"
                         text: kind
                         color: Theme.fg5
                         font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 700; letterSpacing: 0.8 }
@@ -729,7 +869,7 @@ Item {
                     text: root.mathResult !== null ? "Copy"
                         : root.specialAction !== null
                             ? (root.specialAction.type === "url" ? "Open" : "Search")
-                            : (root.currentRow && (root.currentRow.file || root.currentRow.web) ? "Open" : "Launch")
+                            : (root.mode !== "apps" || (root.currentRow && (root.currentRow.file || root.currentRow.web)) ? "Open" : "Launch")
                     color: Theme.fg5
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
                 }
@@ -745,7 +885,7 @@ Item {
                     implicitWidth: 20; implicitHeight: 14
                     Text { anchors.centerIn: parent; text: "Tab"; color: Theme.fg4; font { pixelSize: Theme.fontXs; weight: 600 } }
                 }
-                Text { text: "Filter"; color: Theme.fg5; font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 } }
+                Text { text: "Mode"; color: Theme.fg5; font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 } }
             }
 
             RowLayout {

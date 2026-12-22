@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# The shell is the QML in ~/.config/ringo-shell.
+# The shell is the QML in ~/.config/ringo-shell, run by the qs that install.sh builds.
 
 RINGO_DIR="$HOME/.config/ringo-shell"
+QS="$HOME/.local/bin/qs" # not whichever Quickshell comes first in PATH
 
 if [ "$1" = "call" ]; then
-    exec qs ipc -p "$RINGO_DIR" "$@"
+    exec "$QS" ipc -p "$RINGO_DIR" "$@"
 fi
 
-exec qs -n -d -p "$RINGO_DIR"
+exec "$QS" -n -d -p "$RINGO_DIR"

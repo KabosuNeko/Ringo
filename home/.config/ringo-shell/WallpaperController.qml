@@ -51,6 +51,8 @@ Singleton {
   function start(): void {
     let saved = ""
     try { saved = JSON.parse(colors.text()).wallpaper || "" } catch (e) {}
+    // a fixed theme leaves "None" there
+    if (saved === "" || saved === "None") saved = StateStore.get("wallpaper.path", "")
     if (saved === "") {
       error = "no wallpaper recorded in " + colorsPath
       return
@@ -58,6 +60,9 @@ Singleton {
     path = saved // on screen now; the palette follows
     apply(saved)
   }
+
+  readonly property string theme: Config.s.theme
+  onThemeChanged: if (path !== "") apply(path)
 
   function apply(path: string): void {
     if (busy) {
@@ -98,17 +103,18 @@ Singleton {
     command: ["sh", "-c", `
       [ -f "$1" ] || { echo "wallpaper not found: $1"; exit 66; }
       trap '' TERM
-      wal -i "$1" -q -n -e 2>&1 || exit
+      if [ "$2" ]; then wal --theme "$2" -q -n -e 2>&1; else wal -i "$1" -q -n -e 2>&1; fi || exit
       pkill -USR1 foot
-      exit 0`, "sh", target]
+      exit 0`, "sh", target, root.theme]
     stdout: StdioCollector { id: walOutput }
     onExited: code => {
       const output = walOutput.text.trim().slice(-400)
       if (code === 66) {
         root.error = output
       } else {
-        if (code !== 0) root.error = `wal -i ${target} failed (exit code ${code}): ${output || "(no output)"}`
+        if (code !== 0) root.error = `wal ${root.theme || target} failed (exit code ${code}): ${output || "(no output)"}`
         root.path = target
+        StateStore.set("wallpaper.path", target)
       }
       if (root.pendingPath !== "") {
         const next = root.pendingPath

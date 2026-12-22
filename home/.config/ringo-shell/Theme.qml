@@ -92,6 +92,8 @@ Singleton {
 
     // accent follows pywal color1 (live)
     property string accent: root.walAccent
+    // the palette's own colours, to pick an accent or a border from
+    property var swatches: []
 
     FileView {
         id: walColors
@@ -107,6 +109,9 @@ Singleton {
         }
     }
 
+    readonly property string ownAccent: /^#[0-9a-f]{6}$/i.test(Config.s.accentColor) ? Config.s.accentColor : ""
+    onOwnAccentChanged: applyWal()
+
     function applyWal(): void {
         try {
             var text = walColors.text()
@@ -115,7 +120,8 @@ Singleton {
                 if (data && data.colors) {
                     if (data.special && data.special.background) root.walBg = data.special.background
                     if (data.special && data.special.foreground) root.walFg = data.special.foreground
-                    if (data.colors.color1) root.walAccent = data.colors.color1
+                    root.swatches = Array.from({ length: 16 }, (_, i) => data.colors["color" + i]).filter((c, i, all) => c && all.indexOf(c) === i)
+                    if (data.colors.color1) root.walAccent = root.ownAccent || data.colors.color1
                     return
                 }
             }
@@ -133,6 +139,7 @@ Singleton {
     }
 
     property color cardBg: surface(Qt.lighter(root.walBg, 1.25), root.surfaceOpacity * 0.95)
+    property color menuBg: Qt.lighter(root.walBg, 1.25) // lists over other text: opaque
     property color cardBorder: Qt.alpha(root.walFg, 0.09)
     property color chipBg: Qt.alpha(root.walFg, 0.06)
     property color chipBgHover: Qt.alpha(root.walFg, 0.12)

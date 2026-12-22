@@ -10,3 +10,5 @@ include "rules.kdl"
 include optional=true "~/.cache/wal/niri-colors.kdl"
 
 screenshot-path "~/Pictures/Screenshots/screenshot_%Y-%m-%d_%H-%M-%S.png"
+// what the shell's Settings changed; last, so that it wins
+include optional=true "~/.local/state/quickshell/ringo-shell/niri.kdl"

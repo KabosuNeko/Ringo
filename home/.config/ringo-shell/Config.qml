@@ -41,6 +41,68 @@ Singleton {
     property int idleLockSeconds: 330
     property int idleScreenOffSeconds: 360
     property int idleSuspendSeconds: 600
+
+    // read as Config.s.<key>; saved to config.jsonc once changed in Settings
+    property string accentColor: "" // "" follows the wallpaper
+    property string theme: "" // one of `wal --theme`; "" follows the wallpaper
+    property string iconTheme: ""
+    property string cursorTheme: "Adwaita"
+    property int cursorSize: 24
+    property bool barDate: true
+    property bool barWeather: true
+    property bool barBatteryAlways: false
+    property bool barBell: true
+    property bool barUpdates: true
+    property string launcherMode: "apps"
+    property string searchUrl: "" // "" asks Firefox's own engine; else a page with %s
+    property bool notificationSound: false
+    property int volumeMax: 100
+    property int lockBlur: 64
+    property int lockDim: 60
+    property bool lockClock: true
+    property string lockMessage: ""
+    property int batteryLow: 15
+    property int batteryCritical: 5
+    property string batteryAction: "none" // none, suspend or poweroff
+    property string nightSchedule: "sun" // sun or hours
+    property string nightStart: "19:00"
+    property string nightEnd: "06:30"
+    property string recordDir: "~/Videos"
+    property string recordName: "recording_%Y%m%d_%H%M%S"
+    property bool recordRegion: false
+    property int recordFps: 60
+    property string recordQuality: "5 MB"
+    property bool recordCursor: true
+
+    // niri's: written to its config by NiriSettings
+    property string screenshotDir: "~/Pictures/Screenshots"
+    property string screenshotName: "screenshot_%Y-%m-%d_%H-%M-%S"
+    property int repeatDelay: 600
+    property int repeatRate: 25
+    property string kbLayout: "us"
+    property string kbOptions: ""
+    property bool numlock: true
+    property bool focusFollowsMouse: true
+    property real pointerSpeed: 0
+    property bool pointerFlat: false
+    property bool leftHanded: false
+    property real touchpadSpeed: 0
+    property bool naturalScroll: true
+    property bool tapToClick: true
+    property bool tapDrag: true
+    property bool typingOff: false
+    property bool clickFingers: false
+    property bool edgeScroll: false
+    property int gaps: 6
+    property int borderWidth: 0
+    property string borderColor: "accent" // accent or #rrggbb
+    property bool shadows: true
+    property bool blur: true
+    property int cornerRadius: 8
+    property real activeOpacity: 1
+    property real inactiveOpacity: 0.9
+    property string centerFocused: "never"
+    property real columnWidth: 0.5
   }
 
   FileView {
@@ -71,6 +133,10 @@ Singleton {
   property var writingValues: ({})
   property bool configWriting: false
   property string configError: ""
+
+  readonly property alias s: values
+  // the keys config.jsonc itself holds: NiriSettings leaves the others to niri's own files
+  property var saved: ({})
 
   readonly property alias displayPicture: values.displayPicture
   readonly property alias clockFormat: values.clockFormat
@@ -110,97 +176,37 @@ Singleton {
     return out
   }
 
+  // whole numbers only where the property holds one
+  readonly property var realKeys: ["pillScale", "dpiScale", "nightLightGamma", "nightLightLatitude", "nightLightLongitude",
+    "pointerSpeed", "touchpadSpeed", "activeOpacity", "inactiveOpacity", "columnWidth"]
+
   function applyConfigValue(key: string, value: var): void {
-    switch (key) {
-    case "displayPicture":
-      if (typeof value === "string") values.displayPicture = value
-      break
-    case "clockFormat":
-      if (typeof value === "string") values.clockFormat = value
-      break
-    case "pillTopMargin":
-      if (typeof value === "number") values.pillTopMargin = Math.round(value)
-      break
-    case "pillBottomMargin":
-      if (typeof value === "number") values.pillBottomMargin = Math.round(value)
-      break
-    case "textFontFamily":
-      if (typeof value === "string") values.textFontFamily = value
-      break
-    case "nerdFontFamily":
-      if (typeof value === "string") values.nerdFontFamily = value
-      break
-    case "notificationDisplayTime":
-      if (typeof value === "number") values.notificationDisplayTime = Math.round(value)
-      break
-    case "maxNotificationsInStack":
-      if (typeof value === "number") values.maxNotificationsInStack = Math.round(value)
-      break
-    case "osdDuration":
-      if (typeof value === "number") values.osdDuration = Math.round(value)
-      break
-    case "weatherUnits":
-      if (typeof value === "string") values.weatherUnits = value
-      break
-    case "weatherLocation":
-      if (typeof value === "string") values.weatherLocation = value
-      break
-    case "weatherRefreshInterval":
-      if (typeof value === "number") values.weatherRefreshInterval = Math.round(value)
-      break
-    case "avoidDuplicateNotifications":
-      if (typeof value === "boolean") values.avoidDuplicateNotifications = value
-      break
-    case "defaultTerminal":
-      if (typeof value === "string") values.defaultTerminal = value
-      break
-    case "pillScale":
-      if (typeof value === "number" && isFinite(value)) values.pillScale = value
-      break
-    case "dpiScale":
-      if (typeof value === "number" && isFinite(value)) values.dpiScale = value
-      break
-    case "wallpapersDir":
-      if (typeof value === "string") values.wallpapersDir = value
-      break
-    case "wsCloseOnWallpaperSet":
-      if (typeof value === "boolean") values.wsCloseOnWallpaperSet = value
-      break
-    case "wsAnimation":
-      if (typeof value === "boolean") values.wsAnimation = value
-      break
-    case "nightLightLowTemperature":
-      if (typeof value === "number") values.nightLightLowTemperature = Math.round(value)
-      break
-    case "nightLightHighTemperature":
-      if (typeof value === "number") values.nightLightHighTemperature = Math.round(value)
-      break
-    case "nightLightGamma":
-      if (typeof value === "number" && isFinite(value)) values.nightLightGamma = value
-      break
-    case "nightLightLatitude":
-      if (typeof value === "number" && isFinite(value)) values.nightLightLatitude = value
-      break
-    case "nightLightLongitude":
-      if (typeof value === "number" && isFinite(value)) values.nightLightLongitude = value
-      break
-    case "slideshowIntervalMinutes":
-      if (typeof value === "number") values.slideshowIntervalMinutes = Math.round(value)
-      break
-    case "idleDimSeconds":
-      if (typeof value === "number") values.idleDimSeconds = Math.round(value)
-      break
-    case "idleLockSeconds":
-      if (typeof value === "number") values.idleLockSeconds = Math.round(value)
-      break
-    case "idleScreenOffSeconds":
-      if (typeof value === "number") values.idleScreenOffSeconds = Math.round(value)
-      break
-    case "idleSuspendSeconds":
-      if (typeof value === "number") values.idleSuspendSeconds = Math.round(value)
-      break
-    }
+    if (key === "objectName" || !(key in values) || typeof value !== typeof values[key]) return
+    if (typeof value === "number" && !isFinite(value)) return
+    values[key] = typeof value === "number" && !realKeys.includes(key) ? Math.round(value) : value
   }
+
+  // A whole settings file, from Settings > System. False when it is not one.
+  function restore(text: string): bool {
+    let data
+    try { data = JSON.parse(stripTrailingCommas(stripComments(text))) } catch (e) { return false }
+    if (data === null || typeof data !== "object" || Array.isArray(data) || !Object.keys(data).some(k => k in values)) return false
+    settle.stop()
+    pendingValues = ({})
+    configFile.setText(text)
+    return true
+  }
+
+  // One setting from the Settings window. A slider drag calls it many times a second: the file is written once it settles.
+  function set(key: string, value: var): void {
+    if (!(key in values)) { console.warn("no such setting:", key); return }
+    applyConfigValue(key, value)
+    pendingValues = mergeValues(pendingValues, { [key]: values[key] })
+    saved = mergeValues(saved, { [key]: values[key] })
+    settle.restart()
+  }
+  Timer { id: settle; interval: 300; onTriggered: root.flushConfig() }
+  Component.onDestruction: if (settle.running) flushConfig()
 
   // Remove // and /* */ comments without touching string contents.
   function stripComments(text: string): string {
@@ -278,7 +284,7 @@ Singleton {
     root.configWriting = false
     root.writingValues = ({})
     root.configError = ""
-    if (Object.keys(root.pendingValues).length > 0)
+    if (Object.keys(root.pendingValues).length > 0 && !settle.running)
       flushConfig()
   }
 
@@ -293,7 +299,10 @@ Singleton {
       return
     }
     if (data === null || typeof data !== "object" || Array.isArray(data)) return
+    // a change not written yet is newer than the file
+    data = mergeValues(data, mergeValues(writingValues, pendingValues))
     for (const key in data) applyConfigValue(key, data[key])
+    saved = data
   }
 
   function flushConfig(): bool {

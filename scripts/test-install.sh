@@ -27,7 +27,7 @@ REAL_ICON="$REAL_HOME/.local/share/pixmaps/ringo.png"
 real_before="$(stamp "$REAL_ICON")"
 
 # Stub the machine-facing commands: they only have to succeed, changing nothing.
-for tool in yay sudo systemctl gsettings xdg-mime fc-list; do
+for tool in yay sudo cc systemctl gsettings xdg-mime fc-list; do
     printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/$tool"
     chmod +x "$STUB_BIN/$tool"
 done
@@ -60,6 +60,10 @@ expected="$(find "$REPO_DIR/home" -type f | wc -l | tr -d ' ')"
 pass "$expected symlinks deployed into \$HOME"
 [ -e "$FAKE_HOME/.local/share/pixmaps/ringo.png" ] || fail "ringo.png missing"
 pass "ringo.png installed"
+printf '#!/bin/sh\nexit 1\n' > "$STUB_BIN/cc"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+[ "$STATUS" -eq 1 ] && grep -q 'qs was not built' "$LOG" || fail "a failed qs build should stop the install"
+pass "failed qs build stops the install"
 
 # 4. the font step runs (--yes), cannot download (curl stub) and must stay soft:
 grep -q "Install the MapleMono-NF-unhinted.zip release into" "$LOG" ||

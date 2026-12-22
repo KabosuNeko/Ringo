@@ -135,7 +135,7 @@ Rectangle {
         Accessible.name: "Open settings"
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.settingsRequested("main")
+        onClicked: root.settingsRequested("")
       }
     }
   }

@@ -2,6 +2,9 @@ import QtQuick
 import QtQuick.Effects
 
 Item {
+  id: root
+  property int radius: 64
+
   Image {
     id: image
     anchors.fill: parent
@@ -18,8 +21,8 @@ Item {
     source: image
     visible: image.status === Image.Ready
     autoPaddingEnabled: false
-    blurEnabled: true
-    blur: 1
+    blurEnabled: root.radius > 0
+    blur: root.radius / 64
     blurMax: 64
   }
 }
