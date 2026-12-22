@@ -62,6 +62,13 @@ cd ~/Ringo && stow -n -t ~ home                                  # preview
 cd ~/Ringo && stow -D -t ~ home                                  # unlink (your files stay)
 ```
 
+Coming from a version whose `config.jsonc` was a link into the repo: turn it into your own file before the `git pull`, or the pull takes your settings away.
+
+```sh
+cd ~/Ringo && cp --remove-destination home/.config/ringo-shell/config.jsonc ~/.config/ringo-shell/config.jsonc
+git checkout home/.config/ringo-shell/config.jsonc
+```
+
 Coming from a version that ran on Quickshell: install the new packages and build `qs` once, then restart the shell.
 
 ```sh
@@ -72,7 +79,7 @@ printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, c
 
 ## Configuration
 
-`~/.config/ringo-shell/config.jsonc` is the shell's configuration. It is watched, so saving applies immediately; so is everything under `~/.config/niri/`. JSONC line/block comments and trailing commas are supported, and Settings preserves them when writing.
+`~/.config/ringo-shell/config.jsonc` is the shell's configuration, your own copy of `config.example.jsonc`. It is watched, so saving applies immediately; so is everything under `~/.config/niri/`. JSONC line/block comments and trailing commas are supported, and Settings preserves them when writing.
 
 | Key | Default | What it does |
 | :--- | :--- | :--- |

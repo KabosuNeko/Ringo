@@ -1,0 +1,41 @@
+// The shell's logic that needs no Quickshell: node scripts/test-shell-logic.js
+const assert = require("node:assert")
+const fs = require("node:fs")
+const path = require("node:path")
+
+const load = (file, ...names) => new Function(
+  fs.readFileSync(path.join(__dirname, "../home/.config/ringo-shell", file), "utf8").replace(/^\.pragma library/, "")
+  + `\nreturn { ${names.join(", ")} }`)()
+
+const { parse, edit } = load("jsonc.js", "parse", "edit")
+const text = '{\n  // "a": 0,\n  "a": 1, /* b */\n  "url": "http://x/*y*/,}",\n}\n'
+assert.deepEqual(parse(text), { a: 1, url: "http://x/*y*/,}" })
+assert.throws(() => parse('{ "a" 1 }'))
+assert.equal(edit(text, { a: 2 }), text.replace('"a": 1', '"a": 2'))
+// a new key after a trailing comma, after a comment, in an empty object and after a comment holding a brace
+for (const t of [text, '{\n  "a": 1 // one\n}\n', "{}", "{\n}\n", '{ "a": 1 }\n// }\n'])
+  assert.deepEqual(parse(edit(t, { b: 'x, "y"', c: 2 })), { ...parse(t), b: 'x, "y"', c: 2 }, t)
+assert.match(edit('{\n  "a": 1 // one\n}\n', { b: 2 }), /"a": 1, \/\/ one\n/)
+assert.equal(edit("", { a: 1 }), null)
+
+const N = load("notifications.js", "enqueue", "oldest", "update", "title", "withinHours")
+const entry = (_id, critical = false) => ({ _id, critical })
+const fill = (entries, max) => entries.reduce((q, e) => N.enqueue(q, e, max), []).map(e => e._id)
+assert.deepEqual(fill([entry(1), entry(2), entry(3)], 2), [2, 3])
+assert.deepEqual(fill([entry(1), entry(2), entry(3, true), entry(4, true), entry(5)], 9), [3, 4, 1, 2, 5])
+assert.deepEqual(fill([entry(1, true), ...Array.from({ length: 50 }, (_, i) => entry(i + 2))], 3), [1, 50, 51])
+assert.deepEqual(fill([entry(1, true), entry(2, true), entry(3, true)], 2), [2, 3])
+assert.equal(N.oldest([entry(1, true), entry(2)]), 1)
+const list = [entry(1), entry(2)], changed = N.update(list, 2, { body: "90%" })
+assert.equal(changed[1].body, "90%")
+assert.ok(changed[0] === list[0] && changed[1] !== list[1])
+assert.equal(N.title("Mail", 1), "Mail")
+assert.equal(N.title("Mail", 3), "Mail (3)")
+
+const at = (h, m = 0) => new Date(2026, 0, 1, h, m)
+assert.ok(N.withinHours("22:00", "07:00", at(23)) && N.withinHours("22:00", "07:00", at(6, 59)))
+assert.ok(!N.withinHours("22:00", "07:00", at(7)) && !N.withinHours("22:00", "07:00", at(21, 59)))
+assert.ok(N.withinHours("12:00", "13:00", at(12)) && !N.withinHours("12:00", "13:00", at(13)))
+assert.ok(!N.withinHours("08:00", "08:00", at(8)))
+
+console.log("shell logic: ok")

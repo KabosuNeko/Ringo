@@ -20,7 +20,7 @@ Data flow:
 
 State split (do not mix these):
 
-- **User configuration**: `~/.config/ringo-shell/config.jsonc`, read through `Config.qml` (`FileView` + `JsonAdapter`, watched, applies on save).
+- **User configuration**: `~/.config/ringo-shell/config.jsonc`, read through `Config.qml` (`FileView` + `jsonc.js`, watched, applies on save). It is the user's own file, copied from `config.example.jsonc` by `install.sh`; the repo ignores it.
 - **Runtime state**: `StateStore.qml` for what the UI mutates (night light on/off + force, wallpaper mode, slideshow, Quiet Mode, Bluetooth on/off, the locked session), in `~/.local/state/quickshell/ringo-shell/state.json`. Keys have dots, so it is `FileView` + `JSON.parse`, not `JsonAdapter`.
 
 - **niri**: `NiriSettings.qml` turns the keys Settings changed into `niri.kdl` in the state directory through `niri.js`; niri's own files are never written. `focus-follows-mouse` lives only there, because a later file cannot turn it off.
@@ -32,7 +32,7 @@ State split (do not mix these):
 | `home/.config/ringo-shell/` | The shell: `shell.qml`, panels, controllers, `Config.qml`, `Theme.qml` |
 | `home/.config/niri/autostart.kdl` | What starts with the session; the night light is started by `NightLightController`, not from here |
 | `home/.config/niri/` | Compositor config: `config.kdl` includes `keybinds/rules/settings/autostart.kdl` |
-| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh`, `tmux-session.sh` (shows a session), `grab.sh` (OCR, QR, downloads, croc) |
+| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh`, `tmux-session.sh` (shows a session), `clip-store.sh` (what `wl-paste --watch` runs), `grab.sh` (OCR, QR, downloads, croc) |
 | `home/.config/ringo-shell/settings/` | The Settings window: `SettingsWindow.qml`, one `Set<Name>.qml` per page, and its controls |
 | `scripts/` | `gen-keybinds-doc.sh` (docs generator + `--check`) and the `test-*` checks |
 | `docs/KEYBINDS.md` | **Generated** reference — never edit by hand |
@@ -42,7 +42,7 @@ State split (do not mix these):
 
 ```sh
 # restart the shell and look at it
-pkill -x qs; setsid nohup ~/.local/bin/ringo-shell >/dev/null 2>&1 &
+pkill -x qs; setsid nohup ~/.local/bin/ringo-shell >/dev/null 2>&1 &   # it stays and restarts a crashed qs; pkill ends it
 
 # health report, IPC, logs
 ringo-shell call doctor check
@@ -90,7 +90,7 @@ QML files need no build step, but **a newly added QML file must be stowed** (`st
 | File | Why it matters |
 | :--- | :--- |
 | `home/.config/ringo-shell/shell.qml` | Root of the shell: controller wiring, every overlay, all IPC targets, `doctorReport()` |
-| `home/.config/ringo-shell/Config.qml` + `config.jsonc` | User knobs (bar, notifications, weather, terminal, wallpaper, night light, slideshow) |
+| `home/.config/ringo-shell/Config.qml` + `config.example.jsonc` | User knobs (bar, notifications, weather, terminal, wallpaper, night light, slideshow) |
 | `home/.config/ringo-shell/Theme.qml` | Palette derived from pywal (`~/.cache/wal/colors.json`) |
 | `home/.config/niri/autostart.kdl` | What starts with the session (`ringo-shell`, `fcitx5`, clipboard watchers) |
 | `home/.local/bin/ringo-shell` | Launcher + IPC client (`ringo-shell call …`) |
@@ -117,6 +117,8 @@ sh scripts/test-shell-js.sh        # the .js helpers inside qs (QT_QPA_PLATFORM=
 sh scripts/test-config-jsonc.sh    # JSONC load and serialized writes, inside qs
 node scripts/test-fuzzy.js         # launcher ranking
 node scripts/test-niri-settings.js # Settings to niri config
+node scripts/test-shell-logic.js   # JSONC edits, notification queue, quiet hours
+sh scripts/test-session-scripts.sh # ringo-shell restarts, clip-store.sh, with stubs
 sh scripts/test-tmux-session.sh    # tmux-session.sh with stubs
 sh scripts/test-install.sh         # the installer in a throwaway $HOME, with stubbed system tools
 ```
@@ -125,6 +127,6 @@ sh scripts/test-install.sh         # the installer in a throwaway $HOME, with st
 2. **Runtime self-check**: `ringo-shell call doctor check` prints the wallpaper, the night light, the palette/state files and every external tool, with a `verdict:` line. Tools and files are looked up at startup and after each report, so run it twice after installing something.
 3. **Manual smoke**: restart the shell, check the log for `ERROR` and `TypeError`, look at the surface (`niri msg action screenshot-screen`), exercise the IPC command you touched. Never claim a UI change works without having seen the surface or the reported state.
 
-PAM: never test wrong passwords against `system-auth` (`pam_faillock` locks the account); point `PamContext.configDirectory` at a scratch directory with `pam_permit`/`pam_deny` configs.
+PAM: never test wrong passwords against `system-auth` (`pam_faillock` locks the account); point `PamContext.configDirectory` at a scratch directory with `pam_permit`/`pam_deny` configs. `pam/fingerprint` is the lock screen's second, optional conversation.
 
 Still uncovered: layer-shell placement and the lock surface (they need niri), and the IPC surface against `docs/KEYBINDS.md`.

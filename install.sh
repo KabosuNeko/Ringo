@@ -156,7 +156,7 @@ for pkg in stow git; do
     else
         echo "XXX [MISSING] $pkg"
         if ask "===> Install $pkg now?"; then
-            run yay -S --noconfirm "$pkg"
+            run yay -S --needed --noconfirm "$pkg"
         else
             echo "XXX [ERROR] $pkg is required. Exiting." >&2
             exit 1
@@ -165,7 +165,7 @@ for pkg in stow git; do
 done
 
 if ask "===> Install packages from pkg.txt?"; then
-    run yay -S --noconfirm - < "$PKG_FILE"
+    run yay -S --needed --noconfirm - < "$PKG_FILE"
 else
     echo ":: Skipping package installation."
 fi
@@ -196,8 +196,19 @@ if ask "===> Deploy dotfiles via GNU Stow (symlinks)?"; then
         exit 1
     fi
 
+    # Settings writes to config.jsonc, so it is the user's own file and not a link into
+    # the repo. An older install has the link: put the settings it leads to in its place.
+    SHELL_CONFIG="$HOME/.config/ringo-shell/config.jsonc"
+    if [ -L "$SHELL_CONFIG" ] && [ -f "$SHELL_CONFIG" ]; then
+        run mv -f "$(readlink -f "$SHELL_CONFIG")" "$SHELL_CONFIG"
+    fi
+
     if run stow --restow --no-folding -t "$HOME" home; then
         report ":: Stow deployment complete."
+        if [ ! -e "$SHELL_CONFIG" ]; then
+            run rm -f "$SHELL_CONFIG" # a link whose target is gone
+            run cp "$RINGO_DIR/config.example.jsonc" "$SHELL_CONFIG"
+        fi
 
         # qt6ct expands ~ and $HOME in this path; warn only about a stale
         # absolute path that would break under another user.
@@ -220,7 +231,7 @@ fi
 if ! command -v fish > /dev/null 2>&1; then
     if [ "$PROFILE" = full ]; then
         if ask "===> Fish shell not found. Install now?"; then
-            run yay -S --noconfirm fish
+            run yay -S --needed --noconfirm fish
         fi
     else
         echo ":: [core] Skipping fish installation."

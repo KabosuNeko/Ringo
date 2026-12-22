@@ -27,6 +27,7 @@ binds {
     Mod+BackSpace hotkey-overlay-title="Close the Newest Notification" { spawn-sh "ringo-shell call notify hide"; }
     Mod+Shift+Q hotkey-overlay-title="Power Menu" { spawn-sh "ringo-shell call powerMenu toggle"; }
     Mod+Shift+P hotkey-overlay-title="Power Menu" { spawn-sh "ringo-shell call powerMenu toggle"; }
+    Mod+Alt+L repeat=false allow-when-locked=true hotkey-overlay-title="Lock Screen" { spawn-sh "ringo-shell call lock lock || ringo-shell"; } // a dead shell is started again, locked
 
     // Screenshots & media
     Print { screenshot; }

@@ -41,6 +41,7 @@ Regenerate with `scripts/gen-keybinds-doc.sh` after changing either file
 | `Mod+BackSpace` | Close the Newest Notification — `spawn-sh "ringo-shell call notify hide"` |
 | `Mod+Shift+Q` | Power Menu — `spawn-sh "ringo-shell call powerMenu toggle"` |
 | `Mod+Shift+P` | Power Menu — `spawn-sh "ringo-shell call powerMenu toggle"` |
+| `Mod+Alt+L` | Lock Screen — `spawn-sh "ringo-shell call lock lock \|\| ringo-shell"` |
 
 ## Screenshots & media
 
@@ -185,7 +186,7 @@ Commands the shell exposes over IPC, called as `ringo-shell call <target> <funct
 
 | Target | Functions |
 | :--- | :--- |
-| `cliphist` | `toggle` `open` `hide` `wipe` |
+| `cliphist` | `toggle` `open` `hide` `pause` `wipe` |
 | `controlCenter` | `toggle` `open` `hide` |
 | `miniDashboard` | `toggle` `open` `hide` |
 | `appLauncher` | `toggle` `open` `hide` `mode` `search` `launch` |

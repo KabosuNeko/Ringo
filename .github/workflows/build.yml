@@ -26,6 +26,12 @@ jobs:
       - name: Settings to niri config
         run: node scripts/test-niri-settings.js
 
+      - name: Config edits and notification queue
+        run: node scripts/test-shell-logic.js
+
+      - name: Shell restarts and clipboard pause
+        run: sh scripts/test-session-scripts.sh
+
       - name: Tmux sessions
         run: sh scripts/test-tmux-session.sh
 

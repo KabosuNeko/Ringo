@@ -31,6 +31,8 @@ for tool in yay sudo cc systemctl gsettings xdg-mime fc-list; do
     printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/$tool"
     chmod +x "$STUB_BIN/$tool"
 done
+YAY_LOG="$STUB_BIN/yay.log"
+printf '#!/bin/sh\necho "$*" >> "%s"\n' "$YAY_LOG" > "$STUB_BIN/yay"
 PATH="$STUB_BIN:$PATH"; export PATH
 
 # install.sh downloads the Maple Mono NF font from the GitHub API. This stub
@@ -58,6 +60,24 @@ pass "core install exits 0"
 expected="$(find "$REPO_DIR/home" -type f | wc -l | tr -d ' ')"
 [ "$(links "$FAKE_HOME")" -eq "$expected" ] || fail "expected $expected symlinks, got $(links "$FAKE_HOME")"
 pass "$expected symlinks deployed into \$HOME"
+CONFIG="$FAKE_HOME/.config/ringo-shell/config.jsonc"
+[ ! -L "$CONFIG" ] && cmp -s "$CONFIG" "$REPO_DIR/config.example.jsonc" || fail "config.jsonc should be a copy of the example"
+pass "config.jsonc is the user's own copy"
+grep -q '^-S --needed ' "$YAY_LOG" && ! grep -v -- '--needed' "$YAY_LOG" || fail "yay would reinstall packages that are already there"
+pass "packages already installed are left alone"
+echo '{ "clockFormat": "h:mm AP" }' > "$CONFIG"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+[ "$STATUS" -eq 0 ] && grep -q 'h:mm AP' "$CONFIG" || fail "a second install should keep the settings"
+pass "a second install keeps the settings"
+OLD_CONFIG="$OTHER_HOME/config.jsonc"
+mv "$CONFIG" "$OLD_CONFIG"; ln -s "$OLD_CONFIG" "$CONFIG"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+[ "$STATUS" -eq 0 ] && [ ! -L "$CONFIG" ] && grep -q 'h:mm AP' "$CONFIG" || fail "a linked config.jsonc should become a file"
+pass "a linked config.jsonc becomes a file with the same settings"
+ln -sfn "$OTHER_HOME/gone" "$CONFIG"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+[ "$STATUS" -eq 0 ] && [ ! -L "$CONFIG" ] && [ -s "$CONFIG" ] || fail "a dangling config.jsonc link should be replaced"
+pass "a dangling config.jsonc link is replaced"
 [ -e "$FAKE_HOME/.local/share/pixmaps/ringo.png" ] || fail "ringo.png missing"
 pass "ringo.png installed"
 printf '#!/bin/sh\nexit 1\n' > "$STUB_BIN/cc"

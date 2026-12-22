@@ -8,4 +8,19 @@ if [ "$1" = "call" ]; then
     exec "$QS" ipc -p "$RINGO_DIR" "$@"
 fi
 
-exec "$QS" -n -d -p "$RINGO_DIR"
+# A dead shell leaves a locked screen with no password field, so it is started again
+# from here. The runtime's own crash handler skips a crash in the first 10 seconds and
+# any SIGKILL, and leaves the old wlsunset and sleep inhibitor behind.
+export QS_DISABLE_CRASH_HANDLER=1
+early=0
+while [ "$early" -lt 5 ]; do
+    started=$SECONDS
+    "$QS" -n -p "$RINGO_DIR"
+    status=$?
+    # 0: quit, or already running; 130, 143: stopped on purpose (Ctrl+C, pkill)
+    case $status in 0|130|143) exit 0 ;; esac
+    if [ $((SECONDS - started)) -lt 10 ]; then early=$((early + 1)); else early=0; fi
+    sleep "${RINGO_RESTART_DELAY:-1}"
+done
+echo "ringo-shell: exited $early times within 10 seconds of starting; giving up" >&2
+exit "$status"

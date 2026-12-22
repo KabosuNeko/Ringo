@@ -2,6 +2,7 @@ pragma Singleton
 import QtQml
 import Quickshell
 import Quickshell.Io
+import "jsonc.js" as Jsonc
 
 Singleton {
   id: root
@@ -56,11 +57,16 @@ Singleton {
     property string launcherMode: "apps"
     property string searchUrl: "" // "" asks Firefox's own engine; else a page with %s
     property bool notificationSound: false
+    property bool quietHours: false
+    property string quietStart: "22:00"
+    property string quietEnd: "07:00"
+    property bool quietRecording: false
     property int volumeMax: 100
     property int lockBlur: 64
     property int lockDim: 60
     property bool lockClock: true
     property string lockMessage: ""
+    property bool lockFingerprint: false
     property int batteryLow: 15
     property int batteryCritical: 5
     property string batteryAction: "none" // none, suspend or poweroff
@@ -116,8 +122,9 @@ Singleton {
     // that one and let onSaved finish the write.
     onFileChanged: configFile.reload()
     onTextChanged: if (!root.configWriting) root.finishLoad()
-    onLoaded: root.finishLoad()
-    onSaved: root.finishLoad()
+    onLoaded: { root.missing = false; root.finishLoad() }
+    onLoadFailed: error => root.missing = error === FileViewError.FileNotFound
+    onSaved: { root.missing = false; root.finishLoad() }
     onSaveFailed: error => {
       root.configWriting = false
       root.pendingValues = root.mergeValues(root.writingValues, root.pendingValues)
@@ -133,6 +140,8 @@ Singleton {
   property var writingValues: ({})
   property bool configWriting: false
   property string configError: ""
+  property bool broken: false // not JSONC: never written to, the user is still fixing it
+  property bool missing: false
 
   readonly property alias s: values
   // the keys config.jsonc itself holds: NiriSettings leaves the others to niri's own files
@@ -189,7 +198,7 @@ Singleton {
   // A whole settings file, from Settings > System. False when it is not one.
   function restore(text: string): bool {
     let data
-    try { data = JSON.parse(stripTrailingCommas(stripComments(text))) } catch (e) { return false }
+    try { data = Jsonc.parse(text) } catch (e) { return false }
     if (data === null || typeof data !== "object" || Array.isArray(data) || !Object.keys(data).some(k => k in values)) return false
     settle.stop()
     pendingValues = ({})
@@ -208,81 +217,11 @@ Singleton {
   Timer { id: settle; interval: 300; onTriggered: root.flushConfig() }
   Component.onDestruction: if (settle.running) flushConfig()
 
-  // Remove // and /* */ comments without touching string contents.
-  function stripComments(text: string): string {
-    let out = ""
-    let inString = false
-    let escaped = false
-    let i = 0
-    while (i < text.length) {
-      const c = text.charAt(i)
-      const next = text.charAt(i + 1)
-      if (inString) {
-        out += c
-        if (escaped) escaped = false
-        else if (c === "\\") escaped = true
-        else if (c === "\"") inString = false
-        i++
-        continue
-      }
-      if (c === "\"") {
-        inString = true
-        out += c
-        i++
-        continue
-      }
-      if (c === "/" && next === "/") {
-        i += 2
-        while (i < text.length && text.charAt(i) !== "\n") i++
-        continue
-      }
-      if (c === "/" && next === "*") {
-        i += 2
-        while (i < text.length
-               && !(text.charAt(i) === "*" && text.charAt(i + 1) === "/")) i++
-        i += 2
-        continue
-      }
-      out += c
-      i++
-    }
-    return out
-  }
-
-  // JSONC also permits a trailing comma; remove only commas outside strings
-  // that are followed by a closing brace or bracket.
-  function stripTrailingCommas(text: string): string {
-    let out = ""
-    let inString = false
-    let escaped = false
-    for (let i = 0; i < text.length; i++) {
-      const c = text.charAt(i)
-      if (inString) {
-        out += c
-        if (escaped) escaped = false
-        else if (c === "\\") escaped = true
-        else if (c === "\"") inString = false
-        continue
-      }
-      if (c === "\"") {
-        inString = true
-        out += c
-        continue
-      }
-      if (c === ",") {
-        let j = i + 1
-        while (j < text.length && /\s/.test(text.charAt(j))) j++
-        if (text.charAt(j) === "}" || text.charAt(j) === "]") continue
-      }
-      out += c
-    }
-    return out
-  }
-
   function finishLoad(): void {
     loadConfig()
     root.configWriting = false
     root.writingValues = ({})
+    if (root.broken) return
     root.configError = ""
     if (Object.keys(root.pendingValues).length > 0 && !settle.running)
       flushConfig()
@@ -293,12 +232,15 @@ Singleton {
     if (raw.length === 0) return
     let data
     try {
-      data = JSON.parse(stripTrailingCommas(stripComments(raw)))
+      data = Jsonc.parse(raw)
+      if (data === null || typeof data !== "object" || Array.isArray(data)) throw new Error("not an object")
     } catch (error) {
-      console.warn("ringo-shell: config.jsonc parse failed:", error)
+      root.broken = true
+      root.configError = "config.jsonc has a syntax error; the settings in it are not used and changes are not saved until it is fixed."
+      console.warn(root.configError, error)
       return
     }
-    if (data === null || typeof data !== "object" || Array.isArray(data)) return
+    root.broken = false
     // a change not written yet is newer than the file
     data = mergeValues(data, mergeValues(writingValues, pendingValues))
     for (const key in data) applyConfigValue(key, data[key])
@@ -307,34 +249,19 @@ Singleton {
 
   function flushConfig(): bool {
     if (root.configWriting) return true
-    const text = configFile.text()
-    if (text.length === 0) return false
+    if (root.broken) return false // the changes wait in pendingValues
+    const text = root.missing ? "{\n}\n" : configFile.text()
+    if (text.length === 0) return false // an editor may be halfway through a save
     const changes = root.pendingValues
     if (Object.keys(changes).length === 0) return true
     root.pendingValues = ({})
     root.writingValues = changes
 
-    let next = text
-    for (const key in changes) {
-      const serialized = typeof changes[key] === "string"
-                       ? JSON.stringify(changes[key]) : String(changes[key])
-      // Only a key that starts a line (never one inside a comment); a string
-      // value may hold commas. Every duplicate is rewritten: JSON.parse keeps the last.
-      const pattern = new RegExp('^(\\s*"' + key + '"\\s*:\\s*)("(?:[^"\\\\\\n]|\\\\.)*"|[^,\\n}]+)', "gm")
-      if (pattern.test(next)) {
-        pattern.lastIndex = 0
-        next = next.replace(pattern, (match, head) => head + serialized)
-        continue
-      }
-      const close = next.lastIndexOf("}")
-      if (close < 0) {
-        root.pendingValues = root.mergeValues(changes, root.pendingValues)
-        root.writingValues = ({})
-        return false
-      }
-      const head = next.substring(0, close).replace(/\s*$/, "")
-      next = head + (head.endsWith("{") ? "" : ",")
-           + '\n  "' + key + '": ' + serialized + '\n' + next.substring(close)
+    const next = Jsonc.edit(text, changes)
+    if (next === null) {
+      root.pendingValues = changes
+      root.writingValues = ({})
+      return false
     }
     root.configWriting = true
     configFile.setText(next)

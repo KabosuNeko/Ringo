@@ -9,7 +9,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
 mkdir -p "$TMP/.config/ringo-shell"
-cp "$REPO_DIR/home/.config/ringo-shell/Config.qml" "$TMP/.config/ringo-shell/Config.qml"
+cp "$REPO_DIR/home/.config/ringo-shell/Config.qml" "$REPO_DIR/home/.config/ringo-shell/jsonc.js" "$TMP/.config/ringo-shell/"
 cat >"$TMP/.config/ringo-shell/qmldir" <<'EOF'
 singleton Config 1.0 Config.qml
 EOF
@@ -78,5 +78,38 @@ grep -q '"idleLockSeconds": 700' "$TMP/.config/ringo-shell/config.jsonc"
 grep -q '// line comment' "$TMP/.config/ringo-shell/config.jsonc"
 grep -q '/\* block comment \*/' "$TMP/.config/ringo-shell/config.jsonc"
 grep -q '// "notificationDisplayTime": 1, (a commented-out' "$TMP/.config/ringo-shell/config.jsonc"
+
+# A syntax error is reported and the file left alone; the change made meanwhile is
+# saved once the file is fixed. Without a file the first change creates it.
+CONFIG="$TMP/.config/ringo-shell/config.jsonc"
+cat >"$TMP/.config/ringo-shell/shell.qml" <<'EOF'
+import Quickshell
+import QtQuick
+import "."
+
+ShellRoot {
+  Component.onCompleted: { Config.set("osdDuration", 900) }
+  Timer { interval: 700; running: true; onTriggered: console.log("WAITING", Config.configError) }
+  Timer { interval: 3000; running: true; onTriggered: { console.log("END", Config.osdDuration, Config.notificationDisplayTime, "[" + Config.configError + "]"); Qt.quit() } }
+}
+EOF
+run() { HOME="$TMP" timeout 12 "$QS" -p "$TMP/.config/ringo-shell/shell.qml" >"$TMP/out" 2>&1 || true; }
+expect() { grep -q "$1" "$TMP/out" || { cat "$TMP/out"; echo "FAIL expected: $1"; exit 1; }; }
+
+printf '{ "notificationDisplayTime" 7000 }\n' >"$CONFIG"
+cp "$CONFIG" "$TMP/broken"
+run & job=$!
+i=0; while ! grep -q WAITING "$TMP/out" 2>/dev/null && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+cmp "$CONFIG" "$TMP/broken"
+printf '{\n  "notificationDisplayTime": 7000,\n}\n' >"$CONFIG"
+wait $job
+expect 'WAITING config.jsonc has a syntax error'
+expect 'END 900 7000 \[\]'
+grep -q '"osdDuration": 900' "$CONFIG"
+
+rm "$CONFIG"
+run
+expect 'END 900 3000 \[\]'
+grep -q '"osdDuration": 900' "$CONFIG"
 
 printf 'config jsonc: ok\n'
