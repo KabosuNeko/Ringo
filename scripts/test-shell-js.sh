@@ -9,7 +9,7 @@ REPO_DIR=$(cd -- "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
-for f in markup.js calc.js battery.js media.js outputs.js WiredVpnModel.qml; do
+for f in markup.js calc.js battery.js media.js outputs.js weather.js system.js WiredVpnModel.qml; do
     cp "$REPO_DIR/home/.config/ringo-shell/$f" "$TMP/"
 done
 
@@ -21,6 +21,8 @@ import "calc.js" as Calc
 import "battery.js" as Battery
 import "media.js" as Media
 import "outputs.js" as Outputs
+import "weather.js" as Weather
+import "system.js" as System
 
 ShellRoot {
   WiredVpnModel { id: wired }
@@ -82,6 +84,33 @@ ShellRoot {
     eq("output follows activation", Outputs.focusedOutput('{"WorkspaceActivated":{"id":1,"focused":true}}', niri), "eDP-1")
     eq("unfocused activation ignored", Outputs.focusedOutput('{"WorkspaceActivated":{"id":2,"focused":false}}', niri), "")
     eq("window events ignored", Outputs.focusedOutput('{"WindowOpenedOrChanged":{"window":{"id":3}}}', niri), "")
+
+    const day = code => ({ date: "2026-01-01", maxtempC: "33", maxtempF: "91", mintempC: "25", mintempF: "77",
+                           hourly: [0, 0, 0, 0, { weatherCode: code }] })
+    const wttr = JSON.stringify({ current_condition: [{ temp_C: "30", temp_F: "86", weatherCode: "302" }],
+                                  weather: [day("113"), day("389"), day("113"), day("113")],
+                                  nearest_area: [{ latitude: "10.750", longitude: "106.667" }] })
+    eq("weather metric", Weather.parse(wttr, "metric").temp, 30)
+    eq("weather imperial", Weather.parse(wttr, "imperial").forecast[0].maxTemp, 91)
+    eq("weather three days", Weather.parse(wttr, "metric").forecast.length, 3)
+    eq("weather place", Weather.parse(wttr, "metric").longitude, 106.667)
+    eq("weather rain icon", Weather.parse(wttr, "metric").iconColor, "#4a9de8")
+    eq("weather error page", Weather.parse("Sorry, we are over quota", "metric"), null)
+    eq("weather other json", Weather.parse("{}", "metric"), null)
+
+    eq("rate", System.rate(1536), "1.5 KB/s")
+    eq("uptime", System.uptime(90061), "1d 1h")
+    const dev = "Inter-| Receive\n face |bytes\n  eth0: 100 1 0 0 0 0 0 0 40 1\n   wg0: 90 1 0 0 0 0 0 0 30 1\n"
+    eq("traffic skips the vpn", JSON.stringify(System.traffic(dev, ["eth0"])), '{"rx":100,"tx":40}')
+    const cpu = n => System.cpu("cpu  " + n + " 0 0 " + n + " 0 0 0 0 0 0\ncpu0 1 1 1 1\n")
+    eq("cpu", System.cpuPercent(cpu(100), cpu(200)), 50)
+    eq("ram", System.ramPercent("MemTotal:  1000 kB\nMemFree: 1 kB\nMemAvailable:  250 kB\n"), 75)
+    const link = (ifname, ip, flags) => ({ ifname, flags, addr_info: ip ? [{ family: "inet", local: ip }] : [] })
+    const links = [link("lo", "127.0.0.1", ["LOOPBACK", "UP"]), link("eth0", "10.0.0.2", ["UP"]), link("wg0", "10.9.0.2", ["UP"])]
+    const route = "Iface\tDestination\teth\nwg0\t00000000\t0\neth0\t0000000A\t0\n"
+    eq("default route", JSON.stringify(System.network(route, links)), '{"iface":"wg0","ip":"10.9.0.2","vpn":true}')
+    eq("no route", System.network("Iface\n", links.slice(0, 2)).ip, "10.0.0.2")
+    eq("offline", System.network("", links.slice(0, 1)).ip, "unknown")
 
     console.log(fails.length ? "JS_FAIL " + fails.join("; ") : "JS_OK")
     Qt.quit()

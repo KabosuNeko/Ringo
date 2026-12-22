@@ -1,7 +1,6 @@
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
-import IslandBackend
 
 RowLayout {
     id: root
@@ -12,7 +11,7 @@ RowLayout {
 
     Connections {
         target: BrightnessController
-        function onBrightnessChanged() {
+        function onAdjusted() {
             root.brightnessUpdated()
         }
     }

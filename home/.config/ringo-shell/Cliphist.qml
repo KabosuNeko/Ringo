@@ -1,7 +1,6 @@
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
-import IslandBackend
 
 Item {
     id: root
@@ -58,7 +57,7 @@ Item {
 
     function imgFullPreviewSelected() {
         let entry = CliphistModel.count > 0 ? CliphistModel.get(root.selectedIndex) : null
-        if (!entry || !entry.imagePath) return
+        if (!entry || !entry.isImage) return
 
         imgFullPreview = !imgFullPreview
         root.previewToggled(imgFullPreview)
@@ -70,7 +69,7 @@ Item {
         for (let i = 0; i < CliphistModel.count; i++) {
             idx = (idx + direction + CliphistModel.count) % CliphistModel.count
             let e = CliphistModel.get(idx)
-            if (e && e.imagePath) return idx
+            if (e && e.isImage) return idx
         }
         return -1
     }
@@ -243,11 +242,8 @@ Item {
                     Item {
                         anchors.fill: parent
 
-                        readonly property string currentEntryId: {
-                            let idx = root.selectedIndex
-                            if (idx < 0 || idx >= CliphistModel.count) return ""
-                            return CliphistModel.get(idx).id
-                        }
+                        readonly property string currentEntryId: CliphistModel.get(root.selectedIndex)?.id ?? ""
+                        onCurrentEntryIdChanged: if (CliphistModel.get(root.selectedIndex)?.isImage) CliphistModel.decode(currentEntryId)
 
                         Image {
                             id: previewImage
@@ -264,10 +260,8 @@ Item {
                             Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easeOut } }
 
                             source: {
-                                let idx = root.selectedIndex
-                                if (idx < 0 || idx >= CliphistModel.count) return ""
-                                let entry = CliphistModel.get(idx)
-                                return entry.imagePath ? ("file://" + entry.imagePath) : ""
+                                const file = CliphistModel.images[currentEntryId]
+                                return file ? "file://" + file : ""
                             }
 
                             property real slideY: 0
@@ -324,7 +318,8 @@ Item {
             width: parent.width
             height: parent.height - 67
             clip: true
-            model: CliphistModel
+            // keeps the rows across a refresh instead of rebuilding them
+            model: ScriptModel { values: CliphistModel.filtered; objectProp: "id" }
             currentIndex: root.selectedIndex
             highlightFollowsCurrentItem: false
             highlightMoveDuration: Theme.motionFast
@@ -333,12 +328,17 @@ Item {
             removeDisplaced: Transition { NumberAnimation { properties: "y"; duration: Theme.motionBase; easing.type: Theme.easeOut } }
 
             delegate: Rectangle {
+                required property var modelData
+                required property int index
+                readonly property string imagePath: CliphistModel.images[modelData.id] ?? ""
+                Component.onCompleted: if (modelData.isImage) CliphistModel.decode(modelData.id)
+
                 width: listView.width
-                height: model.clipId === root.collapsingId ? 5 : (model.imagePath ? 55 : 30)
+                height: modelData.id === root.collapsingId ? 5 : (imagePath ? 55 : 30)
                 radius: Theme.radiusSm
-                color: model.clipId === root.deletingId ? Theme.deleting : (index === root.selectedIndex ? Theme.focusBg1 : "transparent")
+                color: modelData.id === root.deletingId ? Theme.deleting : (index === root.selectedIndex ? Theme.focusBg1 : "transparent")
                 clip: true
-                opacity: model.clipId === root.collapsingId ? 0 : 1
+                opacity: modelData.id === root.collapsingId ? 0 : 1
 
                 Behavior on height { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easeOut } }
                 Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easeOut } }
@@ -346,8 +346,8 @@ Item {
                 Image {
                     anchors.fill: parent
                     anchors.margins: 4
-                    source: model.imagePath ? ("file://" + model.imagePath) : ""
-                    visible: model.imagePath !== ""
+                    source: imagePath ? "file://" + imagePath : ""
+                    visible: imagePath !== ""
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     sourceSize: Qt.size(80, 50)
@@ -359,8 +359,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.leftMargin: 12
                     anchors.rightMargin: 8
-                    text: model.label
-                    visible: !model.imagePath && !imgFullPreview
+                    text: modelData.label
+                    visible: !imagePath && !imgFullPreview
                     color: Theme.fg
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs }
                     elide: Text.ElideRight

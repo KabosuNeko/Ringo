@@ -93,7 +93,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: sh scripts/test-config-jsonc.sh
 
-      - name: Notification markup and launcher calculator
+      - name: The shell's JS helpers
         env:
           QT_QPA_PLATFORM: offscreen
         run: sh scripts/test-shell-js.sh

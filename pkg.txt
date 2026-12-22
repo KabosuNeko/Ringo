@@ -4,6 +4,7 @@ bluez-utils
 power-profiles-daemon
 quickshell
 wlsunset
+brightnessctl
 foot
 firefox
 ly

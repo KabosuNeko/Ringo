@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui DBus Qml Network)
+find_package(Qt6 REQUIRED COMPONENTS Core Qml)
 
 enable_testing()
 
@@ -14,18 +14,8 @@ qt_add_qml_module(IslandBackend
     VERSION 1.0
     PLUGIN_TARGET IslandBackendPlugin
     SOURCES
-        backend/SystemMonitor.h
-        backend/SystemMonitor.cpp
-        backend/WeatherController.h
-        backend/WeatherController.cpp
-        backend/BrightnessController.h
-        backend/BrightnessController.cpp
         backend/NiriController.h
         backend/NiriController.cpp
-        backend/CliphistModel.h
-        backend/CliphistModel.cpp
-        backend/NightLightController.h
-        backend/NightLightController.cpp
         backend/Tools.h
         backend/Tools.cpp
 )
@@ -34,7 +24,7 @@ target_compile_definitions(IslandBackend PRIVATE RINGO_VERSION="${PROJECT_VERSIO
 
 target_include_directories(IslandBackend PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend)
 
-target_link_libraries(IslandBackend PRIVATE Qt6::Core Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Network)
+target_link_libraries(IslandBackend PRIVATE Qt6::Core Qt6::Qml)
 
 set_target_properties(IslandBackend IslandBackendPlugin PROPERTIES
     BUILD_WITH_INSTALL_RPATH TRUE

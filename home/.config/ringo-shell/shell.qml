@@ -103,7 +103,7 @@ ShellRoot {
     function toggle(): void { NightLightController.enabled = !NightLightController.enabled }
     function on(): void { NightLightController.enabled = true }
     function off(): void { NightLightController.enabled = false }
-    function force(mode: string): void { NightLightController.force = mode }
+    function force(mode: string): void { NightLightController.setForce(mode) }
     function low(kelvin: int): void {
       Config.setNightLight(kelvin, Config.nightLightHighTemperature, Config.nightLightGamma)
     }
@@ -247,23 +247,13 @@ ShellRoot {
 
   Component.onCompleted: {
     root.checkBattery() // a shell started on a low battery warns now, not at the next 1% drop
-    WeatherController.weatherLocation = Config.weatherLocation
-    WeatherController.weatherUnits = Config.weatherUnits
-    WeatherController.refreshInterval = Config.weatherRefreshInterval
     WeatherController.refresh()
-    NightLightController.enabled = StateStore.get("nightlight.enabled", true)
-    NightLightController.force = StateStore.get("nightlight.force", "off")
-    NightLightController.lowTemperature = Config.nightLightLowTemperature
-    NightLightController.highTemperature = Config.nightLightHighTemperature
-    NightLightController.gamma = Config.nightLightGamma
     WallpaperController.slideshowDir = Config.wallpapersDir
     WallpaperController.slideshowIntervalMinutes = Config.slideshowIntervalMinutes
-    applyNightLightLocation()
     WallpaperController.start()
     NightLightController.start()
   }
 
-  // pinned location from config.jsonc, else the weather widget's city
 function doctorReport(): string {
   const out = []
   out.push(Tools.version())
@@ -319,42 +309,12 @@ function doctorReport(): string {
   }
 
 
-  function applyNightLightLocation(): void {
-    if (Config.nightLightLatitude !== 0 || Config.nightLightLongitude !== 0) {
-      NightLightController.latitude = Config.nightLightLatitude
-      NightLightController.longitude = Config.nightLightLongitude
-      return
-    }
-    NightLightController.clearLocationOverride()
-    if (WeatherController.latitude !== 0 || WeatherController.longitude !== 0)
-      NightLightController.setAutoLocation(WeatherController.latitude, WeatherController.longitude)
-  }
-
-  Connections {
-    target: NightLightController
-    function onEnabledChanged() { StateStore.set("nightlight.enabled", NightLightController.enabled) }
-    function onForceChanged() { StateStore.set("nightlight.force", NightLightController.force) }
-  }
-
-  Connections {
-    target: WeatherController
-    function onCoordinatesChanged() { root.applyNightLightLocation() }
-  }
-
   Connections {
     target: Config
     function onConfigErrorChanged() {
       if (Config.configError.length > 0)
         Notifier.post("Settings", Config.configError, "dialog-error", "Ringo", 2, 5000)
     }
-    function onWeatherLocationChanged() { WeatherController.weatherLocation = Config.weatherLocation; WeatherController.refresh() }
-    function onWeatherUnitsChanged() { WeatherController.weatherUnits = Config.weatherUnits; WeatherController.refresh() }
-    function onWeatherRefreshIntervalChanged() { WeatherController.refreshInterval = Config.weatherRefreshInterval }
-    function onNightLightLowTemperatureChanged() { NightLightController.lowTemperature = Config.nightLightLowTemperature }
-    function onNightLightHighTemperatureChanged() { NightLightController.highTemperature = Config.nightLightHighTemperature }
-    function onNightLightGammaChanged() { NightLightController.gamma = Config.nightLightGamma }
-    function onNightLightLatitudeChanged() { root.applyNightLightLocation() }
-    function onNightLightLongitudeChanged() { root.applyNightLightLocation() }
     function onSlideshowIntervalMinutesChanged() { WallpaperController.slideshowIntervalMinutes = Config.slideshowIntervalMinutes }
     function onWallpapersDirChanged() { WallpaperController.slideshowDir = Config.wallpapersDir }
   }
