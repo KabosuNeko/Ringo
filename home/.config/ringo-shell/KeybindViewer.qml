@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import IslandBackend
+import "fuzzy.js" as FuzzySearch
 
 // ~/.config/niri/keybinds.kdl plus the shell's own IPC commands
 // opened with Mod+/ or `ringo-shell call keybinds toggle`

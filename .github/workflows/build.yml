@@ -35,6 +35,9 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
+      - name: Fuzzy search ranking
+        run: node scripts/test-fuzzy.js
+
       - name: Installer end-to-end
         run: sh scripts/test-install.sh
 

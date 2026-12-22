@@ -22,8 +22,6 @@ qt_add_qml_module(IslandBackend
         backend/BrightnessController.cpp
         backend/NiriController.h
         backend/NiriController.cpp
-        backend/FuzzySearch.h
-        backend/FuzzySearch.cpp
         backend/CliphistModel.h
         backend/CliphistModel.cpp
         backend/NightLightController.h
@@ -47,21 +45,6 @@ add_custom_command(TARGET IslandBackendPlugin POST_BUILD
     COMMAND sed -i "/^prefer/d" ${CMAKE_CURRENT_BINARY_DIR}/qmldir
     COMMENT "Stripping prefer line from generated qmldir"
 )
-
-add_executable(test_fuzzy_search
-    tests/test_fuzzy_search.cpp
-    backend/FuzzySearch.cpp
-)
-target_include_directories(test_fuzzy_search PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend)
-target_link_libraries(test_fuzzy_search PRIVATE Qt6::Core Qt6::Qml)
-add_test(NAME fuzzy_search COMMAND test_fuzzy_search)
-
-# The C++ tests check with assert(); a Release build defines NDEBUG and would
-# compile every check away, so the tests always passed.
-foreach(t test_fuzzy_search)
-    target_compile_options(${t} PRIVATE -UNDEBUG)
-endforeach()
 
 # The config loader needs qs (no compositor: QT_QPA_PLATFORM=offscreen works).
 # Optional here; CI runs it in its own Arch job.
