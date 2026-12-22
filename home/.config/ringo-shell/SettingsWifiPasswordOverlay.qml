@@ -1,8 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
-import Quickshell.Services.Pipewire
-import IslandBackend
 
 // SettingsPanel sub-surface; reads panel state through `panel`, its creation context.
 Rectangle {

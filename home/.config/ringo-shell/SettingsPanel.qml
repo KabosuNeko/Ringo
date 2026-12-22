@@ -41,8 +41,9 @@ Rectangle {
   DefaultAppsModel { id: appsModel }
 
   onVisibleChanged: {
-    if (visible) wired.refreshNetwork()
-    else BluetoothController.stopScan()
+    if (visible) { wired.refreshNetwork(); return }
+    WifiController.stopScan()
+    BluetoothController.stopScan()
   }
 
   // password entry for a secured, unsaved wifi network
@@ -335,7 +336,7 @@ Rectangle {
 
   function scanSelected(): void {
     if (panel.page === "wifi") {
-      if (WifiController.enabled) WifiController.refreshNetworks(true)
+      if (WifiController.enabled) WifiController.scan()
     } else if (panel.page === "bluetooth") {
       if (BluetoothController.enabled) BluetoothController.refreshDevices(true)
     }
@@ -377,7 +378,7 @@ Rectangle {
     if (!WifiController.enabled || WifiController.busy) return
     WifiController.clearMessages()
     panel.pendingSsid = panel.passwordSsid
-    WifiController.connectToNetwork(panel.passwordSsid, passwordOverlay.field.text)
+    WifiController.connectTo(WifiController.networks.find(n => n.name === panel.passwordSsid) ?? null, passwordOverlay.field.text)
   }
 
   function cancelPassword(): void {
@@ -446,8 +447,9 @@ Rectangle {
     panel.pendingSsid = ""
     panel.pairingError = ""
     if (panel.page === "main" || panel.page === "wifi") wired.refreshNetwork()
+    if (panel.page !== "wifi") WifiController.stopScan()
     if (panel.page !== "bluetooth") BluetoothController.stopScan()
-    if (panel.page === "wifi" && WifiController.enabled) WifiController.refreshNetworks(true)
+    if (panel.page === "wifi" && WifiController.enabled) WifiController.scan()
     else if (panel.page === "bluetooth" && BluetoothController.enabled) BluetoothController.refreshDevices(true)
     else if (panel.page === "apps") appsModel.refreshApps()
     panel.forceActiveFocus()
@@ -455,17 +457,20 @@ Rectangle {
 
   Component.onCompleted: {
     wired.refreshNetwork()
-    if (panel.page === "wifi" && WifiController.enabled) WifiController.refreshNetworks(true)
+    if (panel.page === "wifi" && WifiController.enabled) WifiController.scan()
     else if (panel.page === "bluetooth" && BluetoothController.enabled) BluetoothController.refreshDevices(true)
     else if (panel.page === "apps") appsModel.refreshApps()
   }
+
+  // the host unloads the panel on close, which can come before visible changes
+  Component.onDestruction: WifiController.stopScan()
 
   // Both models reset wholesale (a rescan re-sorts by signal, a device drops out,
   // the radio goes off) and the Repeaters rebuild their delegates; re-resolve the
   // selection once that has settled.
   Connections {
-    target: WifiController.networks
-    function onModelReset() { Qt.callLater(panel.rebindSelection) }
+    target: WifiController
+    function onNetworksChanged() { Qt.callLater(panel.rebindSelection) }
   }
 
   Connections {
@@ -477,6 +482,10 @@ Rectangle {
   // backend's error, which keeps it up with the field ready for another try.
   Connections {
     target: WifiController
+
+    function onEnabledChanged() {
+      if (panel.page === "wifi") WifiController.scan()
+    }
 
     function onCurrentSsidChanged() {
       if (panel.passwordVisible && panel.pendingSsid.length > 0

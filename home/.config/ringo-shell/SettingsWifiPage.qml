@@ -1,8 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
-import Quickshell.Services.Pipewire
-import IslandBackend
+import Quickshell
+import Quickshell.Networking
 
 // SettingsPanel sub-surface; reads panel state through `panel`, its creation context.
 ColumnLayout {
@@ -138,7 +137,7 @@ ColumnLayout {
       enabled: wifiScanRow.rowEnabled
       onClicked: {
         panel.selectRow(2)
-        WifiController.refreshNetworks(true)
+        WifiController.scan()
       }
     }
 
@@ -197,15 +196,19 @@ ColumnLayout {
 
       Repeater {
         id: wifiRepeater
-        model: WifiController.enabled ? WifiController.networks : null
+        // keeps the rows across a re-sort instead of rebuilding them
+        model: ScriptModel { values: WifiController.networks }
 
         delegate: Rectangle {
           id: wifiNetRow
+          required property var modelData
+          required property int index
+          readonly property bool connected: modelData.connected
 
           readonly property int rowIndex: panel.listHeaderRows + index
           readonly property bool rowEnabled: WifiController.enabled && !WifiController.busy
-          // the model role that names this row across reorders
-          readonly property string rowKey: ssid
+          // what names this row across reorders
+          readonly property string rowKey: modelData.name
           // selection follows the key, not the position: a rescan re-sorts
           // the list and the highlight has to stay on the same network
           readonly property bool isSelected: panel.selectedKey.length > 0
@@ -226,12 +229,9 @@ ColumnLayout {
             if (!wifiNetRow.rowEnabled) return
             panel.selectRow(wifiNetRow.rowIndex)
             if (connected) { WifiController.disconnectCurrent(); return }
-            // enterprise and WEP fail in the backend with a message, without a password prompt
-            if (savedConnection || !secure || type === "wpa-eap" || type === "wep") {
-              WifiController.connectToNetwork(ssid)
-              return
-            }
-            panel.startPassword(ssid)
+            // enterprise and WEP fail in the controller with a message, without a password prompt
+            if (WifiController.needsPassword(modelData)) panel.startPassword(modelData.name)
+            else WifiController.connectTo(modelData, "")
           }
 
           HoverHandler { id: wifiNetHover }
@@ -244,7 +244,7 @@ ColumnLayout {
             onClicked: (mouse) => {
               if (mouse.button === Qt.RightButton) {
                 panel.selectRow(wifiNetRow.rowIndex)
-                if (savedConnection) WifiController.forgetNetwork(ssid)
+                if (modelData.known) WifiController.forget(modelData)
                 return
               }
               wifiNetRow.activate()
@@ -258,14 +258,14 @@ ColumnLayout {
             spacing: 8
 
             Text {
-              text: secure ? "\uf023" : "\uf09c"
+              text: modelData.security === WifiSecurityType.Open ? "\uf09c" : "\uf023"
               color: connected || wifiNetRow.isSelected ? Theme.accent : Theme.fg4
               font { family: Theme.nerdFontFamily; pixelSize: Theme.fontMd }
             }
 
             Text {
               Layout.fillWidth: true
-              text: displayName || ssid
+              text: modelData.name
               color: Theme.fg
               font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: connected ? 600 : 500 }
               elide: Text.ElideRight
@@ -273,8 +273,8 @@ ColumnLayout {
 
             Text {
               text: connected ? "Connected"
-                    : savedConnection ? "Saved"
-                    : (signal >= 0 ? signal + "%" : "")
+                    : modelData.known ? "Saved"
+                    : Math.round(modelData.signalStrength * 100) + "%"
               color: connected ? Theme.accent : Theme.fg4
               font { family: Theme.fontFamily; pixelSize: Theme.fontXs }
             }
