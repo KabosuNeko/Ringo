@@ -100,7 +100,7 @@ printf '{ "notificationDisplayTime" 7000 }\n' >"$CONFIG"
 cp "$CONFIG" "$TMP/broken"
 run & job=$!
 i=0; while ! grep -q WAITING "$TMP/out" 2>/dev/null && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
-cmp "$CONFIG" "$TMP/broken"
+[ "$(cat "$CONFIG")" = "$(cat "$TMP/broken")" ]
 printf '{\n  "notificationDisplayTime": 7000,\n}\n' >"$CONFIG"
 wait $job
 expect 'WAITING config.jsonc has a syntax error'
