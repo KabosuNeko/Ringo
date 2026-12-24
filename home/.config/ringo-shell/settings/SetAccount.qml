@@ -51,7 +51,7 @@ ColumnLayout {
       T { anchors.centerIn: parent; text: "󰀄"; color: Theme.walBg; size: 14 }
       Image {
         anchors.fill: parent
-        source: "file://" + page.pfp + "?" + page.pictureVersion
+        source: WallpaperController.fileUrl(page.pfp) + "?" + page.pictureVersion
         cache: false
         sourceSize: Qt.size(144, 144)
         fillMode: Image.PreserveAspectCrop

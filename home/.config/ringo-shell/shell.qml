@@ -1629,7 +1629,7 @@ function doctorReport(): string {
               Layout.preferredWidth: 34
               Layout.preferredHeight: 34
               radius: Theme.radiusMd
-              property string imgPath: Config.displayPicture ? "file://" + Config.displayPicture.replace("~", Quickshell.env("HOME")) : ""
+              property string imgPath: Config.displayPicture ? WallpaperController.fileUrl(Config.displayPicture) : ""
               color: (imgPath === "" || avatarImg.status !== Image.Ready) ? Theme.cardBg : "transparent"
               border.width: 1
               border.color: Theme.cardBorder

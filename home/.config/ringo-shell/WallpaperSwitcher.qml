@@ -1,4 +1,3 @@
-import Quickshell
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
@@ -22,12 +21,6 @@ Rectangle {
   opacity: shown ? 1 : 0
   signal closeRequested()
 
-  function fileUrl(path: string): string {
-    // a local path is not a URL: '#'/'?' would parse as fragment/query and the file never opens;
-    // Qt.resolvedUrl() does not encode, so encode each segment
-    return "file://" + path.split("/").map(encodeURIComponent).join("/")
-  }
-
   function activateCurrent() {
     var path = wallpaperModel.get(wallGrid.currentIndex, "filePath")
     if (path) WallpaperController.apply(path)
@@ -36,7 +29,7 @@ Rectangle {
 
   FolderListModel {
     id: wallpaperModel
-    folder: fileUrl(Config.wallpapersDir.replace("~", Quickshell.env("HOME"))) + "/"
+    folder: WallpaperController.fileUrl(Config.wallpapersDir) + "/"
     nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]
     showDirs: false
     caseSensitive: false
@@ -89,7 +82,7 @@ Rectangle {
         id: cell
         width: wallGrid.cellWidth
         height: wallGrid.cellHeight
-        property string wallUrl: wallpaperPopup.fileUrl(filePath)
+        property string wallUrl: WallpaperController.fileUrl(filePath)
         property bool isCurrent: GridView.isCurrentItem
 
         Component.onCompleted: {
