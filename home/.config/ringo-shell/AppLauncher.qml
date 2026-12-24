@@ -462,6 +462,16 @@ Item {
         searchDebounce.stop()
         searchDebounce.triggered()
       }
+      // an address wins, unless another row was picked or an app has that very name (draw.io)
+      const first = filteredApps[0]
+      const addressFirst = specialAction?.type === "url" && selectedIndex === 0
+        && !(first?.entry && first.name.toLowerCase() === searchQuery.trim().toLowerCase())
+      if (mathResult !== null
+          || (specialAction !== null && (filteredApps.length === 0 || searchQuery.startsWith("?") || addressFirst))) launchCard()
+      else if (filteredApps.length > 0) launchRow(filteredApps[selectedIndex])
+    }
+
+    function launchCard() {
       if (mathResult !== null) {
         Quickshell.execDetached(["wl-copy", mathResult.result])
         Notifier.post("Calculated: " + mathResult.result,
@@ -470,19 +480,9 @@ Item {
         root.closeRequested()
         return
       }
-
-      // an address wins, unless another row was picked or an app has that very name (draw.io)
-      const first = filteredApps[0]
-      const addressFirst = specialAction?.type === "url" && selectedIndex === 0
-        && !(first?.entry && first.name.toLowerCase() === searchQuery.trim().toLowerCase())
-      if (specialAction !== null && (filteredApps.length === 0 || searchQuery.startsWith("?") || addressFirst)) {
-        if (specialAction.type === "search") searchWeb(specialAction.query)
-        else Quickshell.execDetached(["xdg-open", specialAction.target])
-        root.closeRequested()
-        return
-      }
-
-      if (filteredApps.length > 0) launchRow(filteredApps[selectedIndex])
+      if (specialAction.type === "search") searchWeb(specialAction.query)
+      else Quickshell.execDetached(["xdg-open", specialAction.target])
+      root.closeRequested()
     }
 
     function launchRow(row) {
@@ -743,7 +743,7 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.launchSelected()
+                onClicked: root.launchCard()
             }
         }
 

@@ -162,6 +162,7 @@ ShellRoot {
     launcher.launchRow(launcher.filteredApps[0]) // a click
     launcher.filteredApps = [{ name: "GitHub.com", key: "app", entry: { command: [], execute: () => console.log("APP") } }]
     launcher.launchSelected()
+    launcher.launchCard() // a click on the address
     end.start()
   } }
   Timer { id: end; interval: 500; onTriggered: { console.log("AFTER", LockController.locked, Quickshell.watchFiles); Qt.quit() } }
@@ -174,7 +175,7 @@ ShellRoot {
 EOF
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
     timeout 12 "$QS" -p "$TMP/.config/ringo-shell/shell.qml" 2>&1) || true
-printf 'grab.sh qr\nxdg-open http://github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/github.com\n' | sort >"$TMP/want" # detached, so in any order
+printf 'grab.sh qr\nxdg-open http://github.com\nxdg-open http://github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/github.com\n' | sort >"$TMP/want" # detached, so in any order
 if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\n' "$out" | grep -q 'ROWS [1-9]'; then
     printf '%s\n' "$out"
     echo "FAIL launcher ran:"
