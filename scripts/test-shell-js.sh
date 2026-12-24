@@ -113,7 +113,7 @@ ShellRoot {
     eq("offline", System.network("", links.slice(0, 1)).ip, "unknown")
 
     console.log(fails.length ? "JS_FAIL " + fails.join("; ") : "JS_OK")
-    Qt.quit()
+    Qt.callLater(Qt.quit) // nothing to quit yet while loading
   }
 }
 EOF
