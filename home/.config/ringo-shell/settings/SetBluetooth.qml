@@ -20,7 +20,7 @@ ColumnLayout {
   Setting {
     visible: page.adapter !== null
     label: "Bluetooth"
-    hint: page.adapter?.name ?? ""
+    hint: BluetoothController.error || (page.adapter?.name ?? "")
     Toggle { checked: page.adapter?.enabled ?? false; onToggled: c => BluetoothController.setEnabled(c) }
   }
   Setting {
@@ -45,9 +45,13 @@ ColumnLayout {
         T { text: "Trusted"; color: Theme.fg4; size: -1 }
         // trusted devices connect on their own, without asking
         Toggle { checked: row.modelData.trusted; onToggled: c => row.modelData.trusted = c }
-        Button { text: row.modelData.connected ? "Disconnect" : "Connect"; onClicked: row.modelData.connected ? row.modelData.disconnect() : row.modelData.connect() }
+        Button {
+          text: row.modelData.connected ? "Disconnect" : BluetoothController.pending === row.modelData ? "Connecting…" : "Connect"
+          enabled: !BluetoothController.busy
+          onClicked: row.modelData.connected ? row.modelData.disconnect() : BluetoothController.connectTo(row.modelData)
+        }
         // two presses: a forgotten device has to be paired again
-        ConfirmButton { label: "Forget"; onConfirmed: row.modelData.forget() }
+        ConfirmButton { label: "Forget"; onConfirmed: BluetoothController.forget(row.modelData) }
       }
     }
   }
@@ -71,7 +75,11 @@ ColumnLayout {
       required property var modelData
       label: modelData.name || modelData.address
       hint: modelData.pairing ? "Pairing…" : modelData.address
-      Button { text: other.modelData.pairing ? "Cancel" : "Pair"; onClicked: other.modelData.pairing ? other.modelData.cancelPair() : other.modelData.pair() }
+      Button {
+        text: other.modelData.pairing ? "Cancel" : "Pair"
+        enabled: other.modelData.pairing || !BluetoothController.busy
+        onClicked: other.modelData.pairing ? BluetoothController.cancelPair(other.modelData) : BluetoothController.pair(other.modelData)
+      }
     }
   }
   Item { Layout.fillHeight: true }

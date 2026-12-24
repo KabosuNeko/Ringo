@@ -24,7 +24,6 @@ Singleton {
   readonly property bool busy: pending !== null
 
   property string error: ""
-  readonly property string errorMessage: error !== "" ? error : adapter ? "" : "No Bluetooth adapter found"
   readonly property string statusText: scanning ? "Scanning..." : busy ? "Working..." : ""
 
   function setEnabled(on: bool): void {
@@ -43,23 +42,17 @@ Singleton {
     adapter.enabled = on
   }
 
-  // Bounded: a forgotten scan must not keep the radio busy.
-  function scan(): void {
-    if (!enabled) return
-    adapter.discovering = true
-    scanLimit.restart()
-  }
-
-  function stopScan(): void {
-    scanLimit.stop()
-    if (scanning) adapter.discovering = false
-  }
-
   function pair(device: BluetoothDevice): void {
     error = ""
     pairing = true
     pending = device
     device.pair()
+  }
+
+  // the user's own cancel is not a failure to report
+  function cancelPair(device: BluetoothDevice): void {
+    if (device === pending) pending = null
+    device.cancelPair()
   }
 
   function connectTo(device: BluetoothDevice): void {
@@ -121,9 +114,7 @@ Singleton {
     onTriggered: root.error = "Unable to turn Bluetooth " + (wanted ? "on." : "off.")
   }
 
-  Timer { id: scanLimit; interval: 10000; onTriggered: root.stopScan() }
-
-  // busy blocks the page, so an attempt that never reports back must still end
+  // busy blocks the buttons, so an attempt that never reports back must still end
   Timer {
     interval: 60000
     running: root.busy
