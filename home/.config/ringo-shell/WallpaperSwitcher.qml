@@ -176,6 +176,7 @@ Rectangle {
                 anchors.bottom: parent.bottom
                 anchors.margins: 8
                 text: fileBaseName
+                textFormat: Text.PlainText
                 color: "white"
                 elide: Text.ElideMiddle
                 font { family: Theme.fontFamily; pixelSize: Theme.fontXs }

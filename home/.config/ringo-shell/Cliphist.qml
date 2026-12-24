@@ -379,6 +379,7 @@ Item {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 8
                     text: modelData.label
+                    textFormat: Text.PlainText
                     visible: !imagePath && !imgFullPreview
                     color: Theme.fg
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs }

@@ -1609,6 +1609,7 @@ function doctorReport(): string {
                           id: actionText
                           anchors.centerIn: parent
                           text: modelData.text
+                          textFormat: Text.PlainText
                           color: Theme.fg
                           font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
                         }

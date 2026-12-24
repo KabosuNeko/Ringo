@@ -88,6 +88,7 @@ WlSessionLock {
             Layout.alignment: Qt.AlignVCenter
             Layout.maximumWidth: 380
             text: Media.artist !== "" ? Media.track + " · " + Media.artist : Media.track
+            textFormat: Text.PlainText
             color: Theme.fg5
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontMd

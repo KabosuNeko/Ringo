@@ -126,6 +126,7 @@ Item {
             text: !WifiController.enabled ? "Disabled"
                 : WifiController.currentSsid.length > 0 ? WifiController.currentSsid
                 : (WifiController.statusText.length > 0 ? WifiController.statusText : "Disconnected")
+            textFormat: Text.PlainText
             color: WifiController.enabled ? Theme.fg : Theme.fg5
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
             elide: Text.ElideRight
@@ -201,6 +202,7 @@ Item {
             text: !BluetoothController.enabled ? "Disabled"
                 : BluetoothController.currentDeviceName.length > 0 ? BluetoothController.currentDeviceName
                 : (BluetoothController.statusText.length > 0 ? BluetoothController.statusText : "Disconnected")
+            textFormat: Text.PlainText
             color: BluetoothController.enabled ? Theme.fg : Theme.fg5
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
             elide: Text.ElideRight
