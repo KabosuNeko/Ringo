@@ -780,10 +780,9 @@ function doctorReport(): string {
         }
       }
 
-      Brightness {
-          id: brightnessModule
-          visible: false
-          onBrightnessUpdated: {
+      Connections {
+          target: BrightnessController
+          function onAdjusted(): void {
               if (!box.controlCenter) box.activeOsd = "brightness"
               osdHideTimer.interval = Config.osdDuration
               osdHideTimer.restart()
@@ -791,7 +790,6 @@ function doctorReport(): string {
       }
 
 
-      // battery, volume and brightness modules stay instantiated (invisible) since they drive the OSDs
       RowLayout {
         id: barRow
         anchors.centerIn: parent
@@ -827,7 +825,6 @@ function doctorReport(): string {
         }
 
         WeatherIndicator {
-          id: barWeatherIndicator
           visible: Config.s.barWeather
           weatherFg: Theme.fg4
           showUnit: false
@@ -912,40 +909,29 @@ function doctorReport(): string {
 
       }
 
-      // hidden, but they still report volume/battery changes for the OSDs
-      Item {
-        visible: false
-        anchors.fill: parent
-
-        Battery {
-          id: batMod
-        }
-
-        Volume {
-          id: volumeModule
-          onVolumeChanged: {
-            if (!box.controlCenter) box.activeOsd = "volume"
-            osdHideTimer.interval = Config.osdDuration
-            osdHideTimer.restart()
-          }
+      Volume {
+        id: volumeModule
+        onVolumeChanged: {
+          if (!box.controlCenter) box.activeOsd = "volume"
+          osdHideTimer.interval = Config.osdDuration
+          osdHideTimer.restart()
         }
       }
 
       OsdBar {
           active: box.activeOsd === "volume" && !box.polkitOpen
           icon: volumeModule.icon
-          iconColor: volumeModule.muted ? volumeModule.mutedFg : Theme.fg
+          iconColor: volumeModule.muted ? Theme.deleting : Theme.fg
           percent: volumeModule.vol / 100
-          muted: volumeModule.muted
           barWidth: volumeModule.muted ? 90 : 110
           valueText: volumeModule.muted ? "muted" : volumeModule.vol + "%"
       }
 
       OsdBar {
           active: box.activeOsd === "brightness" && !box.polkitOpen
-          icon: brightnessModule.icon
-          percent: brightnessModule.percent
-          valueText: Math.round(brightnessModule.percent * 100) + "%"
+          icon: BrightnessController.icon
+          percent: BrightnessController.percent
+          valueText: Math.round(BrightnessController.percent * 100) + "%"
           barWidth: 100
       }
 
@@ -959,7 +945,6 @@ function doctorReport(): string {
       }
 
       NotificationPopup {
-        id: toastPopup
         active: notificationModule.active
                 && box.activeOsd === ""
                 && !box.polkitOpen
@@ -1243,7 +1228,6 @@ function doctorReport(): string {
                 spacing: 12
 
                 Text {
-                  id: volIcon
                   text: volumeModule.icon
                   color: volumeModule.muted ? Theme.deleting : Theme.fg
                   font.family: Theme.nerdFontFamily
@@ -1286,7 +1270,6 @@ function doctorReport(): string {
                 }
 
                 Text {
-                  id: volVal
                   text: volumeModule.muted ? "muted" : volumeModule.vol + "%"
                   color: Theme.fg
                   font.family: Theme.fontFamily
@@ -1302,8 +1285,7 @@ function doctorReport(): string {
                 spacing: 12
 
                 Text {
-                  id: blIcon
-                  text: brightnessModule.icon
+                  text: BrightnessController.icon
                   color: Theme.fg
                   font.family: Theme.nerdFontFamily
                   font.pixelSize: Theme.fontLg
@@ -1318,7 +1300,7 @@ function doctorReport(): string {
                   border.color: Theme.cardBorder
 
                   Rectangle {
-                    width: parent.width * brightnessModule.percent
+                    width: parent.width * BrightnessController.percent
                     height: parent.height
                     radius: box.sliderRadius
                     color: box.sliderColor
@@ -1347,8 +1329,7 @@ function doctorReport(): string {
                 }
 
                 Text {
-                  id: btVal
-                  text: Math.round(brightnessModule.percent * 100) + "%"
+                  text: Math.round(BrightnessController.percent * 100) + "%"
                   color: Theme.fg
                   font.family: Theme.fontFamily
                   font.pixelSize: Theme.fontXs
@@ -1501,8 +1482,6 @@ function doctorReport(): string {
                     }
                     return ""
                   }
-                  enabled: true
-                  smooth: true
                   sourceSize: Qt.size(64, 64)
                   visible: status === Image.Ready
                   onStatusChanged: if (status === Image.Error) visible = false

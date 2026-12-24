@@ -98,11 +98,6 @@ Singleton {
     if (ready()) networks.find(n => n.connected)?.disconnect()
   }
 
-  function forget(network: WifiNetwork): void {
-    clearMessages()
-    network.forget()
-  }
-
   function fail(message: string): void {
     const network = pending
     errorMessage = message

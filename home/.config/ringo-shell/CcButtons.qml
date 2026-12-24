@@ -1,13 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 
 Item {
   id: root
-
-  readonly property real dpi: Config.dpiScale
 
   property bool controlCenterOpen: false
   readonly property bool airplaneMode: !WifiController.enabled && !BluetoothController.enabled

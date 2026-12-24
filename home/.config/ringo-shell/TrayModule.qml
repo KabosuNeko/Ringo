@@ -1,4 +1,3 @@
-import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import QtQuick
@@ -114,7 +113,6 @@ Rectangle {
     }
 
     Rectangle {
-      id: settingsBtn
       Layout.preferredWidth: 26
       Layout.preferredHeight: 26
       radius: Theme.radiusSm

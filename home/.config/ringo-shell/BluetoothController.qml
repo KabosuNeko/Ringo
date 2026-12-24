@@ -11,7 +11,6 @@ Singleton {
   readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
   readonly property bool enabled: adapter?.enabled ?? false
   readonly property bool scanning: adapter?.discovering ?? false
-  readonly property string adapterName: adapter?.name ?? ""
 
   // A scan reports every BLE advertiser in range; list only devices with a real
   // name (deviceName, not the alias that repeats the address) or that are ours.

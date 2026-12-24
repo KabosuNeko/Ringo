@@ -3,8 +3,6 @@ import Quickshell.Wayland
 import QtQuick
 
 PanelWindow {
-    id: backdropWindow
-
     WlrLayershell.layer: WlrLayershell.Background
     WlrLayershell.namespace: "ringo-backdrop"
     exclusionMode: ExclusionMode.Ignore

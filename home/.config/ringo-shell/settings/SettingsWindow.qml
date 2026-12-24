@@ -58,7 +58,6 @@ FloatingWindow {
           y: 4
           pages: win.pages
           current: win.page.id
-          labels: true
           active: panel.activeFocus
           onPicked: id => { win.pageRequested(id); panel.forceActiveFocus() }
         }

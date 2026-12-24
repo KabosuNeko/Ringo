@@ -11,6 +11,12 @@ Singleton {
   property int maximum: 0
   property int brightness: 0
   readonly property real percent: maximum > 0 ? brightness / maximum : 0
+  readonly property string icon: {
+    if (percent >= 0.75) return String.fromCodePoint(0xf00e0)
+    if (percent >= 0.50) return String.fromCodePoint(0xf00df)
+    if (percent >= 0.25) return String.fromCodePoint(0xf00de)
+    return String.fromCodePoint(0xf00dd)
+  }
   property int saved: 0 // before dim()
   property string error: ""
 

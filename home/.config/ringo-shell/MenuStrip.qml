@@ -55,7 +55,7 @@ Rectangle {
             text: modelData.icon
             font.family: Theme.nerdFontFamily
             font.pixelSize: Theme.fontXxl
-            color: (strip.selectedIndex === index || itemHover.containsMouse) ? Theme.fg : Theme.fg
+            color: Theme.fg
             Layout.alignment: Qt.AlignHCenter
           }
 

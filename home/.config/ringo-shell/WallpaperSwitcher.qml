@@ -7,7 +7,6 @@ import Qt.labs.folderlistmodel
 Rectangle {
   id: wallpaperPopup
   property bool shown: false
-  property string selectedWallpaper: ""
   anchors.fill: parent
 
   onShownChanged: {
@@ -29,14 +28,9 @@ Rectangle {
     return "file://" + path.split("/").map(encodeURIComponent).join("/")
   }
 
-  function applyWallpaper(path) {
-    wallpaperPopup.selectedWallpaper = fileUrl(path)
-    WallpaperController.apply(path)
-  }
-
   function activateCurrent() {
     var path = wallpaperModel.get(wallGrid.currentIndex, "filePath")
-    if (path) applyWallpaper(path)
+    if (path) WallpaperController.apply(path)
     if (Config.wsCloseOnWallpaperSet) closeRequested()
   }
 
@@ -97,7 +91,6 @@ Rectangle {
         height: wallGrid.cellHeight
         property string wallUrl: wallpaperPopup.fileUrl(filePath)
         property bool isCurrent: GridView.isCurrentItem
-        property bool isSelected: wallpaperPopup.selectedWallpaper === wallUrl
 
         Component.onCompleted: {
           if (Config.wsAnimation) {
@@ -192,7 +185,7 @@ Rectangle {
           cursorShape: Qt.PointingHandCursor
           onClicked: {
             wallGrid.currentIndex = index
-            wallpaperPopup.applyWallpaper(filePath)
+            WallpaperController.apply(filePath)
             if (Config.wsCloseOnWallpaperSet) closeRequested()
           }
         }

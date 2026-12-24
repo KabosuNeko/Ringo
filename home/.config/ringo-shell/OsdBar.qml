@@ -10,8 +10,6 @@ Item {
     property real percent: 0 // 0.0 - 1.0
     property string valueText: "" // e.g. "muted" or "72%" or "charging"
     property color fg: Theme.fg
-    property color mutedFg: fg
-    property bool muted: false
     property int spacing: 10
 
     property int barWidth: 110
@@ -28,11 +26,9 @@ Item {
         spacing: root.spacing
 
         Text {
-            id: valIcon
             text: root.icon
             color: root.iconColor !== "" ? root.iconColor : root.fg
             font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
-            opacity: 1.0
         }
 
         Rectangle {
@@ -58,11 +54,9 @@ Item {
         }
 
         Text {
-          id: valText
           text: root.valueText
-          color: root.muted ? root.mutedFg : root.fg
+          color: root.fg
           font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
-          opacity: 1.0
       }
     }
 }
