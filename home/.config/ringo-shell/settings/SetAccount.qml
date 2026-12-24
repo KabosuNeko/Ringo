@@ -20,12 +20,17 @@ ColumnLayout {
     command: ["sh", "-c", 'getent passwd "$(id -un)" | cut -d: -f5 | cut -d, -f1']
     stdout: StdioCollector { onStreamFinished: page.fullName = text.trim() }
   }
-  // a square 256 px copy
+  // a square 256 px copy in ~/.pfp.png, never over the file displayPicture or a link leads to: that may be the only copy
+  readonly property string ownPicture: Quickshell.env("HOME") + "/.pfp.png"
   Process {
     id: pick
-    command: ["sh", "-c", 'f=$(zenity --file-selection --title="Choose a picture" --file-filter="Images | *.png *.jpg *.jpeg *.webp *.gif") || exit 1; '
-      + 'magick "$f[0]" -resize 256x256^ -gravity center -extent 256x256 "$1"', "sh", page.pfp]
-    onExited: code => { if (code === 0) page.pictureVersion++ }
+    command: ["sh", "-c", `f=$(zenity --file-selection --title="Choose a picture" --file-filter="Images | *.png *.jpg *.jpeg *.webp *.gif") || exit 1
+      magick "$f[0]" -resize 256x256^ -gravity center -extent 256x256 "png:$1.new" && mv -f "$1.new" "$1"`, "sh", page.ownPicture]
+    onExited: code => {
+      if (code !== 0) return
+      if (page.pfp !== page.ownPicture) Config.set("displayPicture", "~/.pfp.png")
+      page.pictureVersion++
+    }
   }
   Process { id: remove; command: ["gio", "trash", page.pfp]; onExited: page.pictureVersion++ }
   Process { id: rename; onExited: who.running = true }

@@ -89,6 +89,16 @@ try {
   assert.equal(fs.readFileSync(app, "utf8"), "[Desktop Entry]\nHidden=true\nName=App\n\n[Desktop Action new]\nName=New\n")
   run(autostart, "app.desktop", "false")
   assert.match(fs.readFileSync(app, "utf8"), /^\[Desktop Entry\]\nHidden=false\nName=App\n/)
+
+  // a new picture replaces a link, not the photo it leads to
+  fs.mkdirSync(tmp + "/bin")
+  fs.writeFileSync(tmp + "/bin/zenity", "#!/bin/sh\necho /picked.jpg\n", { mode: 0o755 })
+  fs.writeFileSync(tmp + "/bin/magick", '#!/bin/sh\nfor out; do :; done\necho small > "${out#png:}"\n', { mode: 0o755 })
+  fs.writeFileSync(tmp + "/photo.png", "original")
+  fs.symlinkSync(tmp + "/photo.png", tmp + "/.pfp.png")
+  run(script("settings/SetAccount.qml", "id: pick"), tmp + "/.pfp.png")
+  assert.equal(fs.readFileSync(tmp + "/photo.png", "utf8"), "original")
+  assert.equal(fs.readFileSync(tmp + "/.pfp.png", "utf8"), "small\n")
 } finally {
   fs.rmSync(tmp, { recursive: true })
 }
