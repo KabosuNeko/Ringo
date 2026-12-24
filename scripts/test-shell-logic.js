@@ -69,4 +69,28 @@ const dimmed = brightness => { let to; dim(brightness, 1000, v => to = v); retur
 assert.equal(dimmed(800), 100)
 assert.equal(dimmed(30), 30)
 
+// the scripts Settings runs on files, in a scratch directory
+const { execFileSync } = require("node:child_process")
+const tmp = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "ringo-"))
+try {
+  const script = (file, start) => {
+    const source = qml(file), at = source.indexOf("`", source.indexOf(start))
+    return new Function("return " + source.slice(at, source.indexOf("`", at + 1) + 1))()
+  }
+  const run = (text, ...args) => execFileSync("sh", ["-c", text, "sh", ...args],
+    { env: { PATH: tmp + "/bin:" + process.env.PATH, HOME: tmp, XDG_CONFIG_HOME: tmp } })
+
+  // Hidden belongs to [Desktop Entry]; after the last line it would land in an action's section
+  const app = tmp + "/autostart/app.desktop"
+  fs.mkdirSync(tmp + "/autostart")
+  fs.writeFileSync(app, "[Desktop Entry]\nName=App\n\n[Desktop Action new]\nName=New\n")
+  const autostart = script("settings/SetApps.qml", "function set(")
+  run(autostart, "app.desktop", "true")
+  assert.equal(fs.readFileSync(app, "utf8"), "[Desktop Entry]\nHidden=true\nName=App\n\n[Desktop Action new]\nName=New\n")
+  run(autostart, "app.desktop", "false")
+  assert.match(fs.readFileSync(app, "utf8"), /^\[Desktop Entry\]\nHidden=false\nName=App\n/)
+} finally {
+  fs.rmSync(tmp, { recursive: true })
+}
+
 console.log("shell logic: ok")

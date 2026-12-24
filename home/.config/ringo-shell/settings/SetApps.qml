@@ -117,9 +117,10 @@ ColumnLayout {
   Process { id: change; onExited: listing.running = true }
 
   function set(file, on) {
-    change.command = ["sh", "-c", 'u="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"; mkdir -p "$u"; f="$u/$1"; '
-      + '[ -f "$f" ] || cp "/etc/xdg/autostart/$1" "$f" || exit 1; '
-      + 'if grep -q "^Hidden=" "$f"; then sed -i "s/^Hidden=.*/Hidden=$2/" "$f"; else printf "Hidden=%s\\n" "$2" >> "$f"; fi',
+    // in [Desktop Entry]: the file may end in the section of an action
+    change.command = ["sh", "-c", `u="\${XDG_CONFIG_HOME:-$HOME/.config}/autostart"; mkdir -p "$u"; f="$u/$1"
+      [ -f "$f" ] || cp "/etc/xdg/autostart/$1" "$f" || exit 1
+      sed -i "/^Hidden=/d; /^\\[Desktop Entry\\]/a Hidden=$2" "$f"`,
       "sh", file, on ? "false" : "true"]
     change.running = true
   }
