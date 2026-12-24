@@ -1,3 +1,5 @@
+// A "// niri:" line is a key niri has built in: listed by Mod+/ and docs/KEYBINDS.md, not bound here. A recent-windows
+// binds section would drop niri's other defaults (Alt+Shift+Tab, Alt+grave).
 binds {
     // Keybinds
     Mod+Slash hotkey-overlay-title="Keybinds (searchable)" { spawn-sh "ringo-shell call keybinds toggle"; }
@@ -44,6 +46,7 @@ binds {
     Mod+Q repeat=false { close-window; }
     Mod+Space { toggle-window-floating; }
     Mod+Shift+Space { toggle-window-floating; }
+    // niri: Alt+Tab hotkey-overlay-title="Switch Window" { next-window; }
     Mod+Tab { focus-workspace-previous; }
     Mod+O repeat=false { toggle-overview; }
     Mod+R { switch-preset-column-width; }

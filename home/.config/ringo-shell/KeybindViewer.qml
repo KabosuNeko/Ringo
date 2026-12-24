@@ -46,8 +46,9 @@ Item {
     const lines = text.split("\n")
 
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      const trimmed = line.trim()
+      // "// niri: Alt+Tab ... { }" is a key niri has built in
+      lines[i] = lines[i].replace(/^\s*\/\/ niri: /, "")
+      const trimmed = lines[i].trim()
 
       if (trimmed.startsWith("//")) {
         const comment = trimmed.replace(/^\/\/\s*/, "").trim()
@@ -117,7 +118,7 @@ Item {
     selectedIndex = 0
   }
 
-  readonly property string keybindPath: Quickshell.env("HOME") + "/.config/niri/keybinds.kdl"
+  property string keybindPath: Quickshell.env("HOME") + "/.config/niri/keybinds.kdl"
 
   FileView {
     path: root.keybindPath

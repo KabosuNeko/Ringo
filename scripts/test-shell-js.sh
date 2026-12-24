@@ -183,7 +183,10 @@ ShellRoot {
   } }
   // the wipe key: the first press only arms, for two seconds
   Component { id: later; Timer { running: true } }
+  // Mod+/ lists what docs/KEYBINDS.md lists, niri's own Alt+Tab too
+  KeybindViewer { id: viewer; keybindPath: Quickshell.env("KEYBINDS") }
   function wipes(): void {
+    console.log("KEYS", viewer.bindings.length, viewer.bindings.filter(b => b.keys === "Alt+Tab").map(b => b.label + ", " + b.section))
     console.log("WIPE", CliphistModel.wipe(), CliphistModel.wipeArmed, CliphistModel.wipe(), CliphistModel.wipeArmed, CliphistModel.wipe())
     later.createObject(this, { interval: 2300 }).triggered.connect(() => {
       console.log("TOO LATE", CliphistModel.wipeArmed, CliphistModel.wipe())
@@ -198,8 +201,9 @@ ShellRoot {
   }
 }
 EOF
+keys=$(sed '/^## Shell Commands/,$d' "$REPO_DIR/docs/KEYBINDS.md" | grep -c '^| `')
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
-    timeout 12 "$QS" -p "$TMP/.config/ringo-shell/shell.qml" 2>&1) || true
+    KEYBINDS="$REPO_DIR/home/.config/niri/keybinds.kdl" timeout 12 "$QS" -p "$TMP/.config/ringo-shell/shell.qml" 2>&1) || true
 printf 'cliphist wipe\ngrab.sh qr\nxdg-open http://github.com\nxdg-open http://github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/github.com\nxdg-open /home/x/github.com\n' | sort >"$TMP/want" # detached, so in any order
 if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\n' "$out" | grep -q 'ROWS [1-9]'; then
     printf '%s\n' "$out"
@@ -207,7 +211,7 @@ if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\
     cat "$TMP/ran"
     exit 1
 fi
-for want in 'WIPE false true true false false' 'TOO LATE false false' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
+for want in "KEYS $keys .Switch Window, Windows & layout" 'WIPE false true true false false' 'TOO LATE false false' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 
