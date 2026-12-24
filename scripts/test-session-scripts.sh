@@ -7,7 +7,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 fail() { echo "FAIL $1"; exit 1; }
 
-export HOME="$TMP" XDG_RUNTIME_DIR="$TMP" RINGO_RESTART_DELAY=0
+export HOME="$TMP" XDG_RUNTIME_DIR="$TMP" RINGO_RESTART_DELAY=0 NIRI_SOCKET="$TMP/niri.sock"
 mkdir -p "$TMP/.local/bin"
 # the nth start does what line n of "plan" says
 cat > "$TMP/.local/bin/qs" <<'EOF'
@@ -30,6 +30,7 @@ grep -qx "1 -n -p $TMP/.config/ringo-shell" "$TMP/starts" || fail "wrong command
 [ "$(starts 'exit 1\nexit 1\nexit 1\nexit 1\nexit 1\nexit 1\nexit 1')" -eq 5 ] || fail "a shell that cannot start should be given up on"
 touch "$TMP/niri-gone"
 [ "$(starts 'exit 1\nexit 0')" -eq 1 ] || fail "it should not outlive its niri and start in the next session"
+[ "$(NIRI_SOCKET='' starts 'exit 1\nexit 0')" -eq 2 ] || fail "without a niri to ask it should still restart"
 rm "$TMP/niri-gone"
 
 printf '#!/bin/sh\necho "$*" >> "$HOME/cliphist"; cat >> "$HOME/cliphist"\n' > "$TMP/.local/bin/cliphist"
