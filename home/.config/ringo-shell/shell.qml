@@ -1129,6 +1129,7 @@ function doctorReport(): string {
             initialQuery: box.pendingLauncherQuery
             initialMode: box.pendingLauncherMode
             onCloseRequested: box.appLauncher = false
+            onSettingsRequested: page => root.openSettings(page)
           }
         }
       }

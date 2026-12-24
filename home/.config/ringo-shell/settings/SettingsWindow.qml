@@ -12,24 +12,7 @@ FloatingWindow {
   signal closeRequested
   signal pageRequested(string id)
 
-  readonly property var pages: [
-    { id: "network", icon: "󰖩", name: "Network", group: "Connections" },
-    { id: "bluetooth", icon: "󰂯", name: "Bluetooth", group: "Connections" },
-    { id: "audio", icon: "󰕾", name: "Audio", group: "Devices" },
-    { id: "display", icon: "󰍹", name: "Display", group: "Devices" },
-    { id: "input", icon: "󰌌", name: "Input", group: "Devices" },
-    { id: "power", icon: "󰂄", name: "Power", group: "Devices" },
-    { id: "appearance", icon: "󰏘", name: "Appearance", group: "Desktop" },
-    { id: "bar", icon: "󰍜", name: "Bar", group: "Desktop" },
-    { id: "panels", icon: "󰨇", name: "Panels", group: "Desktop" },
-    { id: "windows", icon: "󰕰", name: "Windows", group: "Desktop" },
-    { id: "notifications", icon: "󰂚", name: "Notifications", group: "Desktop" },
-    { id: "apps", icon: "󰀻", name: "Apps", group: "Apps" },
-    { id: "capture", icon: "󰄀", name: "Capture", group: "Apps" },
-    { id: "account", icon: "󰀄", name: "Account", group: "System" },
-    { id: "updates", icon: "󰚰", name: "Updates", group: "System" },
-    { id: "system", icon: "󰌢", name: "System", group: "System" }
-  ]
+  readonly property var pages: Nav.pages
   readonly property var page: pages.find(p => p.id === pageId) ?? pages[0]
   function step(delta: int): void { pageRequested(pages[(pages.indexOf(page) + delta + pages.length) % pages.length].id) }
 

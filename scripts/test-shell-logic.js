@@ -23,6 +23,20 @@ assert.equal(edit('{\n  "a": 1 /* x, y */,\n  "b": 3\n}\n', { a: 2 }), '{\n  "a"
 assert.deepEqual(parse(edit('{\n  /*\n  "a": 1,\n  */\n  "b": 3\n}\n', { a: 2 })), { a: 2, b: 3 })
 assert.deepEqual(parse(edit('{\n  "a": 1,\n  "a": "x, }",\n  "b": 3 }', { a: 22, b: 4 })), { a: 22, b: 4 })
 
+// Settings pages in the launcher: found by everyday words, under the apps of that name and over looser matches
+const { pages, findPages, withPages } = load("nav.js", "pages", "findPages", "withPages")
+for (const [query, id] of [["wifi", "network"], ["Wi-Fi", "network"], ["vpn", "network"], ["audio", "audio"], ["volume", "audio"], ["bluetooth", "bluetooth"],
+  ["night light", "display"], ["keyb", "input"], ["wallpaper", "appearance"], ["time zone", "system"]])
+  assert.deepEqual(findPages(query).map(p => p.id), [id], query)
+for (const page of pages) assert.ok(findPages(page.name).includes(page), page.name)
+assert.deepEqual(findPages("wi"), [])
+const player = { name: "PulseAudio Volume Control", entry: {} }, loose = { name: "Bulk Rename", entry: {} }, tool = { name: "Download audio" }
+assert.deepEqual(withPages([tool, loose, player], "audio").map(r => r.name), [player.name, "Settings: Audio", tool.name, loose.name])
+const analyzer = { name: "Wi-Fi Analyzer", entry: {} }, opacity = { name: "Window opacity 90%" }, file = { name: "window.txt", file: "/x" }
+assert.equal(withPages([analyzer], "wifi")[0], analyzer)
+assert.deepEqual(withPages([file, opacity], "window").map(r => r.name), [opacity.name, "Settings: Windows", file.name])
+assert.deepEqual(withPages([tool, loose], "bulk"), [tool, loose])
+
 const N = load("notifications.js", "enqueue", "oldest", "update", "title", "withinHours")
 const entry = (_id, critical = false) => ({ _id, critical })
 const fill = (entries, max) => entries.reduce((q, e) => N.enqueue(q, e, max), []).map(e => e._id)

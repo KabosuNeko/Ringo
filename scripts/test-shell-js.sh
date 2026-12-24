@@ -146,13 +146,15 @@ import Quickshell
 import QtQuick
 
 ShellRoot {
-  AppLauncher { id: launcher; shown: true }
+  AppLauncher { id: launcher; shown: true; onSettingsRequested: page => console.log("PAGE", page) }
   function said(when: string): void { console.log(when, launcher.cardHint) }
   Timer {
     interval: 500
     running: true
     onTriggered: {
       launcher.setSearchText("scan qr")
+      launcher.launchSelected()
+      launcher.setSearchText("wifi")
       launcher.launchSelected()
       launcher.setSearchText("github.com")
       late.start()
@@ -194,7 +196,7 @@ if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\
     cat "$TMP/ran"
     exit 1
 fi
-for want in 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
+for want in 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 

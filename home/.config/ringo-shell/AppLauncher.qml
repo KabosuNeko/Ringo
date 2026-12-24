@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
 import "calc.js" as Calc
+import "nav.js" as Nav
 import "fuzzy.js" as FuzzySearch
 
 Item {
@@ -54,6 +55,7 @@ Item {
     readonly property string activeFilter: searching ? resultType : activeCategory
 
     signal closeRequested()
+    signal settingsRequested(string page)
 
     width: 420
     height: 384
@@ -378,11 +380,11 @@ Item {
     }
 
     function applyResults(): void {
-        let rows = root.rankResults(
+        let rows = Nav.withPages(root.rankResults(
             root.appMatches.concat(root.fileMatches),
             root.webMatches,
             root.searchQuery
-        )
+        ), root.searchQuery)
         if (root.searching && root.resultType !== "All")
             rows = rows.filter(r => root.rowKind(r) === root.resultType)
         root.filteredApps = rows
@@ -499,6 +501,8 @@ Item {
     function launchRow(row) {
       if (mode !== "apps") {
         openListRow(row)
+      } else if (row.page) {
+        settingsRequested(row.page)
       } else if (row.file) {
         Quickshell.execDetached(["xdg-open", row.file])
       } else if (row.web) {
@@ -738,7 +742,7 @@ Item {
                         text: root.mathResult !== null ? "↵ Copy"
                             : root.specialAction !== null
                                 ? (root.cardSelected ? "↵ " : "") + (root.specialAction.type === "url" ? "Open" : "Search")
-                                : (root.currentRow && (root.currentRow.file || root.currentRow.web) ? "↵ Open" : "↵ Launch")
+                                : (root.currentRow && (root.currentRow.file || root.currentRow.web || root.currentRow.page) ? "↵ Open" : "↵ Launch")
                         color: root.mathResult !== null ? Theme.bg : Theme.fg
                         font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
                     }
@@ -836,7 +840,7 @@ Item {
 
                     Text {
                         readonly property string kind: root.mode !== "apps" ? "" : modelData.file ? "FILE"
-                            : modelData.web ? "WEB" : modelData.entry ? "APP" : "TOOL"
+                            : modelData.web ? "WEB" : modelData.entry ? "APP" : modelData.page ? "SETTINGS" : "TOOL"
                         text: kind
                         color: Theme.fg5
                         font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 700; letterSpacing: 0.8 }
@@ -888,7 +892,7 @@ Item {
                     text: root.mathResult !== null ? "Copy"
                         : root.cardSelected
                             ? (root.specialAction.type === "url" ? "Open" : "Search")
-                            : (root.mode !== "apps" || (root.currentRow && (root.currentRow.file || root.currentRow.web)) ? "Open" : "Launch")
+                            : (root.mode !== "apps" || (root.currentRow && (root.currentRow.file || root.currentRow.web || root.currentRow.page)) ? "Open" : "Launch")
                     color: Theme.fg5
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
                 }
