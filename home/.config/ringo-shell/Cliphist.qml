@@ -335,10 +335,23 @@ Item {
         ListView {
             id: listView
             width: parent.width
-            height: parent.height - 67
+            height: parent.height - 89
             clip: true
             // keeps the rows across a refresh instead of rebuilding them
             model: ScriptModel { values: CliphistModel.filtered; objectProp: "id" }
+
+            Text {
+                anchors.centerIn: parent
+                width: parent.width - 24
+                visible: CliphistModel.count === 0 && !CliphistModel.loading
+                text: CliphistModel.totalCount > 0 ? "No clip has this text"
+                    : CliphistModel.paused ? "The history is paused: what you copy is not kept"
+                    : "Nothing copied yet. What you copy shows up here."
+                color: Theme.fg4
+                font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+            }
             currentIndex: root.selectedIndex
             highlightFollowsCurrentItem: false
             highlightMoveDuration: Theme.motionFast
@@ -392,6 +405,36 @@ Item {
                         root.selectedIndex = index
                         root.copySelected()
                     }
+                }
+            }
+        }
+
+        // the keys that do something now
+        RowLayout {
+            anchors.horizontalCenter: parent.horizontalCenter
+            height: 14
+            spacing: 12
+            visible: !imgFullPreview
+
+            Repeater {
+                model: {
+                    const entry = CliphistModel.get(root.selectedIndex)
+                    return [...(entry ? [["↵", "Copy"]] : []), ...(entry?.isImage ? [["Tab", "Preview"]] : []),
+                            ...(entry ? [["Del", "Delete"]] : []), ["Esc", "Close"]]
+                }
+
+                RowLayout {
+                    required property var modelData
+                    spacing: 4
+                    Rectangle {
+                        radius: Theme.radiusXs
+                        color: Theme.chipBg
+                        border.width: 1
+                        border.color: Theme.cardBorder
+                        implicitWidth: 20; implicitHeight: 14
+                        Text { anchors.centerIn: parent; text: modelData[0]; color: Theme.fg4; font { pixelSize: Theme.fontXs; weight: 600 } }
+                    }
+                    Text { text: modelData[1]; color: Theme.fg5; font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 } }
                 }
             }
         }

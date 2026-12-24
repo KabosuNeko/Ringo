@@ -36,6 +36,7 @@ Singleton {
   property var images: ({}) // id -> file, once decoded
   property var wanted: []
 
+  readonly property alias loading: lister.running
   function refresh(): void { lister.running = true }
 
   function get(index: int): var { return filtered[index] ?? null }
