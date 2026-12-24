@@ -170,12 +170,12 @@ ColumnLayout {
   Setting {
     visible: battery?.isLaptopBattery ?? false
     label: "Low battery warning"
-    Range { value: s.batteryLow; from: s.batteryCritical + 1; to: 50; suffix: "%"; onMoved: v => s.batteryLow = v }
+    Range { value: s.batteryLow; from: s.batteryCritical + 1; to: 50; suffix: "%"; onMoved: v => Config.set("batteryLow", v) }
   }
   Setting {
     visible: battery?.isLaptopBattery ?? false
     label: "Critical level"
-    Range { value: s.batteryCritical; from: 2; to: s.batteryLow - 1; suffix: "%"; onMoved: v => s.batteryCritical = v }
+    Range { value: s.batteryCritical; from: 2; to: s.batteryLow - 1; suffix: "%"; onMoved: v => Config.set("batteryCritical", v) }
   }
   Setting {
     visible: battery?.isLaptopBattery ?? false
@@ -184,7 +184,7 @@ ColumnLayout {
     Select {
       options: [{ value: "suspend", label: "Suspend" }, { value: "poweroff", label: "Shut down" }, { value: "none", label: "Only warn" }]
       current: s.batteryAction
-      onPicked: v => s.batteryAction = v
+      onPicked: v => Config.set("batteryAction", v)
     }
   }
   Item { Layout.fillHeight: true }

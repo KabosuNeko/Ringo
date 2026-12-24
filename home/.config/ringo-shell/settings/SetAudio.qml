@@ -45,7 +45,7 @@ ColumnLayout {
     Select {
       options: [{ value: 100, label: "100%" }, { value: 150, label: "150%" }]
       current: Config.s.volumeMax
-      onPicked: v => Config.s.volumeMax = v
+      onPicked: v => Config.set("volumeMax", v)
     }
   }
 

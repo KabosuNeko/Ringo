@@ -43,4 +43,11 @@ assert.ok(!N.withinHours("22:00", "07:00", at(7)) && !N.withinHours("22:00", "07
 assert.ok(N.withinHours("12:00", "13:00", at(12)) && !N.withinHours("12:00", "13:00", at(13)))
 assert.ok(!N.withinHours("08:00", "08:00", at(8)))
 
+const shell = path.join(__dirname, "../home/.config/ringo-shell")
+const qml = file => fs.readFileSync(path.join(shell, file), "utf8")
+
+// only Config.set() reaches config.jsonc and niri: a plain assignment is gone at the next start
+for (const file of fs.readdirSync(path.join(shell, "settings")))
+  assert.doesNotMatch(qml("settings/" + file), /\bs\.\w+ = /, file)
+
 console.log("shell logic: ok")

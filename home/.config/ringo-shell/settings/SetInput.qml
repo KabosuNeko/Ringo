@@ -19,11 +19,11 @@ ColumnLayout {
   Setting {
     label: "Repeat delay"
     hint: "How long a held key waits before repeating"
-    Range { value: page.s.repeatDelay; from: 150; to: 1000; step: 10; suffix: " ms"; onMoved: v => page.s.repeatDelay = v }
+    Range { value: page.s.repeatDelay; from: 150; to: 1000; step: 10; suffix: " ms"; onMoved: v => Config.set("repeatDelay", v) }
   }
   Setting {
     label: "Repeat rate"
-    Range { value: page.s.repeatRate; from: 10; to: 80; suffix: "/s"; onMoved: v => page.s.repeatRate = v }
+    Range { value: page.s.repeatRate; from: 10; to: 80; suffix: "/s"; onMoved: v => Config.set("repeatRate", v) }
   }
   Setting {
     label: "Layouts"
@@ -38,7 +38,7 @@ ColumnLayout {
                 { value: "grp:win_space_toggle", label: "Super+Space switches layout" }, { value: "caps:escape", label: "Caps Lock is Escape" },
                 { value: "ctrl:nocaps", label: "Caps Lock is Ctrl" }, { value: "caps:swapescape", label: "Swap Caps Lock and Escape" }]
       current: page.s.kbOptions
-      onPicked: v => page.s.kbOptions = v
+      onPicked: v => Config.set("kbOptions", v)
     }
   }
 
@@ -54,17 +54,17 @@ ColumnLayout {
   }
   Setting {
     label: "Pointer speed"
-    Range { value: page.s.pointerSpeed; from: -1; to: 1; step: 0.1; decimals: 1; onMoved: v => page.s.pointerSpeed = v }
+    Range { value: page.s.pointerSpeed; from: -1; to: 1; step: 0.1; decimals: 1; onMoved: v => Config.set("pointerSpeed", v) }
   }
   Setting {
     label: "Flat acceleration"
     hint: "The pointer moves as far as the hand, fast or slow: for games and drawing"
-    Toggle { checked: page.s.pointerFlat; onToggled: c => page.s.pointerFlat = c }
+    Toggle { checked: page.s.pointerFlat; onToggled: c => Config.set("pointerFlat", c) }
   }
   Setting {
     label: "Left handed"
     hint: "Mouse and touchpad"
-    Toggle { checked: page.s.leftHanded; onToggled: c => page.s.leftHanded = c }
+    Toggle { checked: page.s.leftHanded; onToggled: c => Config.set("leftHanded", c) }
   }
 
   ColumnLayout {
@@ -75,30 +75,30 @@ ColumnLayout {
     Section { text: "Touchpad" }
     Setting {
       label: "Speed"
-      Range { value: page.s.touchpadSpeed; from: -1; to: 1; step: 0.1; decimals: 1; onMoved: v => page.s.touchpadSpeed = v }
+      Range { value: page.s.touchpadSpeed; from: -1; to: 1; step: 0.1; decimals: 1; onMoved: v => Config.set("touchpadSpeed", v) }
     }
     Setting {
       label: "Natural scrolling"
       hint: "Content follows the fingers; a mouse wheel keeps its usual direction"
-      Toggle { checked: page.s.naturalScroll; onToggled: c => page.s.naturalScroll = c }
+      Toggle { checked: page.s.naturalScroll; onToggled: c => Config.set("naturalScroll", c) }
     }
     Setting {
       label: "Scrolling"
       Select {
         options: [{ value: false, label: "Two fingers" }, { value: true, label: "Along the edge" }]
         current: page.s.edgeScroll
-        onPicked: v => page.s.edgeScroll = v
+        onPicked: v => Config.set("edgeScroll", v)
       }
     }
     Setting {
       label: "Tap to click"
       hint: "One finger clicks, two right-click, three middle-click"
-      Toggle { checked: page.s.tapToClick; onToggled: c => page.s.tapToClick = c }
+      Toggle { checked: page.s.tapToClick; onToggled: c => Config.set("tapToClick", c) }
     }
     Setting {
       label: "Tap and drag"
       hint: "Tap, then touch again and move to drag"
-      Toggle { checked: page.s.tapDrag; onToggled: c => page.s.tapDrag = c }
+      Toggle { checked: page.s.tapDrag; onToggled: c => Config.set("tapDrag", c) }
     }
     Setting {
       label: "Right click"
@@ -106,13 +106,13 @@ ColumnLayout {
       Select {
         options: [{ value: false, label: "Bottom-right corner" }, { value: true, label: "Two-finger press" }]
         current: page.s.clickFingers
-        onPicked: v => page.s.clickFingers = v
+        onPicked: v => Config.set("clickFingers", v)
       }
     }
     Setting {
       label: "Off while typing"
       hint: "Ignores a palm on the pad while keys are pressed"
-      Toggle { checked: page.s.typingOff; onToggled: c => page.s.typingOff = c }
+      Toggle { checked: page.s.typingOff; onToggled: c => Config.set("typingOff", c) }
     }
   }
   Item { Layout.fillHeight: true }
