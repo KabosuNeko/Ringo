@@ -19,6 +19,7 @@ Singleton {
   readonly property real feelsLike: report?.feelsLike ?? 0
   readonly property int humidity: report?.humidity ?? 0
   readonly property real windSpeed: report?.windSpeed ?? 0
+  readonly property string windUnit: report?.windUnit ?? ""
   readonly property string condition: report?.condition ?? ""
   readonly property string iconGlyph: report?.iconGlyph ?? "\ue312"
   readonly property string iconColor: report?.iconColor ?? "#9aa0a6"

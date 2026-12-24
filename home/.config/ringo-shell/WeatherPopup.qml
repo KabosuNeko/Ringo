@@ -133,7 +133,7 @@ PanelWindow {
           model: [
             { icon: "\ue34e", color: Theme.warning, value: Math.round(WeatherController.feelsLike) + "°", label: "Feels" },
             { icon: "\ue373", color: Theme.accent, value: WeatherController.humidity + "%", label: "Humidity" },
-            { icon: "\ue34b", color: Theme.success, value: Math.round(WeatherController.windSpeed) + " km/h", label: "Wind" }
+            { icon: "\ue34b", color: Theme.success, value: Math.round(WeatherController.windSpeed) + " " + WeatherController.windUnit, label: "Wind" }
           ]
           delegate: Rectangle {
             Layout.fillWidth: true

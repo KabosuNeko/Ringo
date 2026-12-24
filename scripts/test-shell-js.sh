@@ -87,11 +87,13 @@ ShellRoot {
 
     const day = code => ({ date: "2026-01-01", maxtempC: "33", maxtempF: "91", mintempC: "25", mintempF: "77",
                            hourly: [0, 0, 0, 0, { weatherCode: code }] })
-    const wttr = JSON.stringify({ current_condition: [{ temp_C: "30", temp_F: "86", weatherCode: "302" }],
+    const wttr = JSON.stringify({ current_condition: [{ temp_C: "30", temp_F: "86", windspeedKmph: "16", windspeedMiles: "10", weatherCode: "302" }],
                                   weather: [day("113"), day("389"), day("113"), day("113")],
                                   nearest_area: [{ latitude: "10.750", longitude: "106.667" }] })
     eq("weather metric", Weather.parse(wttr, "metric").temp, 30)
     eq("weather imperial", Weather.parse(wttr, "imperial").forecast[0].maxTemp, 91)
+    eq("wind metric", Weather.parse(wttr, "metric").windSpeed + Weather.parse(wttr, "metric").windUnit, "16km/h")
+    eq("wind imperial", Weather.parse(wttr, "imperial").windSpeed + Weather.parse(wttr, "imperial").windUnit, "10mph")
     eq("weather three days", Weather.parse(wttr, "metric").forecast.length, 3)
     eq("weather place", Weather.parse(wttr, "metric").longitude, 106.667)
     eq("weather rain icon", Weather.parse(wttr, "metric").iconColor, "#4a9de8")

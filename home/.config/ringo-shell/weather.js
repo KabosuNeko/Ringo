@@ -28,6 +28,7 @@ function parse(text, units) {
         feelsLike: Number(now["FeelsLike" + degrees]),
         humidity: Number(now.humidity),
         windSpeed: Number(metric ? now.windspeedKmph : now.windspeedMiles),
+        windUnit: metric ? "km/h" : "mph",
         condition: now.weatherDesc?.[0]?.value ?? "",
         iconGlyph: sky.glyph,
         iconColor: sky.color,
