@@ -7,8 +7,9 @@ import Quickshell.Io
 Singleton {
   id: root
 
-  readonly property string path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
-                                 + "/quickshell/ringo-shell/state.json"
+  readonly property string dir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
+                                + "/quickshell/ringo-shell"
+  readonly property string path: dir + "/state.json"
 
   // Not a JsonAdapter: its keys are QML property names, and the saved ones
   // ("wallpaper.mode") have dots.

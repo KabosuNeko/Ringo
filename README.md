@@ -83,7 +83,7 @@ printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, c
 
 | Key | Default | What it does |
 | :--- | :--- | :--- |
-| `displayPicture` | `~/.pfp.png` | Avatar in the control center and lock screen |
+| `displayPicture` | `~/.pfp.png` | Avatar on the dashboard. Settings > Account points it at a copy in the state directory and never writes to `~/.pfp.png` |
 | `clockFormat` | `hh:mm` | Clock format on the bar |
 | `pillTopMargin` / `pillBottomMargin` | `9` / `26` | Vertical margins of the island |
 | `textFontFamily` / `nerdFontFamily` | `Maple Mono NF` | Text and icon fonts |

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs
 
-// The user's picture (~/.pfp.png, shown on the dashboard), full name and password.
+// The user's picture (displayPicture, shown on the dashboard), full name and password.
 // The full name goes through pkexec: Arch's login.defs (CHFN_RESTRICT rwh) keeps users from changing their own.
 ColumnLayout {
   id: page
@@ -20,19 +20,26 @@ ColumnLayout {
     command: ["sh", "-c", 'getent passwd "$(id -un)" | cut -d: -f5 | cut -d, -f1']
     stdout: StdioCollector { onStreamFinished: page.fullName = text.trim() }
   }
-  // a square 256 px copy in ~/.pfp.png, never over the file displayPicture or a link leads to: that may be the only copy
-  readonly property string ownPicture: Quickshell.env("HOME") + "/.pfp.png"
+  // Ringo's own 256 px copy, the only picture it ever writes or removes: ~/.pfp.png may be the only copy of a photo
+  readonly property string ownPicture: StateStore.dir + "/picture.png"
+  readonly property bool ownShown: pfp === ownPicture
+  function choosePicture(): void { pick.running = true }
+  function removePicture(): void { if (ownShown) remove.running = true }
   Process {
     id: pick
-    command: ["sh", "-c", `f=$(zenity --file-selection --title="Choose a picture" --file-filter="Images | *.png *.jpg *.jpeg *.webp *.gif") || exit 1
+    command: ["sh", "-c", `f=$(zenity --file-selection --title="Choose a picture" --file-filter="Images | *.png *.jpg *.jpeg *.webp *.gif") && mkdir -p "\${1%/*}" || exit 1
       magick "$f[0]" -resize 256x256^ -gravity center -extent 256x256 "png:$1.new" && mv -f "$1.new" "$1"`, "sh", page.ownPicture]
     onExited: code => {
       if (code !== 0) return
-      if (page.pfp !== page.ownPicture) Config.set("displayPicture", "~/.pfp.png")
+      if (!page.ownShown) Config.set("displayPicture", page.ownPicture.replace(Quickshell.env("HOME") + "/", "~/"))
       page.pictureVersion++
     }
   }
-  Process { id: remove; command: ["gio", "trash", page.pfp]; onExited: page.pictureVersion++ }
+  Process {
+    id: remove
+    command: ["rm", "-f", page.ownPicture]
+    onExited: { Config.set("displayPicture", "~/.pfp.png"); page.pictureVersion++ }
+  }
   Process { id: rename; onExited: who.running = true }
 
   RowLayout {
@@ -59,11 +66,11 @@ ColumnLayout {
 
   Setting {
     label: "Picture"
-    hint: "Cropped to a square; also the dashboard's"
+    hint: "Ringo keeps a square copy; your photo stays as it is. Remove goes back to ~/.pfp.png"
     RowLayout {
       spacing: 8
-      Button { text: "Choose…"; onClicked: pick.running = true }
-      Button { text: "Remove"; onClicked: remove.running = true }
+      Button { text: "Choose…"; onClicked: page.choosePicture() }
+      Button { text: "Remove"; enabled: page.ownShown; onClicked: page.removePicture() }
     }
   }
   Setting {

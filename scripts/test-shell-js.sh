@@ -185,4 +185,40 @@ fi
 for want in ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
+
+# Settings, in a second process: a picture is chosen and removed without a byte of the user's own changing.
+head -c 100000 /dev/urandom >"$TMP/.pfp.png"
+cp "$TMP/.pfp.png" "$TMP/pfp.copy"
+printf '{\n  "displayPicture": "~/.pfp.png"\n}\n' >"$TMP/.config/ringo-shell/config.jsonc"
+printf '#!/bin/sh\necho "$HOME/.pfp.png"\n' >"$TMP/bin/zenity" # the photo itself is picked
+printf '#!/bin/sh\nfor out; do :; done\necho small >"${out#png:}"\n' >"$TMP/bin/magick"
+printf '#!/bin/sh\nshift\nrm -f "$@"\n' >"$TMP/bin/gio"
+chmod +x "$TMP/bin/"*
+cat >"$TMP/.config/ringo-shell/settings-test.qml" <<'EOF'
+import Quickshell
+import QtQuick
+import "settings"
+
+ShellRoot {
+  SetAccount { id: account }
+  Timer {
+    interval: 700; running: true; repeat: true
+    property int step: 0
+    onTriggered: [
+      () => { account.removePicture(); account.choosePicture() },
+      () => { console.log("CHOSEN", Config.displayPicture, account.ownShown); Quickshell.execDetached(["cp", account.ownPicture, Quickshell.env("HOME") + "/chosen"]) },
+      () => account.removePicture(),
+      () => { console.log("REMOVED", Config.displayPicture); Qt.quit() }
+    ][step++]()
+  }
+}
+EOF
+out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
+    timeout 12 "$QS" -p "$TMP/.config/ringo-shell/settings-test.qml" 2>&1) || true
+for want in 'CHOSEN .*state/quickshell/ringo-shell/picture.png true' 'REMOVED ~/.pfp.png'; do
+    printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
+done
+[ "$(cat "$TMP/chosen")" = small ] || { echo "FAIL no picture of Ringo's own"; exit 1; }
+[ ! -e "$TMP/state/quickshell/ringo-shell/picture.png" ] || { echo "FAIL the copy outlived Remove"; exit 1; }
+[ "$(cksum <"$TMP/.pfp.png")" = "$(cksum <"$TMP/pfp.copy")" ] || { echo "FAIL ~/.pfp.png changed"; exit 1; }
 printf 'shell js: ok\n'
