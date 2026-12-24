@@ -125,13 +125,19 @@ if ! printf '%s\n' "$out" | grep -q 'JS_OK'; then
 fi
 
 # The launcher itself: Enter acts on what is typed now, and on the address its card shows.
+# The lock: no reload while it is on (it would crash the runtime or open the session), PAM ends it.
 mkdir -p "$TMP/bin" "$TMP/.config" "$TMP/.local/bin"
 cp -R "$REPO_DIR/home/.config/ringo-shell" "$TMP/.config/ringo-shell"
 for f in "$TMP/bin/xdg-open" "$TMP/.local/bin/grab.sh"; do
     printf '#!/bin/sh\necho "$(basename "$0") $*" >>"$HOME/ran"\n' >"$f"
 done
 printf '#!/bin/sh\nprintf "/home/x/github.com\\0"\n' >"$TMP/bin/fd"
+printf '#!/bin/sh\nexec sleep 20\n' | tee "$TMP/bin/systemd-inhibit" >"$TMP/bin/gdbus"
 chmod +x "$TMP/bin/"* "$TMP/.local/bin/grab.sh"
+# never the real PAM config: a wrong password counts towards a lockout
+printf 'auth required pam_permit.so\n' >"$TMP/permit"
+sed -i "s|config: \"system-auth\"|configDirectory: \"$TMP\"; config: \"permit\"|" "$TMP/.config/ringo-shell/LockController.qml"
+grep -q 'config: "permit"' "$TMP/.config/ringo-shell/LockController.qml"
 cat >"$TMP/.config/ringo-shell/shell.qml" <<'EOF'
 import Quickshell
 import QtQuick
@@ -149,7 +155,12 @@ ShellRoot {
     }
   }
   Timer { id: late; interval: 1000; onTriggered: { console.log("ROWS", launcher.filteredApps.length); launcher.launchSelected(); end.start() } }
-  Timer { id: end; interval: 500; onTriggered: { Qt.quit() } }
+  Timer { id: end; interval: 500; onTriggered: { console.log("AFTER", LockController.locked, Quickshell.watchFiles); Qt.quit() } }
+  Component.onCompleted: {
+    LockController.lock()
+    console.log("LOCKED", LockController.locked, Quickshell.watchFiles)
+    LockController.tryUnlock("any")
+  }
 }
 EOF
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
@@ -161,4 +172,7 @@ if [ "$(cat "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\n
     cat "$TMP/ran"
     exit 1
 fi
+for want in 'LOCKED true false' 'AFTER false true'; do
+    printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
+done
 printf 'shell js: ok\n'

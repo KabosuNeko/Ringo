@@ -9,6 +9,9 @@ Singleton {
   id: root
 
   readonly property bool locked: d.locked
+  // No reload while locked: dux-qt-runtime 0.4.89 dies on one ("Output is already locked"), and where state.json
+  // could not be written it opened the session. A file changed meanwhile is loaded with the next change.
+  onLockedChanged: Quickshell.watchFiles = !locked
   readonly property bool authenticating: d.password !== ""
   // LockScreen: the compositor has drawn the lock on every output
   property bool secured: false
