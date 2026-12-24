@@ -6,7 +6,7 @@ import "fuzzy.js" as FuzzySearch
 
 // ~/.config/niri/keybinds.kdl plus the shell's own IPC commands
 // opened with Mod+/ or `ringo-shell call keybinds toggle`
-Item {
+FocusScope {
   id: root
   clip: true
 
