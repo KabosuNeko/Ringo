@@ -36,8 +36,17 @@ ShellRoot {
     function hide(): void { box.cliphistOpen = false }
     function pause(): void { CliphistModel.setPaused(!CliphistModel.paused) }
     function wipe(): void {
-      CliphistModel.clearAll()
-      Notifier.post("Clipboard", "Clipboard cleared", "edit-clear", "Ringo", 1, 2000)
+      const cleared = CliphistModel.wipe()
+      Notifier.post("Clipboard", cleared ? "Clipboard cleared" : root.wipeHint, "edit-clear", "Ringo", 1, 2000)
+    }
+  }
+  readonly property string wipeHint: "Press again to clear the history"
+  Connections {
+    target: CliphistModel
+    // the hint is only true while it is armed
+    function onWipeArmedChanged(): void {
+      if (!CliphistModel.wipeArmed)
+        for (const entry of notificationModule.notifications.filter(e => e.body === root.wipeHint)) notificationModule.dismiss(entry._id)
     }
   }
 

@@ -21,7 +21,7 @@ Regenerate with `scripts/gen-keybinds-doc.sh` after changing either file
 | Keys | Action |
 | :--- | :--- |
 | `Mod+V` | Clipboard Menu — `spawn-sh "ringo-shell call cliphist toggle"` |
-| `Mod+Shift+C` | Wipe Clipboard — `spawn-sh "ringo-shell call cliphist wipe"` |
+| `Mod+Shift+C` | Wipe Clipboard (press twice) — `spawn-sh "ringo-shell call cliphist wipe"` |
 | `Mod+Return` | Open a Terminal: foot — `spawn "foot"` |
 | `Mod+grave` | Scratchpad Terminal — `spawn-sh "scratchpad.sh"` |
 | `Mod+P` | Pick Screen Color — `spawn-sh "color-picker.sh"` |

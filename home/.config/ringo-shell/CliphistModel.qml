@@ -61,6 +61,19 @@ Singleton {
     images = {}
   }
 
+  // For a key: the first press arms it, a second within two seconds clears. Returns whether it cleared.
+  readonly property alias wipeArmed: armed.running
+  Timer { id: armed; interval: 2000 }
+  function wipe(): bool {
+    if (!armed.running) {
+      armed.start()
+      return false
+    }
+    armed.stop()
+    clearAll()
+    return true
+  }
+
   // Rows ask for their image when they come into view.
   function decode(id: string): void {
     if (images[id] || wanted.includes(id)) return

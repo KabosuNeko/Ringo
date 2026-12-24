@@ -5,7 +5,7 @@ binds {
 
     // Shell & launchers
     Mod+V hotkey-overlay-title="Clipboard Menu" { spawn-sh "ringo-shell call cliphist toggle"; }
-    Mod+Shift+C hotkey-overlay-title="Wipe Clipboard" { spawn-sh "ringo-shell call cliphist wipe"; }
+    Mod+Shift+C repeat=false hotkey-overlay-title="Wipe Clipboard (press twice)" { spawn-sh "ringo-shell call cliphist wipe"; }
 
     Mod+Return hotkey-overlay-title="Open a Terminal: foot" { spawn "foot"; }
     Mod+grave hotkey-overlay-title="Scratchpad Terminal" { spawn-sh "scratchpad.sh"; }
