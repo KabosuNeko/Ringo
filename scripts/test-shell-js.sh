@@ -201,7 +201,8 @@ for want in 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'N
 done
 
 # Settings, in a second process: a picture is chosen and removed without a byte of the user's own changing;
-# a field that asks for a password applies on Enter only, the others also when left.
+# a field that asks for a password applies on Enter only, the others also when left; and with any palette the text
+# colours keep 4.5:1 on a panel and a card.
 head -c 100000 /dev/urandom >"$TMP/.pfp.png"
 cp "$TMP/.pfp.png" "$TMP/pfp.copy"
 printf '{\n  "displayPicture": "~/.pfp.png"\n}\n' >"$TMP/.config/ringo-shell/config.jsonc"
@@ -225,6 +226,32 @@ ShellRoot {
     Field { id: careful; enterOnly: true; text: win.saved; onAccepted: t => console.log("CAREFUL", t) }
     Field { id: plain; text: "old"; onAccepted: t => console.log("PLAIN", t) }
   }
+  function ratio(a: color, b: color): real {
+    const [x, y] = [a, b].map(c => [c.r, c.g, c.b].map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .map(c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2])
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+  }
+  function palettes(): void {
+    Theme.paletteSettled = false
+    const kept = [Theme.walBg, Theme.walFg, Theme.walAccent]
+    const named = [["dark", "#1a170d", "#c6c5c2", "#686239"], ["light", "#f4f1e8", "#2a2620", "#d9b45a"], ["flat", "#5a5a5a", "#777777", "#666666"]]
+    const all = named.concat(Array.from({ length: 52 }, (_, i) => ["grey" + i * 5, Qt.rgba(i / 51, i / 51, i / 51, 1), Qt.rgba(1 - i / 51, 0.5, i / 51, 1), Qt.rgba(i / 51, 0.4, 0.2, 1)]))
+    for (let r = 0; r < 6; r++) for (let g = 0; g < 6; g++) for (let b = 0; b < 6; b++)
+      all.push([`rgb${r}${g}${b}`, Qt.rgba(r / 5, g / 5, b / 5, 1), Qt.rgba(g / 5, b / 5, r / 5, 1), Qt.rgba(b / 5, r / 5, g / 5, 1)])
+    let worst = ["", 21]
+    for (const [name, bg, fg, accent] of all) {
+      Theme.walBg = bg; Theme.walFg = fg; Theme.walAccent = accent
+      for (const text of ["fg", "fg3", "fg4", "fg5", "accent"])
+        for (const back of [Theme.bg, Theme.cardBg]) {
+          const got = ratio(Theme[text], Qt.rgba(back.r, back.g, back.b, 1))
+          if (got < worst[1]) worst = [name + " " + text, got]
+        }
+    }
+    console.log(worst[1] >= 4.5 ? "CONTRAST" : "FLAT", all.length, worst)
+    Theme.walBg = "#161616"; Theme.walFg = "#dadada"; Theme.walAccent = "#a0a0ff"
+    console.log("KEPT", Theme.fg, Theme.fg3, Theme.fg4, Theme.accent, Theme.bg.a.toFixed(2), Theme.cardBg.a.toFixed(2))
+    ;[Theme.walBg, Theme.walFg, Theme.walAccent] = kept
+  }
   function input(field: Item): Item { return Array.from(field.children).find(c => c instanceof TextInput) }
   function fields(): void {
     for (const field of [careful, plain]) {
@@ -240,9 +267,10 @@ ShellRoot {
     input(careful).accepted()
   }
   Timer {
-    interval: 700; running: true; repeat: true
+    interval: 1000; running: true; repeat: true
     property int step: 0
     onTriggered: [
+      () => root.palettes(), // slow: a step of its own
       () => { root.fields(); account.removePicture(); account.choosePicture() },
       () => { console.log("CHOSEN", Config.displayPicture, account.ownShown); Quickshell.execDetached(["cp", account.ownPicture, Quickshell.env("HOME") + "/chosen"]) },
       () => account.removePicture(),
@@ -252,9 +280,9 @@ ShellRoot {
 }
 EOF
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
-    timeout 12 "$QS" -p "$TMP/.config/ringo-shell/settings-test.qml" 2>&1) || true
+    timeout 20 "$QS" -p "$TMP/.config/ringo-shell/settings-test.qml" 2>&1) || true
 for want in 'CHOSEN .*state/quickshell/ringo-shell/picture.png true' 'REMOVED ~/.pfp.png' \
-    'FOCUS true' 'PLAIN new' 'LEFT old new' 'FOLLOWS renamed' 'CAREFUL entered'; do
+    'CONTRAST' 'KEPT #dadada #c4c4c4 #9e9e9e #a0a0ff 0.80 0.76' 'FOCUS true' 'PLAIN new' 'LEFT old new' 'FOLLOWS renamed' 'CAREFUL entered'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 ! printf '%s\n' "$out" | grep -q 'CAREFUL new' || { echo "FAIL leaving the field applied it"; exit 1; }
