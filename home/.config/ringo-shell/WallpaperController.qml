@@ -34,7 +34,7 @@ Singleton {
   onSlideshowEnabledChanged: StateStore.set("wallpaper.slideshow", slideshowEnabled)
 
   function expand(path: string): string {
-    return path.startsWith("~/") ? home + path.slice(1) : path
+    return path === "~" || path.startsWith("~/") ? home + path.slice(1) : path
   }
 
   // a '#' or '?' in a path would end it there, and Qt.resolvedUrl() leaves them as they are

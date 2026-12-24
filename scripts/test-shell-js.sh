@@ -214,7 +214,7 @@ ShellRoot {
   }
   Timer { id: end; interval: 500; onTriggered: { console.log("AFTER", LockController.locked, Quickshell.watchFiles); root.wipes() } }
   Component.onCompleted: {
-    console.log("URL", WallpaperController.fileUrl("~/a b#c?"), WallpaperController.fileUrl("/x~y/z"))
+    console.log("URL", WallpaperController.fileUrl("~/a b#c?"), WallpaperController.fileUrl("/x~y/z"), WallpaperController.fileUrl("~"))
     LockController.lock()
     console.log("LOCKED", LockController.locked, Quickshell.watchFiles)
     LockController.tryUnlock("any")
@@ -231,7 +231,7 @@ if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\
     cat "$TMP/ran"
     exit 1
 fi
-for want in "KEYS $keys .Switch Window, Windows & layout" 'PICKED 0 0' "URL file://$TMP/a%20b%23c%3F file:///x~y/z" 'WIPE false true true false false' 'TOO LATE false false' 'FLASH again cleared 5 0 0' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
+for want in "KEYS $keys .Switch Window, Windows & layout" 'PICKED 0 0' "URL file://$TMP/a%20b%23c%3F file:///x~y/z file://$TMP$" 'WIPE false true true false false' 'TOO LATE false false' 'FLASH again cleared 5 0 0' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 
