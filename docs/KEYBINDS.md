@@ -21,16 +21,15 @@ Regenerate with `scripts/gen-keybinds-doc.sh` after changing either file
 | Keys | Action |
 | :--- | :--- |
 | `Mod+V` | Clipboard Menu — `spawn-sh "ringo-shell call cliphist toggle"` |
-| `Mod+Shift+V` | Clipboard Menu — `spawn-sh "ringo-shell call cliphist toggle"` |
 | `Mod+Shift+C` | Wipe Clipboard — `spawn-sh "ringo-shell call cliphist wipe"` |
 | `Mod+Return` | Open a Terminal: foot — `spawn "foot"` |
 | `Mod+grave` | Scratchpad Terminal — `spawn-sh "scratchpad.sh"` |
 | `Mod+P` | Pick Screen Color — `spawn-sh "color-picker.sh"` |
 | `Mod+D` | Run Application Menu: ringo-shell — `spawn-sh "ringo-shell call appLauncher toggle"` |
-| `Mod+W` | Open Windows — `spawn-sh "ringo-shell call appLauncher mode windows"` |
-| `Mod+R` | Projects in tmux — `spawn-sh "ringo-shell call appLauncher mode projects"` |
-| `Mod+O` | Tmux Sessions — `spawn-sh "ringo-shell call appLauncher mode tmux"` |
-| `Mod+Shift+F` | Find a File — `spawn-sh "ringo-shell call appLauncher mode files"` |
+| `Mod+Alt+W` | Open Windows — `spawn-sh "ringo-shell call appLauncher mode windows"` |
+| `Mod+Alt+R` | Projects in tmux — `spawn-sh "ringo-shell call appLauncher mode projects"` |
+| `Mod+Alt+O` | Tmux Sessions — `spawn-sh "ringo-shell call appLauncher mode tmux"` |
+| `Mod+Alt+D` | Find a File — `spawn-sh "ringo-shell call appLauncher mode files"` |
 | `Mod+E` | Open File Manager: thunar — `spawn "thunar"` |
 | `Mod+B` | Open Browser: firefox — `spawn "firefox"` |
 | `Mod+Ctrl+C` | Control Center — `spawn-sh "ringo-shell call controlCenter toggle"` |
@@ -48,11 +47,9 @@ Regenerate with `scripts/gen-keybinds-doc.sh` after changing either file
 | Keys | Action |
 | :--- | :--- |
 | `Print` | `screenshot` |
-| `Mod+S` | `screenshot` |
 | `Ctrl+Print` | `screenshot-screen` |
 | `Alt+Print` | `screenshot-window` |
 | `Mod+F11` | Record Screen — `spawn-sh "record.sh"` |
-| `Mod+Shift+R` | Record Screen — `spawn-sh "record.sh"` |
 | `Mod+Shift+T` | Copy Text from the Screen (OCR) — `spawn-sh "grab.sh text"` |
 | `Mod+Shift+X` | Scan a QR Code on the Screen — `spawn-sh "grab.sh qr"` |
 | `Mod+Shift+Y` | Download the Copied Link — `spawn-sh "grab.sh link"` |
@@ -66,20 +63,22 @@ Regenerate with `scripts/gen-keybinds-doc.sh` after changing either file
 | `Mod+Space` | `toggle-window-floating` |
 | `Mod+Shift+Space` | `toggle-window-floating` |
 | `Mod+Tab` | `focus-workspace-previous` |
-| `Mod+Z` | `toggle-overview` |
-| `Mod+Alt+R` | `switch-preset-column-width` |
-| `Mod+F` | `fullscreen-window` |
-| `Mod+M` | `maximize-column` |
+| `Mod+O` | `toggle-overview` |
+| `Mod+R` | `switch-preset-column-width` |
+| `Mod+F` | `maximize-column` |
+| `Mod+Shift+F` | `fullscreen-window` |
 | `Mod+Alt+F` | `maximize-window-to-edges` |
 | `Mod+Ctrl+F` | `expand-column-to-available-width` |
 | `Mod+H` | `focus-column-left` |
 | `Mod+Left` | `focus-column-left` |
+| `Mod+A` | `focus-column-left` |
 | `Mod+J` | `focus-window-down` |
 | `Mod+Down` | `focus-window-down` |
 | `Mod+K` | `focus-window-up` |
 | `Mod+Up` | `focus-window-up` |
 | `Mod+L` | `focus-column-right` |
 | `Mod+Right` | `focus-column-right` |
+| `Mod+S` | `focus-column-right` |
 | `Mod+Ctrl+H` | `move-column-left` |
 | `Mod+Ctrl+A` | `move-column-left` |
 | `Mod+Ctrl+Left` | `move-column-left` |
@@ -97,11 +96,13 @@ Regenerate with `scripts/gen-keybinds-doc.sh` after changing either file
 | `Mod+Ctrl+End` | `move-column-to-last` |
 | `Mod+BracketLeft` | `consume-or-expel-window-left` |
 | `Mod+BracketRight` | `consume-or-expel-window-right` |
-| `Mod+Comma` | `focus-monitor-previous` |
-| `Mod+Period` | `focus-monitor-next` |
+| `Mod+Comma` | `consume-window-into-column` |
+| `Mod+Period` | `expel-window-from-column` |
+| `Mod+Alt+Comma` | `focus-monitor-previous` |
+| `Mod+Alt+Period` | `focus-monitor-next` |
 | `Mod+Shift+Comma` | `move-column-to-monitor-previous` |
 | `Mod+Shift+Period` | `move-column-to-monitor-next` |
-| `Mod+Alt+Shift+R` | `switch-preset-column-width-back` |
+| `Mod+Shift+R` | `switch-preset-column-width-back` |
 | `Mod+Ctrl+Shift+R` | `switch-preset-window-height` |
 | `Mod+Ctrl+R` | `reset-window-height` |
 | `Mod+C` | Center Column (Remapped) — `center-column` |
@@ -110,8 +111,8 @@ Regenerate with `scripts/gen-keybinds-doc.sh` after changing either file
 | `Mod+Equal` | `set-column-width "+10%"` |
 | `Mod+Shift+Minus` | `set-window-height "-10%"` |
 | `Mod+Shift+Equal` | `set-window-height "+10%"` |
-| `Mod+T` | `toggle-column-tabbed-display` |
-| `Mod+Alt+V` | `switch-focus-between-floating-and-tiling` |
+| `Mod+W` | `toggle-column-tabbed-display` |
+| `Mod+Shift+V` | `switch-focus-between-floating-and-tiling` |
 
 ## Workspaces
 

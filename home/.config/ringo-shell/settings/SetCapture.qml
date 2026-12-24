@@ -22,7 +22,7 @@ ColumnLayout {
   Section { text: "Screen recording" }
   Setting {
     label: "Folder"
-    hint: "Super+F11 or Super+Shift+R starts and stops it, and asks for the sound"
+    hint: "Super+F11 starts and stops it, and asks for the sound"
     Field { text: page.s.recordDir; placeholder: "~/Videos"; onAccepted: t => Config.set("recordDir", t.trim() || "~/Videos") }
   }
   Setting {
