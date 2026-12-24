@@ -27,11 +27,7 @@ Item {
     if (searchQuery.length === 0) return inSection
     return FuzzySearch.filterAndSort(inSection, searchQuery, "All")
   }
-
-  function setSearchText(t) {
-    searchQuery = t
-    selectedIndex = 0
-  }
+  onFilteredChanged: selectedIndex = 0
 
   function moveSelection(delta) {
     if (filtered.length === 0) return
@@ -115,7 +111,6 @@ Item {
     bindings = entries
     sectionNames = sections
     if (!sections.includes(activeSection)) activeSection = "All"
-    selectedIndex = 0
   }
 
   property string keybindPath: Quickshell.env("HOME") + "/.config/niri/keybinds.kdl"
@@ -247,7 +242,7 @@ Item {
             MouseArea {
               anchors.fill: parent
               cursorShape: Qt.PointingHandCursor
-              onClicked: { root.activeSection = modelData; root.selectedIndex = 0 }
+              onClicked: root.activeSection = modelData
             }
           }
         }

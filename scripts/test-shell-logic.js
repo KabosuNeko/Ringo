@@ -84,6 +84,22 @@ const dimmed = brightness => { let to; dim(brightness, 1000, v => to = v); retur
 assert.equal(dimmed(800), 100)
 assert.equal(dimmed(30), 30)
 
+// the idle steps stay 30 s apart and in order, whichever one is moved
+const idleKeys = ["idleDimSeconds", "idleLockSeconds", "idleScreenOffSeconds", "idleSuspendSeconds"]
+const setIdle = new Function("key", "seconds", "values", "writeConfigKeys", qml("Config.qml").match(/function setIdleTimer\(.*?\): void \{\n([^]*?)\n  \}\n/)[1])
+const idle = (start, key, seconds) => {
+  let to = null
+  setIdle(key, seconds, Object.fromEntries(idleKeys.map((k, i) => [k, start[i]])), changes => to = changes)
+  return to && idleKeys.map(k => to[k])
+}
+assert.deepEqual(idle([300, 600, 900, 1800], "dim", 1000), [1000, 1030, 1060, 1800])
+assert.deepEqual(idle([300, 600, 900, 1800], "lock", 200), [170, 200, 900, 1800])
+assert.deepEqual(idle([300, 600, 900, 0], "off", 100), [40, 70, 100, 0])
+assert.deepEqual(idle([300, 600, 900, 1800], "suspend", 60), [300, 600, 900, 930])
+assert.deepEqual(idle([300, 600, 900, 1800], "suspend", -5), [300, 600, 900, 0])
+assert.deepEqual(idle([300, 600, 900, 1800], "lock", 9e9), [300, 7200, 7230, 7260])
+assert.equal(idle([300, 600, 900, 1800], "other", 60), null)
+
 // the scripts Settings runs on files, in a scratch directory
 const { execFileSync } = require("node:child_process")
 const tmp = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "ringo-"))

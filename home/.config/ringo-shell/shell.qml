@@ -169,7 +169,7 @@ ShellRoot {
     function search(query: string): void {
       root.closeOverlays()
       box.keybindViewer = true
-      if (keybindViewerLoader.item) keybindViewerLoader.item.setSearchText(query)
+      if (keybindViewerLoader.item) keybindViewerLoader.item.searchQuery = query
     }
   }
 
@@ -545,9 +545,7 @@ function doctorReport(): string {
   property string focusedOutput: ""
   readonly property var barScreen: {
     const screens = Quickshell.screens
-    for (let i = 0; i < screens.length; i++)
-      if (screens[i].name === root.focusedOutput) return screens[i]
-    return screens.length > 0 ? screens[0] : null
+    return screens.find(s => s.name === root.focusedOutput) ?? screens[0] ?? null
   }
   Process {
     id: niriEvents
@@ -1786,7 +1784,6 @@ function doctorReport(): string {
   CalendarBox {
     id: calendarPopup
     screen: panelWindow.screen
-    datetimeItem: datetimeItem
     anchorY: Config.pillTopMargin + Math.round(box.height * box.dpi) + 5 * Config.dpiScale
   }
 
