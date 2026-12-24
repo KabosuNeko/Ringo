@@ -123,4 +123,42 @@ if ! printf '%s\n' "$out" | grep -q 'JS_OK'; then
     printf '%s\n' "$out"
     exit 1
 fi
+
+# The launcher itself: Enter acts on what is typed now, and on the address its card shows.
+mkdir -p "$TMP/bin" "$TMP/.config" "$TMP/.local/bin"
+cp -R "$REPO_DIR/home/.config/ringo-shell" "$TMP/.config/ringo-shell"
+for f in "$TMP/bin/xdg-open" "$TMP/.local/bin/grab.sh"; do
+    printf '#!/bin/sh\necho "$(basename "$0") $*" >>"$HOME/ran"\n' >"$f"
+done
+printf '#!/bin/sh\nprintf "/home/x/github.com\\0"\n' >"$TMP/bin/fd"
+chmod +x "$TMP/bin/"* "$TMP/.local/bin/grab.sh"
+cat >"$TMP/.config/ringo-shell/shell.qml" <<'EOF'
+import Quickshell
+import QtQuick
+
+ShellRoot {
+  AppLauncher { id: launcher; shown: true }
+  Timer {
+    interval: 500
+    running: true
+    onTriggered: {
+      launcher.setSearchText("scan qr")
+      launcher.launchSelected()
+      launcher.setSearchText("github.com")
+      late.start()
+    }
+  }
+  Timer { id: late; interval: 1000; onTriggered: { console.log("ROWS", launcher.filteredApps.length); launcher.launchSelected(); end.start() } }
+  Timer { id: end; interval: 500; onTriggered: { Qt.quit() } }
+}
+EOF
+out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
+    timeout 12 "$QS" -p "$TMP/.config/ringo-shell/shell.qml" 2>&1) || true
+printf 'grab.sh qr\nxdg-open http://github.com\n' >"$TMP/want"
+if [ "$(cat "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\n' "$out" | grep -q 'ROWS [1-9]'; then
+    printf '%s\n' "$out"
+    echo "FAIL launcher ran:"
+    cat "$TMP/ran"
+    exit 1
+fi
 printf 'shell js: ok\n'

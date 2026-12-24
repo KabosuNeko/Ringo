@@ -457,6 +457,11 @@ Item {
     }
 
     function launchSelected() {
+      // Enter right after the last letter: the rows are still those of the text before it
+      if (searchDebounce.running) {
+        searchDebounce.stop()
+        searchDebounce.triggered()
+      }
       if (mathResult !== null) {
         Quickshell.execDetached(["wl-copy", mathResult.result])
         Notifier.post("Calculated: " + mathResult.result,
@@ -466,7 +471,7 @@ Item {
         return
       }
 
-      if (specialAction !== null && (filteredApps.length === 0 || searchQuery.startsWith("?") || searchQuery.startsWith("http"))) {
+      if (specialAction !== null && (filteredApps.length === 0 || searchQuery.startsWith("?") || specialAction.type === "url")) {
         if (specialAction.type === "search") searchWeb(specialAction.query)
         else Quickshell.execDetached(["xdg-open", specialAction.target])
         root.closeRequested()
@@ -692,6 +697,7 @@ Item {
 
                     Text {
                         text: root.mathResult !== null ? root.mathResult.expression : (root.specialAction ? root.specialAction.title : "")
+                        textFormat: Text.PlainText
                         color: root.mathResult !== null ? Theme.fg4 : Theme.fg
                         font { family: Theme.fontFamily; pixelSize: root.mathResult !== null ? Theme.fontXs : Theme.fontSm; weight: root.mathResult !== null ? 500 : 600 }
                         elide: Text.ElideRight
@@ -800,6 +806,7 @@ Item {
 
                         Text {
                             text: modelData.name
+                            textFormat: Text.PlainText
                             color: Theme.fg
                             font { family: Theme.fontFamily; pixelSize: Theme.fontSm; weight: index === root.selectedIndex ? 700 : 500 }
                             elide: Text.ElideRight
@@ -807,6 +814,7 @@ Item {
                         }
                         Text {
                             text: modelData.comment
+                            textFormat: Text.PlainText
                             visible: text.length > 0
                             color: Theme.fg5
                             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
