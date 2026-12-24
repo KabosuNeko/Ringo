@@ -57,7 +57,8 @@ for (const [file, text] of [
   ["MediaPlayer.qml", "text: Media.track"], ["MediaPlayer.qml", "text: Media.artist"], ["LockScreen.qml", "text: Media.artist"],
   ["NotificationPopup.qml", "text: modelData.text"], ["shell.qml", "text: modelData.text"], ["TrayModule.qml", "text: root.hoveredTitle"],
   ["CcButtons.qml", ": WifiController.currentSsid"], ["CcButtons.qml", ": BluetoothController.currentDeviceName"],
-  ["PolkitPrompt.qml", "root.flow.message"], ["PolkitPrompt.qml", "root.flow.supplementaryMessage"], ["WallpaperSwitcher.qml", "text: fileBaseName"]]) {
+  ["PolkitPrompt.qml", "root.flow.message"], ["PolkitPrompt.qml", "root.flow.supplementaryMessage"], ["WallpaperSwitcher.qml", "text: fileBaseName"],
+  ["WeatherPopup.qml", "text: WeatherController.condition"], ["WeatherPopup.qml", "text: WeatherController.sunrise"], ["WeatherPopup.qml", "text: WeatherController.sunset"]]) {
   const at = qml(file).indexOf(text)
   assert.ok(at >= 0, file + ": " + text)
   assert.match(qml(file).slice(at, at + 420).split(/^\s*}$/m)[0], /textFormat: Text\.PlainText/, file + ": " + text)

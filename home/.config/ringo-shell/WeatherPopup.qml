@@ -112,6 +112,7 @@ PanelWindow {
           }
           Text {
             text: WeatherController.condition
+            textFormat: Text.PlainText
             color: Theme.fg4
             font.family: Theme.fontFamily
             font.pixelSize: weatherWindow.fontSizeBody * dpi
@@ -201,6 +202,7 @@ PanelWindow {
 
           Text {
             text: WeatherController.sunrise
+            textFormat: Text.PlainText
             color: weatherWindow.secondaryText
             font.family: Theme.fontFamily
             font.pixelSize: weatherWindow.fontSizeSmall * dpi
@@ -219,6 +221,7 @@ PanelWindow {
 
           Text {
             text: WeatherController.sunset
+            textFormat: Text.PlainText
             color: weatherWindow.secondaryText
             font.family: Theme.fontFamily
             font.pixelSize: weatherWindow.fontSizeSmall * dpi
