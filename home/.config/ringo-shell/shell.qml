@@ -1,4 +1,6 @@
 //@ pragma UseQApplication
+// niri calls a covered surface back once a second; past the default 100 ms Qt redraws the whole window for each call
+//@ pragma Env QT_WAYLAND_FRAME_CALLBACK_TIMEOUT = 0
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
