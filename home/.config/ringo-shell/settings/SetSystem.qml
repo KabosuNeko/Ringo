@@ -76,7 +76,8 @@ ColumnLayout {
   }
   Setting {
     label: "Computer name"
-    Field { text: page.host; onAccepted: t => { if (/^[A-Za-z0-9-]{1,63}$/.test(t)) page.run(["hostnamectl", "hostname", t]) } }
+    hint: "Applied on Enter; asks for the admin password"
+    Field { enterOnly: true; text: page.host; onAccepted: t => { if (/^[A-Za-z0-9-]{1,63}$/.test(t)) page.run(["hostnamectl", "hostname", t]) } }
   }
   Setting {
     label: "Language"

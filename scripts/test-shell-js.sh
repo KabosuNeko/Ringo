@@ -188,7 +188,8 @@ for want in ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 
-# Settings, in a second process: a picture is chosen and removed without a byte of the user's own changing.
+# Settings, in a second process: a picture is chosen and removed without a byte of the user's own changing;
+# a field that asks for a password applies on Enter only, the others also when left.
 head -c 100000 /dev/urandom >"$TMP/.pfp.png"
 cp "$TMP/.pfp.png" "$TMP/pfp.copy"
 printf '{\n  "displayPicture": "~/.pfp.png"\n}\n' >"$TMP/.config/ringo-shell/config.jsonc"
@@ -202,12 +203,35 @@ import QtQuick
 import "settings"
 
 ShellRoot {
+  id: root
   SetAccount { id: account }
+  Window {
+    id: win
+    visible: true
+    property string saved: "old"
+    Item { id: elsewhere }
+    Field { id: careful; enterOnly: true; text: win.saved; onAccepted: t => console.log("CAREFUL", t) }
+    Field { id: plain; text: "old"; onAccepted: t => console.log("PLAIN", t) }
+  }
+  function input(field: Item): Item { return Array.from(field.children).find(c => c instanceof TextInput) }
+  function fields(): void {
+    for (const field of [careful, plain]) {
+      input(field).forceActiveFocus()
+      console.log("FOCUS", input(field).activeFocus)
+      input(field).text = "new"
+      elsewhere.forceActiveFocus()
+    }
+    console.log("LEFT", careful.value, plain.value)
+    win.saved = "renamed"
+    console.log("FOLLOWS", careful.value)
+    input(careful).text = "entered"
+    input(careful).accepted()
+  }
   Timer {
     interval: 700; running: true; repeat: true
     property int step: 0
     onTriggered: [
-      () => { account.removePicture(); account.choosePicture() },
+      () => { root.fields(); account.removePicture(); account.choosePicture() },
       () => { console.log("CHOSEN", Config.displayPicture, account.ownShown); Quickshell.execDetached(["cp", account.ownPicture, Quickshell.env("HOME") + "/chosen"]) },
       () => account.removePicture(),
       () => { console.log("REMOVED", Config.displayPicture); Qt.quit() }
@@ -217,9 +241,11 @@ ShellRoot {
 EOF
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
     timeout 12 "$QS" -p "$TMP/.config/ringo-shell/settings-test.qml" 2>&1) || true
-for want in 'CHOSEN .*state/quickshell/ringo-shell/picture.png true' 'REMOVED ~/.pfp.png'; do
+for want in 'CHOSEN .*state/quickshell/ringo-shell/picture.png true' 'REMOVED ~/.pfp.png' \
+    'FOCUS true' 'PLAIN new' 'LEFT old new' 'FOLLOWS renamed' 'CAREFUL entered'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
+! printf '%s\n' "$out" | grep -q 'CAREFUL new' || { echo "FAIL leaving the field applied it"; exit 1; }
 [ "$(cat "$TMP/chosen")" = small ] || { echo "FAIL no picture of Ringo's own"; exit 1; }
 [ ! -e "$TMP/state/quickshell/ringo-shell/picture.png" ] || { echo "FAIL the copy outlived Remove"; exit 1; }
 [ "$(cksum <"$TMP/.pfp.png")" = "$(cksum <"$TMP/pfp.copy")" ] || { echo "FAIL ~/.pfp.png changed"; exit 1; }

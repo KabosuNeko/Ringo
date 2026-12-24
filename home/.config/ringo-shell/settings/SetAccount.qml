@@ -79,6 +79,7 @@ ColumnLayout {
     Field {
       text: page.fullName
       placeholder: "Your name"
+      enterOnly: true
       // chfn refuses these itself, but a silent refusal is a poor way to learn it
       onAccepted: t => {
         if (t.trim() === page.fullName || /[:,=\n]/.test(t)) return

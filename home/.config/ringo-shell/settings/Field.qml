@@ -1,13 +1,15 @@
 import QtQuick
 import qs
 
-// A one-line text box; `accepted` fires on Enter or when focus leaves with a changed text
+// A one-line text box; `accepted` fires on Enter or when focus leaves with a changed text (`enterOnly`: on Enter;
+// leaving puts the saved text back)
 Rectangle {
   id: root
 
   property string text
   property string placeholder
   property bool secret: false
+  property bool enterOnly: false
   // what is typed now, before it is accepted
   readonly property alias value: input.text
   function clear() { input.text = "" }
@@ -34,7 +36,11 @@ Rectangle {
     font.pixelSize: Theme.fontMd
     // focus stays: dropping it would leave the keyboard nowhere (nav.js walks on from here)
     onAccepted: root.accepted(text)
-    onActiveFocusChanged: if (!activeFocus && text !== root.text) root.accepted(text)
+    onActiveFocusChanged: {
+      if (activeFocus || text === root.text) return
+      if (root.enterOnly) text = Qt.binding(() => root.text)
+      else root.accepted(text)
+    }
     // Esc puts the saved text back; a second Esc goes on to the panel
     Keys.onEscapePressed: e => { e.accepted = text !== root.text; text = root.text }
   }
