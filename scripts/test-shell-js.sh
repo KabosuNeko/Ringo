@@ -124,14 +124,15 @@ if ! printf '%s\n' "$out" | grep -q 'JS_OK'; then
     exit 1
 fi
 
-# The launcher itself: Enter acts on what is typed now, and on the address its card shows.
+# The launcher itself: Enter acts on what is typed now, and on the address its card shows,
+# unless another row was picked or an app has that name.
 # The lock: no reload while it is on (it would crash the runtime or open the session), PAM ends it.
 mkdir -p "$TMP/bin" "$TMP/.config" "$TMP/.local/bin"
 cp -R "$REPO_DIR/home/.config/ringo-shell" "$TMP/.config/ringo-shell"
 for f in "$TMP/bin/xdg-open" "$TMP/.local/bin/grab.sh"; do
     printf '#!/bin/sh\necho "$(basename "$0") $*" >>"$HOME/ran"\n' >"$f"
 done
-printf '#!/bin/sh\nprintf "/home/x/github.com\\0"\n' >"$TMP/bin/fd"
+printf '#!/bin/sh\nprintf "/home/x/github.com\\0/home/x/b-github.com\\0"\n' >"$TMP/bin/fd"
 printf '#!/bin/sh\nexec sleep 20\n' | tee "$TMP/bin/systemd-inhibit" >"$TMP/bin/gdbus"
 chmod +x "$TMP/bin/"* "$TMP/.local/bin/grab.sh"
 # never the real PAM config: a wrong password counts towards a lockout
@@ -154,7 +155,15 @@ ShellRoot {
       late.start()
     }
   }
-  Timer { id: late; interval: 1000; onTriggered: { console.log("ROWS", launcher.filteredApps.length); launcher.launchSelected(); end.start() } }
+  Timer { id: late; interval: 1000; onTriggered: { console.log("ROWS", launcher.filteredApps.length); launcher.launchSelected()
+    launcher.selectedIndex = 1
+    launcher.launchSelected()
+    launcher.selectedIndex = 0
+    launcher.launchRow(launcher.filteredApps[0]) // a click
+    launcher.filteredApps = [{ name: "GitHub.com", key: "app", entry: { command: [], execute: () => console.log("APP") } }]
+    launcher.launchSelected()
+    end.start()
+  } }
   Timer { id: end; interval: 500; onTriggered: { console.log("AFTER", LockController.locked, Quickshell.watchFiles); Qt.quit() } }
   Component.onCompleted: {
     LockController.lock()
@@ -165,14 +174,14 @@ ShellRoot {
 EOF
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
     timeout 12 "$QS" -p "$TMP/.config/ringo-shell/shell.qml" 2>&1) || true
-printf 'grab.sh qr\nxdg-open http://github.com\n' >"$TMP/want"
-if [ "$(cat "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\n' "$out" | grep -q 'ROWS [1-9]'; then
+printf 'grab.sh qr\nxdg-open http://github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/github.com\n' | sort >"$TMP/want" # detached, so in any order
+if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\n' "$out" | grep -q 'ROWS [1-9]'; then
     printf '%s\n' "$out"
     echo "FAIL launcher ran:"
     cat "$TMP/ran"
     exit 1
 fi
-for want in 'LOCKED true false' 'AFTER false true'; do
+for want in ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 printf 'shell js: ok\n'

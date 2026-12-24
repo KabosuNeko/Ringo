@@ -471,15 +471,21 @@ Item {
         return
       }
 
-      if (specialAction !== null && (filteredApps.length === 0 || searchQuery.startsWith("?") || specialAction.type === "url")) {
+      // an address wins, unless another row was picked or an app has that very name (draw.io)
+      const first = filteredApps[0]
+      const addressFirst = specialAction?.type === "url" && selectedIndex === 0
+        && !(first?.entry && first.name.toLowerCase() === searchQuery.trim().toLowerCase())
+      if (specialAction !== null && (filteredApps.length === 0 || searchQuery.startsWith("?") || addressFirst)) {
         if (specialAction.type === "search") searchWeb(specialAction.query)
         else Quickshell.execDetached(["xdg-open", specialAction.target])
         root.closeRequested()
         return
       }
 
-      if (filteredApps.length === 0) return
-      const row = filteredApps[selectedIndex]
+      if (filteredApps.length > 0) launchRow(filteredApps[selectedIndex])
+    }
+
+    function launchRow(row) {
       if (mode !== "apps") {
         openListRow(row)
       } else if (row.file) {
@@ -843,7 +849,7 @@ Item {
                     onExited: hovered = false
                     onClicked: {
                         root.selectedIndex = index
-                        root.launchSelected()
+                        root.launchRow(root.filteredApps[index])
                     }
                 }
               }
