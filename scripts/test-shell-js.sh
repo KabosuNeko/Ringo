@@ -147,6 +147,7 @@ import QtQuick
 
 ShellRoot {
   AppLauncher { id: launcher; shown: true }
+  function said(when: string): void { console.log(when, launcher.cardHint) }
   Timer {
     interval: 500
     running: true
@@ -158,11 +159,20 @@ ShellRoot {
     }
   }
   Timer { id: late; interval: 1000; onTriggered: { console.log("ROWS", launcher.filteredApps.length); launcher.launchSelected()
-    launcher.selectedIndex = 1
+    said("CARD")
+    launcher.moveSelection(1)
+    said("ROW")
     launcher.launchSelected()
-    launcher.selectedIndex = 0
+    launcher.moveSelection(1)
+    launcher.launchSelected()
+    launcher.moveSelection(1)
+    said("AGAIN")
     launcher.launchRow(launcher.filteredApps[0]) // a click
+    launcher.filteredApps = [launcher.filteredApps[1]]
+    launcher.moveSelection(1) // the only result
+    launcher.launchSelected()
     launcher.filteredApps = [{ name: "GitHub.com", key: "app", entry: { command: [], execute: () => console.log("APP") } }]
+    said("NAMED")
     launcher.launchSelected()
     launcher.launchCard() // a click on the address
     end.start()
@@ -177,14 +187,14 @@ ShellRoot {
 EOF
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
     timeout 12 "$QS" -p "$TMP/.config/ringo-shell/shell.qml" 2>&1) || true
-printf 'grab.sh qr\nxdg-open http://github.com\nxdg-open http://github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/github.com\n' | sort >"$TMP/want" # detached, so in any order
+printf 'grab.sh qr\nxdg-open http://github.com\nxdg-open http://github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/github.com\nxdg-open /home/x/github.com\n' | sort >"$TMP/want" # detached, so in any order
 if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\n' "$out" | grep -q 'ROWS [1-9]'; then
     printf '%s\n' "$out"
     echo "FAIL launcher ran:"
     cat "$TMP/ran"
     exit 1
 fi
-for want in ': APP' 'LOCKED true false' 'AFTER false true'; do
+for want in 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 

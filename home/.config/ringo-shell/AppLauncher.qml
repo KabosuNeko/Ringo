@@ -144,6 +144,11 @@ Item {
     readonly property var mathResult: mode === "apps" ? Calc.evaluateMath(searchQuery) : null
     readonly property var specialAction: mode === "apps" ? getSpecialAction(searchQuery) : null
     readonly property bool hasSpecialCard: mathResult !== null || specialAction !== null
+    // -1 is the card above the rows: an address, or a search asked for with "?"
+    readonly property bool cardSelected: hasSpecialCard
+        && (mathResult !== null || filteredApps.length === 0 || selectedIndex < 0)
+    readonly property string cardHint: specialAction === null ? ""
+        : (cardSelected ? "Press Enter to " : "Click to ") + (specialAction.type === "url" ? "open in browser" : "search")
 
 
     function getSpecialAction(text) {
@@ -156,7 +161,6 @@ Item {
             return {
                 type: "search",
                 title: "Search Web: " + (q.length > 0 ? "\"" + q + "\"" : "..."),
-                subtitle: "Press Enter to search",
                 icon: "\uf002",
                 query: q
             }
@@ -167,7 +171,6 @@ Item {
             return {
                 type: "url",
                 title: "Open URL: " + t,
-                subtitle: "Press Enter to open in browser",
                 icon: "\uf0c1",
                 target: url
             }
@@ -178,7 +181,6 @@ Item {
             return {
                 type: "search",
                 title: "Search Web: \"" + t + "\"",
-                subtitle: "Press Enter to search",
                 icon: "\uf002",
                 query: t
             }
@@ -187,7 +189,22 @@ Item {
         return null
     }
 
-    onFilteredAppsChanged: selectedIndex = 0
+    onFilteredAppsChanged: resetSelection()
+
+    // asked again, not read from specialAction: its binding may still hold the answer for the rows before these
+    function resetSelection(): void {
+        const card = mode === "apps" && filteredApps.length > 0 ? getSpecialAction(searchQuery) : null
+        const first = filteredApps[0]
+        const named = first?.entry && first.name.toLowerCase() === searchQuery.trim().toLowerCase() // an app called draw.io
+        selectedIndex = card && !named ? -1 : 0
+    }
+
+    function moveSelection(delta: int): void {
+        const top = specialAction !== null ? -1 : 0
+        const count = filteredApps.length - top
+        if (filteredApps.length > 0) selectedIndex = top + (selectedIndex - top + delta + count) % count
+        appList.positionViewAtIndex(Math.max(0, selectedIndex), ListView.Contain)
+    }
     onActiveCategoryChanged: searchDebounce.restart()
 
     Connections {
@@ -209,7 +226,6 @@ Item {
         searchInput.text = initialQuery
         resultType = initialMode === "files" ? "Files" : "All"
         searchDebounce.triggered()
-        selectedIndex = 0
         searchInput.forceActiveFocus()
     }
 
@@ -462,12 +478,7 @@ Item {
         searchDebounce.stop()
         searchDebounce.triggered()
       }
-      // an address wins, unless another row was picked or an app has that very name (draw.io)
-      const first = filteredApps[0]
-      const addressFirst = specialAction?.type === "url" && selectedIndex === 0
-        && !(first?.entry && first.name.toLowerCase() === searchQuery.trim().toLowerCase())
-      if (mathResult !== null
-          || (specialAction !== null && (filteredApps.length === 0 || searchQuery.startsWith("?") || addressFirst))) launchCard()
+      if (cardSelected) launchCard()
       else if (filteredApps.length > 0) launchRow(filteredApps[selectedIndex])
     }
 
@@ -573,16 +584,10 @@ Item {
 
                     Keys.onPressed: (event) => {
                         if (event.key === Qt.Key_Down) {
-                            if (root.filteredApps.length > 0)
-                                root.selectedIndex = (root.selectedIndex + 1) % root.filteredApps.length
-                            appList.positionViewAtIndex(root.selectedIndex, ListView.Contain)
+                            root.moveSelection(1)
                             event.accepted = true
                         } else if (event.key === Qt.Key_Up) {
-                            if (root.filteredApps.length > 0)
-                                root.selectedIndex = root.selectedIndex <= 0
-                                    ? root.filteredApps.length - 1
-                                    : root.selectedIndex - 1
-                            appList.positionViewAtIndex(root.selectedIndex, ListView.Contain)
+                            root.moveSelection(-1)
                             event.accepted = true
                         } else if (event.key === Qt.Key_Tab && event.modifiers & Qt.ControlModifier) {
                             if (root.mode === "apps") root.cycleFilter()
@@ -673,7 +678,7 @@ Item {
             radius: Theme.radiusLg
             color: root.mathResult !== null ? Theme.accentSoft : Theme.chipBgHover
             border.width: 1
-            border.color: root.mathResult !== null ? Theme.accent : Theme.cardBorder
+            border.color: root.cardSelected ? Theme.accent : Theme.cardBorder
             clip: true
             Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easeOut } }
 
@@ -711,7 +716,7 @@ Item {
                     }
 
                     Text {
-                        text: root.mathResult !== null ? ("= " + root.mathResult.result) : (root.specialAction ? root.specialAction.subtitle : "")
+                        text: root.mathResult !== null ? ("= " + root.mathResult.result) : root.cardHint
                         color: root.mathResult !== null ? Theme.accent : Theme.fg5
                         font { family: Theme.fontFamily; pixelSize: root.mathResult !== null ? Theme.fontLg : Theme.fontXs; weight: root.mathResult !== null ? 700 : 400 }
                         elide: Text.ElideRight
@@ -732,7 +737,7 @@ Item {
                         anchors.centerIn: parent
                         text: root.mathResult !== null ? "↵ Copy"
                             : root.specialAction !== null
-                                ? (root.specialAction.type === "url" ? "↵ Open" : "↵ Search")
+                                ? (root.cardSelected ? "↵ " : "") + (root.specialAction.type === "url" ? "Open" : "Search")
                                 : (root.currentRow && (root.currentRow.file || root.currentRow.web) ? "↵ Open" : "↵ Launch")
                         color: root.mathResult !== null ? Theme.bg : Theme.fg
                         font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
@@ -881,7 +886,7 @@ Item {
                 }
                 Text {
                     text: root.mathResult !== null ? "Copy"
-                        : root.specialAction !== null
+                        : root.cardSelected
                             ? (root.specialAction.type === "url" ? "Open" : "Search")
                             : (root.mode !== "apps" || (root.currentRow && (root.currentRow.file || root.currentRow.web)) ? "Open" : "Launch")
                     color: Theme.fg5
