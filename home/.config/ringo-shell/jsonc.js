@@ -46,15 +46,20 @@ function edit(text, changes) {
     let next = text
     for (const key in changes) {
         const serialized = JSON.stringify(changes[key])
-        // Only a key that starts a line (never one inside a comment); a string
-        // value may hold commas. Every duplicate is rewritten: JSON.parse keeps the last.
-        const pattern = new RegExp('^(\\s*"' + key + '"\\s*:\\s*)("(?:[^"\\\\\\n]|\\\\.)*"|[^,\\n}]+)', "gm")
-        if (pattern.test(next)) {
-            pattern.lastIndex = 0
-            next = next.replace(pattern, (match, head) => head + serialized)
+        // Only a key that starts a line; a string value may hold commas. Found in the text
+        // without its comments, whose indexes are the same. Every duplicate is rewritten:
+        // JSON.parse keeps the last.
+        const pattern = new RegExp('^(\\s*"' + key + '"\\s*:\\s*)("(?:[^"\\\\\\n]|\\\\.)*"|[^,\\n}]*[^,\\s}])', "gm")
+        const bare = stripComments(next)
+        let out = "", done = 0
+        for (let m = pattern.exec(bare); m; m = pattern.exec(bare)) {
+            out += next.slice(done, m.index + m[1].length) + serialized
+            done = pattern.lastIndex
+        }
+        if (done > 0) {
+            next = out + next.slice(done)
             continue
         }
-        const bare = stripComments(next)
         const close = bare.lastIndexOf("}")
         if (close < 0) return null
         const end = bare.slice(0, close).replace(/\s+$/, "").length // after the last value, before a comment on it

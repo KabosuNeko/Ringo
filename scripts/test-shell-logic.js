@@ -17,6 +17,11 @@ for (const t of [text, '{\n  "a": 1 // one\n}\n', "{}", "{\n}\n", '{ "a": 1 }\n/
   assert.deepEqual(parse(edit(t, { b: 'x, "y"', c: 2 })), { ...parse(t), b: 'x, "y"', c: 2 }, t)
 assert.match(edit('{\n  "a": 1 // one\n}\n', { b: 2 }), /"a": 1, \/\/ one\n/)
 assert.equal(edit("", { a: 1 }), null)
+// a comment between a value and its comma, and a key that is only in a block comment
+assert.equal(edit('{\n  "a": 1 // x, y\n}\n', { a: 2 }), '{\n  "a": 2 // x, y\n}\n')
+assert.equal(edit('{\n  "a": 1 /* x, y */,\n  "b": 3\n}\n', { a: 2 }), '{\n  "a": 2 /* x, y */,\n  "b": 3\n}\n')
+assert.deepEqual(parse(edit('{\n  /*\n  "a": 1,\n  */\n  "b": 3\n}\n', { a: 2 })), { a: 2, b: 3 })
+assert.deepEqual(parse(edit('{\n  "a": 1,\n  "a": "x, }",\n  "b": 3 }', { a: 22, b: 4 })), { a: 22, b: 4 })
 
 const N = load("notifications.js", "enqueue", "oldest", "update", "title", "withinHours")
 const entry = (_id, critical = false) => ({ _id, critical })
