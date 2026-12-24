@@ -1,13 +1,12 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "nmcli.js" as Nm
 
-// Wired / VPN state from nmcli for SettingsPanel. Wi-Fi and Bluetooth have
-// their own controllers; this only fills the two rows the shell otherwise cannot see.
+// The VPN row of the Network page, from nmcli.
 Scope {
   id: model
 
-  property var ethernetDevices: []
   property var vpnConnections: []
   property int vpnIndex: 0
   property bool networkBusy: false
@@ -17,38 +16,8 @@ Scope {
     if (model.networkBusy) return
     model.networkBusy = true
     model.networkError = ""
-    networkDevices.running = true
+    networkConnections.running = true
     networkTimeout.restart()
-  }
-
-  // `nmcli -t` separates fields with ':' and escapes ':' and '\' inside a
-  // field with '\', so a VPN named "work:hn" arrives as "work\:hn".
-  function splitTerse(line: string): var {
-    const fields = [""]
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i]
-      if (c === "\\" && i + 1 < line.length) fields[fields.length - 1] += line[++i]
-      else if (c === ":") fields.push("")
-      else fields[fields.length - 1] += c
-    }
-    return fields
-  }
-
-  function parseNetworkDevices(text): void {
-    const rows = []
-    const lines = text.split("\n")
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim()
-      if (line.length === 0) continue
-      const parts = model.splitTerse(line)
-      if (parts.length < 3 || parts[1] !== "ethernet") continue
-      rows.push({
-        device: parts[0],
-        state: parts[2],
-        connection: parts.length > 3 ? parts[3] : ""
-      })
-    }
-    model.ethernetDevices = rows
   }
 
   function parseNetworkConnections(text): void {
@@ -57,7 +26,7 @@ Scope {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim()
       if (line.length === 0) continue
-      const parts = model.splitTerse(line)
+      const parts = Nm.nmFields(line)
       if (parts.length < 2) continue
       if (parts[1] !== "vpn" && parts[1] !== "wireguard") continue
       rows.push({
@@ -68,34 +37,6 @@ Scope {
     }
     model.vpnConnections = rows
     if (model.vpnIndex >= rows.length) model.vpnIndex = 0
-  }
-
-  function ethernetActive(): bool {
-    for (let i = 0; i < model.ethernetDevices.length; i++)
-      if (model.ethernetDevices[i].state === "connected") return true
-    return false
-  }
-
-  function ethernetLabel(): string {
-    if (model.ethernetDevices.length === 0)
-      return model.networkError.length > 0 ? "Unavailable" : "Not present"
-    for (let i = 0; i < model.ethernetDevices.length; i++) {
-      const dev = model.ethernetDevices[i]
-      if (dev.state === "connected")
-        return dev.connection.length > 0 ? dev.connection : "Connected"
-    }
-    const first = model.ethernetDevices[0]
-    return first.state === "unavailable" ? "Unavailable" : "Disconnected"
-  }
-
-  function toggleEthernet(): void {
-    const dev = model.ethernetDevices[0]
-    if (!dev) return
-    model.runNetworkAction([
-      "nmcli", "device",
-      model.ethernetActive() ? "disconnect" : "connect",
-      dev.device
-    ])
   }
 
   function activeVpn(): var {
@@ -138,30 +79,9 @@ Scope {
     id: networkTimeout
     interval: 5000
     onTriggered: {
-      if (networkDevices.running) networkDevices.running = false
-      if (networkConnections.running) networkConnections.running = false
+      networkConnections.running = false
       model.networkBusy = false
       model.networkError = "NetworkManager did not respond"
-    }
-  }
-
-  Process {
-    id: networkDevices
-    command: ["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"]
-    environment: ({ LC_ALL: "C" })
-    stdout: StdioCollector { id: networkDevicesOut; waitForEnd: true }
-    stderr: StdioCollector { id: networkDevicesErr; waitForEnd: true }
-
-    onExited: (code, status) => {
-      networkTimeout.stop()
-      if (code !== 0) {
-        model.networkError = networkDevicesErr.text.trim() || ("nmcli exited with " + code)
-        model.networkBusy = false
-        return
-      }
-      model.parseNetworkDevices(networkDevicesOut.text)
-      networkConnections.running = true
-      networkTimeout.restart()
     }
   }
 

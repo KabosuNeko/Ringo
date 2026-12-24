@@ -26,8 +26,7 @@ Singleton {
 
   // the query only defeats the image cache: a reload shows a file edited in place
   property int revision: 0
-  readonly property string source: path === "" ? ""
-    : "file://" + path.split("/").map(encodeURIComponent).join("/") + "?v=" + revision
+  readonly property string source: path === "" ? "" : fileUrl(path) + "?v=" + revision
 
   // apply() calls arriving while busy are coalesced
   property string pendingPath: ""
@@ -35,7 +34,12 @@ Singleton {
   onSlideshowEnabledChanged: StateStore.set("wallpaper.slideshow", slideshowEnabled)
 
   function expand(path: string): string {
-    return path.startsWith("~/") ? home + path.slice(1) : path
+    return path === "~" || path.startsWith("~/") ? home + path.slice(1) : path
+  }
+
+  // a '#' or '?' in a path would end it there, and Qt.resolvedUrl() leaves them as they are
+  function fileUrl(path: string): string {
+    return "file://" + expand(path).split("/").map(encodeURIComponent).join("/")
   }
 
   function setMode(mode: string): void {

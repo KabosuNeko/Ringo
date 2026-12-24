@@ -3,12 +3,13 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 
+// This month. clock is shell.qml's, resolved through the context chain
 PanelWindow {
-
   readonly property real dpi: Config.dpiScale
   property real anchorY: 0
   property bool shown: false
-  property var datetimeItem: null
+  readonly property int year: clock.date.getFullYear()
+  readonly property int month: clock.date.getMonth()
 
   visible: shown && !LockController.locked
   WlrLayershell.layer: WlrLayershell.Overlay
@@ -39,7 +40,7 @@ PanelWindow {
       height: 25 * dpi
       Item { Layout.fillWidth: true }
       Text {
-        text: datetimeItem ? (datetimeItem.monthNames[datetimeItem.viewMonth] + " " + datetimeItem.viewYear) : ""
+        text: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][month] + " " + year
         color: Theme.fg
         font { family: Theme.fontFamily; pixelSize: 11 * dpi; weight: 600 }
         font.letterSpacing: 0.5
@@ -55,7 +56,7 @@ PanelWindow {
       anchors.horizontalCenter: parent.horizontalCenter
       columnSpacing: 4 * dpi
       Repeater {
-        model: datetimeItem ? datetimeItem.dayNames : null
+        model: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
         Text {
           width: 25 * dpi; text: modelData; color: Theme.fg5
           font { family: Theme.fontFamily; pixelSize: 8 * dpi; weight: 600 }
@@ -73,20 +74,14 @@ PanelWindow {
       anchors.horizontalCenter: parent.horizontalCenter
       columnSpacing: 4 * dpi; rowSpacing: 2 * dpi
       Repeater {
-        model: datetimeItem ? datetimeItem.firstDayOfMonth(datetimeItem.viewYear, datetimeItem.viewMonth) : 0
+        model: new Date(year, month, 1).getDay()
         Item { width: 26 * dpi; height: 22 * dpi }
       }
       Repeater {
-        model: datetimeItem ? datetimeItem.daysInMonth(datetimeItem.viewYear, datetimeItem.viewMonth) : 0
+        model: new Date(year, month + 1, 0).getDate()
         delegate: Rectangle {
           width: 26 * dpi; height: 22 * dpi; radius: 6 * dpi
-          property bool isToday: {
-            var today = new Date()
-            return datetimeItem
-              && index + 1 === today.getDate()
-              && datetimeItem.viewMonth === today.getMonth()
-              && datetimeItem.viewYear === today.getFullYear()
-          }
+          readonly property bool isToday: index + 1 === clock.date.getDate()
           color: isToday ? Theme.accent : "transparent"
           Text {
             anchors.centerIn: parent

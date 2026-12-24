@@ -9,7 +9,7 @@ REPO_DIR=$(cd -- "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
-for f in markup.js calc.js battery.js media.js outputs.js weather.js system.js WiredVpnModel.qml; do
+for f in markup.js calc.js battery.js media.js outputs.js weather.js system.js nmcli.js WiredVpnModel.qml; do
     cp "$REPO_DIR/home/.config/ringo-shell/$f" "$TMP/"
 done
 
@@ -23,6 +23,7 @@ import "media.js" as Media
 import "outputs.js" as Outputs
 import "weather.js" as Weather
 import "system.js" as System
+import "nmcli.js" as Nm
 
 ShellRoot {
   WiredVpnModel { id: wired }
@@ -52,8 +53,8 @@ ShellRoot {
     eq("functions are refused", calc("=(()=>42)()"), null)
     eq("other Math calls are refused", calc("=Math.max(1,9)"), null)
 
-    eq("nmcli escaped colon", JSON.stringify(wired.splitTerse("work\\:hn:vpn:")), '["work:hn","vpn",""]')
-    eq("nmcli escaped backslash", JSON.stringify(wired.splitTerse("a\\\\:b")), '["a\\\\","b"]')
+    eq("nmcli escaped colon", JSON.stringify(Nm.nmFields("work\\:hn:vpn:")), '["work:hn","vpn",""]')
+    eq("nmcli escaped backslash", JSON.stringify(Nm.nmFields("a\\\\:b")), '["a\\\\","b"]')
     wired.parseNetworkConnections("work\\:hn:vpn:wg0\nhome:802-11-wireless:\n")
     eq("vpn name keeps its colon", wired.vpnConnections.length === 1 && wired.vpnConnections[0].name, "work:hn")
 
@@ -199,6 +200,12 @@ ShellRoot {
   function wipes(): void {
     flashes()
     console.log("KEYS", viewer.bindings.length, viewer.bindings.filter(b => b.keys === "Alt+Tab").map(b => b.label + ", " + b.section))
+    viewer.moveSelection(-1)
+    viewer.searchQuery = "clipboard"
+    const typed = viewer.selectedIndex
+    viewer.moveSelection(1)
+    viewer.activeSection = "System"
+    console.log("PICKED", typed, viewer.selectedIndex)
     console.log("WIPE", CliphistModel.wipe(), CliphistModel.wipeArmed, CliphistModel.wipe(), CliphistModel.wipeArmed, CliphistModel.wipe())
     later.createObject(this, { interval: 2300 }).triggered.connect(() => {
       console.log("TOO LATE", CliphistModel.wipeArmed, CliphistModel.wipe())
@@ -207,6 +214,7 @@ ShellRoot {
   }
   Timer { id: end; interval: 500; onTriggered: { console.log("AFTER", LockController.locked, Quickshell.watchFiles); root.wipes() } }
   Component.onCompleted: {
+    console.log("URL", WallpaperController.fileUrl("~/a b#c?"), WallpaperController.fileUrl("/x~y/z"), WallpaperController.fileUrl("~"))
     LockController.lock()
     console.log("LOCKED", LockController.locked, Quickshell.watchFiles)
     LockController.tryUnlock("any")
@@ -223,7 +231,7 @@ if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\
     cat "$TMP/ran"
     exit 1
 fi
-for want in "KEYS $keys .Switch Window, Windows & layout" 'WIPE false true true false false' 'TOO LATE false false' 'FLASH again cleared 5 0 0' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
+for want in "KEYS $keys .Switch Window, Windows & layout" 'PICKED 0 0' "URL file://$TMP/a%20b%23c%3F file:///x~y/z file://$TMP$" 'WIPE false true true false false' 'TOO LATE false false' 'FLASH again cleared 5 0 0' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 
@@ -250,6 +258,7 @@ ShellRoot {
     visible: true
     property string saved: "old"
     Item { id: elsewhere }
+    KeybindViewer { id: viewer; shown: true }
     Field { id: careful; enterOnly: true; text: win.saved; onAccepted: t => console.log("CAREFUL", t) }
     Field { id: plain; text: "old"; onAccepted: t => console.log("PLAIN", t) }
   }
@@ -281,6 +290,8 @@ ShellRoot {
   }
   function input(field: Item): Item { return Array.from(field.children).find(c => c instanceof TextInput) }
   function fields(): void {
+    viewer.forceActiveFocus()
+    console.log("TYPES", win.activeFocusItem instanceof TextInput) // Mod+/ opens ready to search
     for (const field of [careful, plain]) {
       input(field).forceActiveFocus()
       console.log("FOCUS", input(field).activeFocus)
@@ -309,7 +320,7 @@ EOF
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
     timeout 20 "$QS" -p "$TMP/.config/ringo-shell/settings-test.qml" 2>&1) || true
 for want in 'CHOSEN .*state/quickshell/ringo-shell/picture.png true' 'REMOVED ~/.pfp.png' \
-    'CONTRAST' 'KEPT #dadada #c4c4c4 #9e9e9e #a0a0ff 0.80 0.76' 'FOCUS true' 'PLAIN new' 'LEFT old new' 'FOLLOWS renamed' 'CAREFUL entered'; do
+    'CONTRAST' 'KEPT #dadada #c4c4c4 #9e9e9e #a0a0ff 0.80 0.76' 'TYPES true' 'FOCUS true' 'PLAIN new' 'LEFT old new' 'FOLLOWS renamed' 'CAREFUL entered'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 ! printf '%s\n' "$out" | grep -q 'CAREFUL new' || { echo "FAIL leaving the field applied it"; exit 1; }

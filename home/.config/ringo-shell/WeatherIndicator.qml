@@ -9,7 +9,6 @@ Item {
 
   property string weatherFg: Theme.fg4
   property int fontSize: Theme.fontXs * Config.pillScale
-  property bool clickable: true
   property bool showUnit: true
 
   Row {
@@ -35,8 +34,7 @@ Item {
 
   MouseArea {
     anchors.fill: parent
-    enabled: root.clickable
-    cursorShape: root.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+    cursorShape: Qt.PointingHandCursor
     onClicked: root.toggleWeather()
   }
 }

@@ -21,6 +21,11 @@ while [ "$early" -lt 5 ]; do
     case $status in 0|130|143) exit 0 ;; esac
     if [ $((SECONDS - started)) -lt 10 ]; then early=$((early + 1)); else early=0; fi
     sleep "${RINGO_RESTART_DELAY:-1}"
+    # it died with its niri: started again, it would come up in the next session, next to that one's own shell
+    if [ -n "$NIRI_SOCKET" ] && ! niri msg version >/dev/null 2>&1; then
+        echo "ringo-shell: its niri is gone; not starting again" >&2
+        exit "$status"
+    fi
 done
 echo "ringo-shell: exited $early times within 10 seconds of starting; giving up" >&2
 exit "$status"

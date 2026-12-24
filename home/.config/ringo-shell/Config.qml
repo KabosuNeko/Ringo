@@ -269,6 +269,7 @@ Singleton {
   }
 
   function writeConfigKeys(changes: var): bool {
+    for (const key in changes) values[key] = changes[key]
     root.pendingValues = root.mergeValues(root.pendingValues, changes)
     if (root.configWriting) return true
     return root.flushConfig()
@@ -286,48 +287,33 @@ Singleton {
       avoidDuplicateNotifications: avoidDuplicate,
       osdDuration: osd
     })
-    values.notificationDisplayTime = display
-    values.maxNotificationsInStack = stored
-    values.avoidDuplicateNotifications = avoidDuplicate
-    values.osdDuration = osd
   }
 
-  // Keep dim < lock < screen-off < suspend. Changing an earlier timer pushes
+  // Keep dim < lock < screen-off < suspend, 30 s apart. Changing an earlier timer pushes
   // the later ones; changing a later one pulls the earlier ones back.
   function setIdleTimer(key: string, seconds: int): void {
     let dim = values.idleDimSeconds
     let lock = values.idleLockSeconds
     let off = values.idleScreenOffSeconds
     let suspend = values.idleSuspendSeconds
-    const value = Math.round(seconds)
-
-    if (key === "dim") dim = Math.max(30, Math.min(3600, value))
-    else if (key === "lock") lock = Math.max(60, Math.min(7200, value))
-    else if (key === "off") off = Math.max(90, Math.min(21600, value))
-    else if (key === "suspend")
-      suspend = value <= 0 ? 0 : Math.max(120, Math.min(86400, value))
-    else return
 
     if (key === "dim") {
-      lock = Math.max(lock, dim + 30)
-      off = Math.max(off, lock + 30)
-      if (suspend > 0) suspend = Math.max(suspend, off + 30)
+      dim = Math.min(3600, seconds)
     } else if (key === "lock") {
+      lock = Math.max(60, Math.min(7200, seconds))
       dim = Math.min(dim, lock - 30)
-      off = Math.max(off, lock + 30)
-      if (suspend > 0) suspend = Math.max(suspend, off + 30)
     } else if (key === "off") {
+      off = Math.max(90, Math.min(21600, seconds))
       lock = Math.min(lock, off - 30)
       dim = Math.min(dim, lock - 30)
-      if (suspend > 0) suspend = Math.max(suspend, off + 30)
-    } else if (suspend > 0) {
-      suspend = Math.max(suspend, off + 30)
-    }
+    } else if (key === "suspend") {
+      suspend = Math.min(86400, seconds)
+    } else return
 
     dim = Math.max(30, dim)
     lock = Math.max(dim + 30, lock)
     off = Math.max(lock + 30, off)
-    if (suspend > 0) suspend = Math.max(off + 30, suspend)
+    suspend = suspend > 0 ? Math.max(off + 30, suspend) : 0 // 0: never
 
     writeConfigKeys({
       idleDimSeconds: dim,
@@ -335,10 +321,6 @@ Singleton {
       idleScreenOffSeconds: off,
       idleSuspendSeconds: suspend
     })
-    values.idleDimSeconds = dim
-    values.idleLockSeconds = lock
-    values.idleScreenOffSeconds = off
-    values.idleSuspendSeconds = suspend
   }
 
   function setNightLight(low: int, high: int, gamma: real): void {
@@ -351,8 +333,5 @@ Singleton {
       nightLightHighTemperature: hi,
       nightLightGamma: g
     })
-    values.nightLightLowTemperature = lo
-    values.nightLightHighTemperature = hi
-    values.nightLightGamma = g
   }
 }

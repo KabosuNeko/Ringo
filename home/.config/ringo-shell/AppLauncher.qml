@@ -57,6 +57,23 @@ Item {
     signal closeRequested()
     signal settingsRequested(string page)
 
+    component KeyHint: RowLayout {
+        id: hint
+        property string key
+        property int keyWidth: 20
+        property string action
+        spacing: 4
+        Rectangle {
+            radius: Theme.radiusXs
+            color: Theme.chipBg
+            border.width: 1
+            border.color: Theme.cardBorder
+            implicitWidth: hint.keyWidth; implicitHeight: 14
+            Text { anchors.centerIn: parent; text: hint.key; color: Theme.fg4; font { pixelSize: Theme.fontXs; weight: 600 } }
+        }
+        Text { text: hint.action; color: Theme.fg5; font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 } }
+    }
+
     width: 420
     height: 384
     visible: opacity > 0
@@ -878,51 +895,16 @@ Item {
 
             Item { Layout.fillWidth: true }
 
-            RowLayout {
-                spacing: 4
-                Rectangle {
-                    radius: Theme.radiusXs
-                    color: Theme.chipBg
-                    border.width: 1
-                    border.color: Theme.cardBorder
-                    implicitWidth: 18; implicitHeight: 14
-                    Text { anchors.centerIn: parent; text: "↵"; color: Theme.fg4; font { pixelSize: Theme.fontXs; weight: 600 } }
-                }
-                Text {
-                    text: root.mathResult !== null ? "Copy"
-                        : root.cardSelected
-                            ? (root.specialAction.type === "url" ? "Open" : "Search")
-                            : (root.mode !== "apps" || (root.currentRow && (root.currentRow.file || root.currentRow.web || root.currentRow.page)) ? "Open" : "Launch")
-                    color: Theme.fg5
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
-                }
+            KeyHint {
+                key: "↵"
+                keyWidth: 18
+                action: root.mathResult !== null ? "Copy"
+                    : root.cardSelected
+                        ? (root.specialAction.type === "url" ? "Open" : "Search")
+                        : (root.mode !== "apps" || (root.currentRow && (root.currentRow.file || root.currentRow.web || root.currentRow.page)) ? "Open" : "Launch")
             }
-
-            RowLayout {
-                spacing: 4
-                Rectangle {
-                    radius: Theme.radiusXs
-                    color: Theme.chipBg
-                    border.width: 1
-                    border.color: Theme.cardBorder
-                    implicitWidth: 20; implicitHeight: 14
-                    Text { anchors.centerIn: parent; text: "Tab"; color: Theme.fg4; font { pixelSize: Theme.fontXs; weight: 600 } }
-                }
-                Text { text: "Mode"; color: Theme.fg5; font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 } }
-            }
-
-            RowLayout {
-                spacing: 4
-                Rectangle {
-                    radius: Theme.radiusXs
-                    color: Theme.chipBg
-                    border.width: 1
-                    border.color: Theme.cardBorder
-                    implicitWidth: 20; implicitHeight: 14
-                    Text { anchors.centerIn: parent; text: "Esc"; color: Theme.fg4; font { pixelSize: Theme.fontXs; weight: 600 } }
-                }
-                Text { text: "Close"; color: Theme.fg5; font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 } }
-            }
+            KeyHint { key: "Tab"; action: "Mode" }
+            KeyHint { key: "Esc"; action: "Close" }
 
             Item { Layout.fillWidth: true }
         }

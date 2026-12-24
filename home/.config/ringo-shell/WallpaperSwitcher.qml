@@ -1,4 +1,3 @@
-import Quickshell
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
@@ -7,7 +6,6 @@ import Qt.labs.folderlistmodel
 Rectangle {
   id: wallpaperPopup
   property bool shown: false
-  property string selectedWallpaper: ""
   anchors.fill: parent
 
   onShownChanged: {
@@ -23,26 +21,15 @@ Rectangle {
   opacity: shown ? 1 : 0
   signal closeRequested()
 
-  function fileUrl(path: string): string {
-    // a local path is not a URL: '#'/'?' would parse as fragment/query and the file never opens;
-    // Qt.resolvedUrl() does not encode, so encode each segment
-    return "file://" + path.split("/").map(encodeURIComponent).join("/")
-  }
-
-  function applyWallpaper(path) {
-    wallpaperPopup.selectedWallpaper = fileUrl(path)
-    WallpaperController.apply(path)
-  }
-
   function activateCurrent() {
     var path = wallpaperModel.get(wallGrid.currentIndex, "filePath")
-    if (path) applyWallpaper(path)
+    if (path) WallpaperController.apply(path)
     if (Config.wsCloseOnWallpaperSet) closeRequested()
   }
 
   FolderListModel {
     id: wallpaperModel
-    folder: fileUrl(Config.wallpapersDir.replace("~", Quickshell.env("HOME"))) + "/"
+    folder: WallpaperController.fileUrl(Config.wallpapersDir) + "/"
     nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]
     showDirs: false
     caseSensitive: false
@@ -95,9 +82,8 @@ Rectangle {
         id: cell
         width: wallGrid.cellWidth
         height: wallGrid.cellHeight
-        property string wallUrl: wallpaperPopup.fileUrl(filePath)
+        property string wallUrl: WallpaperController.fileUrl(filePath)
         property bool isCurrent: GridView.isCurrentItem
-        property bool isSelected: wallpaperPopup.selectedWallpaper === wallUrl
 
         Component.onCompleted: {
           if (Config.wsAnimation) {
@@ -192,7 +178,7 @@ Rectangle {
           cursorShape: Qt.PointingHandCursor
           onClicked: {
             wallGrid.currentIndex = index
-            wallpaperPopup.applyWallpaper(filePath)
+            WallpaperController.apply(filePath)
             if (Config.wsCloseOnWallpaperSet) closeRequested()
           }
         }

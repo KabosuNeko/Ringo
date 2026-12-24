@@ -1,4 +1,3 @@
-import Quickshell
 import QtQuick
 
 Item {
@@ -7,15 +6,6 @@ Item {
   implicitHeight: dateLabel.implicitHeight
 
   property string dateFg: Theme.fg4
-  property int viewYear: new Date().getFullYear()
-  property int viewMonth: new Date().getMonth()
-
-  readonly property var monthNames: ["January","February","March","April","May","June","July","August","September","October","November","December"]
-  readonly property var dayNames: ["Su","Mo","Tu","We","Th","Fr","Sa"]
-
-  function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate() }
-  function firstDayOfMonth(y, m) { return new Date(y, m, 1).getDay() }
-
   signal toggleCalendar
 
   Text {
@@ -27,11 +17,7 @@ Item {
     MouseArea {
       anchors.fill: parent
       cursorShape: Qt.PointingHandCursor
-      onClicked: {
-        root.viewYear = new Date().getFullYear()
-        root.viewMonth = new Date().getMonth()
-        root.toggleCalendar()
-      }
+      onClicked: root.toggleCalendar()
     }
   }
 }

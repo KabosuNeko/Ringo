@@ -6,7 +6,7 @@ import "fuzzy.js" as FuzzySearch
 
 // ~/.config/niri/keybinds.kdl plus the shell's own IPC commands
 // opened with Mod+/ or `ringo-shell call keybinds toggle`
-Item {
+FocusScope {
   id: root
   clip: true
 
@@ -27,11 +27,7 @@ Item {
     if (searchQuery.length === 0) return inSection
     return FuzzySearch.filterAndSort(inSection, searchQuery, "All")
   }
-
-  function setSearchText(t) {
-    searchQuery = t
-    selectedIndex = 0
-  }
+  onFilteredChanged: selectedIndex = 0
 
   function moveSelection(delta) {
     if (filtered.length === 0) return
@@ -115,7 +111,6 @@ Item {
     bindings = entries
     sectionNames = sections
     if (!sections.includes(activeSection)) activeSection = "All"
-    selectedIndex = 0
   }
 
   property string keybindPath: Quickshell.env("HOME") + "/.config/niri/keybinds.kdl"
@@ -247,7 +242,7 @@ Item {
             MouseArea {
               anchors.fill: parent
               cursorShape: Qt.PointingHandCursor
-              onClicked: { root.activeSection = modelData; root.selectedIndex = 0 }
+              onClicked: root.activeSection = modelData
             }
           }
         }
@@ -264,10 +259,12 @@ Item {
         spacing: 2
 
         delegate: Rectangle {
+          id: row
+          readonly property bool selected: index === root.selectedIndex
           width: list.width
           height: 30
           radius: Theme.radiusSm
-          color: index === root.selectedIndex ? Theme.chipBgHover : "transparent"
+          color: selected ? Theme.chipBgHover : "transparent"
           Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
           RowLayout {
@@ -289,13 +286,13 @@ Item {
                   radius: Theme.radiusSm
                   color: Theme.bgD
                   border.width: 1
-                  border.color: index === root.selectedIndex ? Theme.accent : Theme.cardBorder
+                  border.color: row.selected ? Theme.accent : Theme.cardBorder
 
                   Text {
                     id: keyText
                     anchors.centerIn: parent
                     text: modelData
-                    color: index === root.selectedIndex ? Theme.accent : Theme.fg3
+                    color: row.selected ? Theme.accent : Theme.fg3
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
                   }
                 }

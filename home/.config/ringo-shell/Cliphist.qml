@@ -37,10 +37,6 @@ Item {
         selectedIndex = 0
     }
 
-    function refresh() {
-        CliphistModel.refresh()
-    }
-
     function copySelected() {
         if (CliphistModel.count === 0) return
         CliphistModel.copyItem(selectedIndex)
