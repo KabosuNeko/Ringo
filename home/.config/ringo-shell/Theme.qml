@@ -64,10 +64,35 @@ Singleton {
     property color bg5: surface(Qt.lighter(root.walBg, 2.27), root.surfaceOpacity)
     property color bgD: surface(Qt.darker(root.walBg, 1.1), root.surfaceOpacity)
 
-    property color fg: root.walFg
-    property color fg3: Qt.darker(root.walFg, 1.11)
-    property color fg4: Qt.darker(root.walFg, 1.38)
-    property color fg5: Qt.darker(root.walFg, 1.83)
+    // Text keeps 4.5:1 (WCAG AA) on an opaque panel and card, whatever pywal made of the wallpaper.
+    // shortcut: a pale window behind the 0.8 surfaces still lowers it, raise surfaceOpacity if that matters.
+    function luminance(c: color): real {
+        const part = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * part(c.r) + 0.7152 * part(c.g) + 0.0722 * part(c.b)
+    }
+    function worstContrast(c: color, backs: var): real {
+        const l = luminance(c)
+        return Math.min(...backs.map(b => (Math.max(l, b) + 0.05) / (Math.min(l, b) + 0.05)))
+    }
+    // luminance of a panel and a card
+    readonly property var panels: [root.walBg, root.menuBg].map(luminance)
+    readonly property color textEnd: worstContrast("white", panels) >= worstContrast("black", panels) ? "white" : "black"
+    // c, made lighter (or darker) in its own hue, then mixed with white (or black), only as far as it takes;
+    // 4.6 because colours round to 8 bits
+    function readable(c: color): color {
+        const short = mixed => worstContrast(mixed, root.panels) < 4.6
+        const up = Qt.colorEqual(root.textEnd, "white")
+        let hue = c
+        for (let by = 1.05; by <= 3 && short(hue); by += 0.05) hue = up ? Qt.lighter(c, by) : Qt.darker(c, by)
+        let mixed = hue
+        for (let i = 1; i <= 40 && short(mixed); i++) mixed = Qt.tint(hue, Qt.alpha(root.textEnd, i / 40))
+        return mixed
+    }
+
+    property color fg: readable(root.walFg)
+    property color fg3: readable(Qt.darker(root.walFg, 1.11))
+    property color fg4: readable(Qt.darker(root.walFg, 1.38))
+    property color fg5: readable(Qt.darker(root.walFg, 1.83))
 
     property color borderBg: Qt.darker(root.walFg, 2.06)
     property color borderBg1: Qt.darker(root.walFg, 3.03)
@@ -91,7 +116,9 @@ Singleton {
     property string batteryCritical: root.deleting
 
     // accent follows pywal color1 (live)
-    property string accent: root.walAccent
+    property string accent: readable(root.walAccent)
+    // the palette's own colours, to pick an accent or a border from
+    property var swatches: []
 
     FileView {
         id: walColors
@@ -107,6 +134,9 @@ Singleton {
         }
     }
 
+    readonly property string ownAccent: /^#[0-9a-f]{6}$/i.test(Config.s.accentColor) ? Config.s.accentColor : ""
+    onOwnAccentChanged: applyWal()
+
     function applyWal(): void {
         try {
             var text = walColors.text()
@@ -115,7 +145,8 @@ Singleton {
                 if (data && data.colors) {
                     if (data.special && data.special.background) root.walBg = data.special.background
                     if (data.special && data.special.foreground) root.walFg = data.special.foreground
-                    if (data.colors.color1) root.walAccent = data.colors.color1
+                    root.swatches = Array.from({ length: 16 }, (_, i) => data.colors["color" + i]).filter((c, i, all) => c && all.indexOf(c) === i)
+                    if (data.colors.color1) root.walAccent = root.ownAccent || data.colors.color1
                     return
                 }
             }
@@ -132,7 +163,16 @@ Singleton {
         Qt.callLater(() => root.paletteSettled = true)
     }
 
-    property color cardBg: surface(Qt.lighter(root.walBg, 1.25), root.surfaceOpacity * 0.95)
+    property color cardBg: surface(root.menuBg, root.surfaceOpacity * 0.95)
+    // Lists over other text: opaque. White reads at 4.5:1 up to a luminance of 0.18, black from 0.18: a panel just
+    // below that must not get a card just above it.
+    property color menuBg: {
+        for (let by = 1.25; by > 1; by -= 0.05) {
+            const card = Qt.lighter(root.walBg, by)
+            if (luminance(root.walBg) >= 0.18 || luminance(card) < 0.18) return card
+        }
+        return root.walBg
+    }
     property color cardBorder: Qt.alpha(root.walFg, 0.09)
     property color chipBg: Qt.alpha(root.walFg, 0.06)
     property color chipBgHover: Qt.alpha(root.walFg, 0.12)

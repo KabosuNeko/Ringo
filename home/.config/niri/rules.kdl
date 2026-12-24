@@ -43,6 +43,18 @@ window-rule {
 }
 
 window-rule {
+    match title="^Ringo Settings$"
+    open-floating true
+    default-column-width { fixed 960; }
+    default-window-height { fixed 680; }
+}
+
+window-rule {
+    match title="^Ringo QR$"
+    open-floating true
+}
+
+window-rule {
     match app-id=r#"foot-scratchpad"#
     open-floating true
     default-column-width { fixed 960; }

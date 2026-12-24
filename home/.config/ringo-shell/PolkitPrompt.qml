@@ -64,6 +64,7 @@ Item {
     Text {
       Layout.fillWidth: true
       text: root.flow ? root.flow.message : ""
+      textFormat: Text.PlainText
       color: Theme.fg4
       wrapMode: Text.Wrap
       font { family: Theme.fontFamily; pixelSize: Theme.fontXs }
@@ -142,6 +143,7 @@ Item {
       Layout.fillWidth: true
       visible: text.length > 0
       text: root.flow ? root.flow.supplementaryMessage : ""
+      textFormat: Text.PlainText
       color: root.flow && root.flow.supplementaryIsError ? Theme.deleting : Theme.fg4
       wrapMode: Text.Wrap
       font { family: Theme.fontFamily; pixelSize: Theme.fontXs }

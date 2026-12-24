@@ -12,7 +12,7 @@ trap cleanup EXIT
 fail() { printf 'FAIL %s\n' "$1"; exit 1; }
 pass() { printf 'ok   %s\n' "$1"; }
 links() { find "$1" -type l | wc -l | tr -d ' '; }
-stamp() { [ -d "$1" ] && stat -c %Y "$1" || echo absent; }
+stamp() { [ -e "$1" ] && stat -c %Y "$1" || echo absent; }
 
 # run_install <home> [args...]: run install.sh with $HOME overridden, set $STATUS.
 run_install() {
@@ -23,14 +23,16 @@ run_install() {
     set -e
 }
 
-BACKEND="$REAL_HOME/.config/ringo-shell/IslandBackend"
-real_before="$(stamp "$BACKEND/.backup")"
+REAL_ICON="$REAL_HOME/.local/share/pixmaps/ringo.png"
+real_before="$(stamp "$REAL_ICON")"
 
 # Stub the machine-facing commands: they only have to succeed, changing nothing.
-for tool in yay sudo systemctl gsettings xdg-mime fc-list; do
+for tool in yay sudo cc systemctl gsettings xdg-mime fc-list; do
     printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/$tool"
     chmod +x "$STUB_BIN/$tool"
 done
+YAY_LOG="$STUB_BIN/yay.log"
+printf '#!/bin/sh\necho "$*" >> "%s"\n' "$YAY_LOG" > "$STUB_BIN/yay"
 PATH="$STUB_BIN:$PATH"; export PATH
 
 # install.sh downloads the Maple Mono NF font from the GitHub API. This stub
@@ -58,8 +60,30 @@ pass "core install exits 0"
 expected="$(find "$REPO_DIR/home" -type f | wc -l | tr -d ' ')"
 [ "$(links "$FAKE_HOME")" -eq "$expected" ] || fail "expected $expected symlinks, got $(links "$FAKE_HOME")"
 pass "$expected symlinks deployed into \$HOME"
-[ -e "$FAKE_HOME/.config/ringo-shell/IslandBackend/libIslandBackend.so" ] || fail "IslandBackend/libIslandBackend.so missing"
-pass "IslandBackend/libIslandBackend.so installed"
+CONFIG="$FAKE_HOME/.config/ringo-shell/config.jsonc"
+[ ! -L "$CONFIG" ] && cmp -s "$CONFIG" "$REPO_DIR/config.example.jsonc" || fail "config.jsonc should be a copy of the example"
+pass "config.jsonc is the user's own copy"
+grep -q '^-S --needed ' "$YAY_LOG" && ! grep -v -- '--needed' "$YAY_LOG" || fail "yay would reinstall packages that are already there"
+pass "packages already installed are left alone"
+echo '{ "clockFormat": "h:mm AP" }' > "$CONFIG"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+[ "$STATUS" -eq 0 ] && grep -q 'h:mm AP' "$CONFIG" || fail "a second install should keep the settings"
+pass "a second install keeps the settings"
+OLD_CONFIG="$OTHER_HOME/config.jsonc"
+mv "$CONFIG" "$OLD_CONFIG"; ln -s "$OLD_CONFIG" "$CONFIG"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+[ "$STATUS" -eq 0 ] && [ ! -L "$CONFIG" ] && grep -q 'h:mm AP' "$CONFIG" || fail "a linked config.jsonc should become a file"
+pass "a linked config.jsonc becomes a file with the same settings"
+ln -sfn "$OTHER_HOME/gone" "$CONFIG"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+[ "$STATUS" -eq 0 ] && [ ! -L "$CONFIG" ] && [ -s "$CONFIG" ] || fail "a dangling config.jsonc link should be replaced"
+pass "a dangling config.jsonc link is replaced"
+[ -e "$FAKE_HOME/.local/share/pixmaps/ringo.png" ] || fail "ringo.png missing"
+pass "ringo.png installed"
+printf '#!/bin/sh\nexit 1\n' > "$STUB_BIN/cc"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+[ "$STATUS" -eq 1 ] && grep -q 'qs was not built' "$LOG" || fail "a failed qs build should stop the install"
+pass "failed qs build stops the install"
 
 # 4. the font step runs (--yes), cannot download (curl stub) and must stay soft:
 grep -q "Install the MapleMono-NF-unhinted.zip release into" "$LOG" ||
@@ -69,28 +93,13 @@ pass "failed font download falls back to the manual hint"
     fail "font step wrote font files without a successful download"
 pass "no font files written when the download fails"
 
-# 5. --rollback really restores the snapshot, not just reports success.
-FAKE_BACKEND="$FAKE_HOME/.config/ringo-shell/IslandBackend"
-printf 'rollback-sentinel\n' > "$FAKE_BACKEND/.backup/qmldir"
-run_install "$FAKE_HOME" --rollback
-[ "$STATUS" -eq 0 ] || fail "--rollback with a snapshot should exit 0 (got $STATUS)"
-[ "$(cat "$FAKE_BACKEND/qmldir")" = "rollback-sentinel" ] || fail "--rollback did not restore qmldir"
-pass "--rollback restores a backup file"
-
-# 6. rollback without a snapshot fails cleanly.
-run_install "$OTHER_HOME" --rollback
-[ "$STATUS" -eq 1 ] || fail "--rollback without a backup should exit 1 (got $STATUS)"
-pass "--rollback without a backup exits 1"
-grep -q 'No backend backup found' "$LOG" || fail "rollback error message missing"
-pass "'No backend backup found' printed"
-
-# 7. dry run changes nothing and succeeds.
+# 5. dry run changes nothing and succeeds.
 run_install "$OTHER_HOME" --dry-run --non-interactive --profile core
 [ "$STATUS" -eq 0 ] || fail "--dry-run should exit 0 (status $STATUS)"
 pass "--dry-run --non-interactive --profile core exits 0"
 
-# 8. the real $HOME was never touched by any of the above.
-[ "$(stamp "$BACKEND/.backup")" = "$real_before" ] || fail "real \$HOME backend backup changed"
+# 6. the real $HOME was never touched by any of the above.
+[ "$(stamp "$REAL_ICON")" = "$real_before" ] || fail "real \$HOME icon changed"
 pass "real \$HOME untouched"
 
 echo "all checks passed"

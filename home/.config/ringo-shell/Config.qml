@@ -2,6 +2,7 @@ pragma Singleton
 import QtQml
 import Quickshell
 import Quickshell.Io
+import "jsonc.js" as Jsonc
 
 Singleton {
   id: root
@@ -41,6 +42,73 @@ Singleton {
     property int idleLockSeconds: 330
     property int idleScreenOffSeconds: 360
     property int idleSuspendSeconds: 600
+
+    // read as Config.s.<key>; saved to config.jsonc once changed in Settings
+    property string accentColor: "" // "" follows the wallpaper
+    property string theme: "" // one of `wal --theme`; "" follows the wallpaper
+    property string iconTheme: ""
+    property string cursorTheme: "Adwaita"
+    property int cursorSize: 24
+    property bool barDate: true
+    property bool barWeather: true
+    property bool barBatteryAlways: false
+    property bool barBell: true
+    property bool barUpdates: true
+    property string launcherMode: "apps"
+    property string searchUrl: "" // "" asks Firefox's own engine; else a page with %s
+    property bool notificationSound: false
+    property bool quietHours: false
+    property string quietStart: "22:00"
+    property string quietEnd: "07:00"
+    property bool quietRecording: false
+    property int volumeMax: 100
+    property int lockBlur: 64
+    property int lockDim: 60
+    property bool lockClock: true
+    property string lockMessage: ""
+    property bool lockFingerprint: false
+    property int batteryLow: 15
+    property int batteryCritical: 5
+    property string batteryAction: "none" // none, suspend or poweroff
+    property string nightSchedule: "sun" // sun or hours
+    property string nightStart: "19:00"
+    property string nightEnd: "06:30"
+    property string recordDir: "~/Videos"
+    property string recordName: "recording_%Y%m%d_%H%M%S"
+    property bool recordRegion: false
+    property int recordFps: 60
+    property string recordQuality: "5 MB"
+    property bool recordCursor: true
+
+    // niri's: written to its config by NiriSettings
+    property string screenshotDir: "~/Pictures/Screenshots"
+    property string screenshotName: "screenshot_%Y-%m-%d_%H-%M-%S"
+    property int repeatDelay: 600
+    property int repeatRate: 25
+    property string kbLayout: "us"
+    property string kbOptions: ""
+    property bool numlock: true
+    property bool focusFollowsMouse: true
+    property real pointerSpeed: 0
+    property bool pointerFlat: false
+    property bool leftHanded: false
+    property real touchpadSpeed: 0
+    property bool naturalScroll: true
+    property bool tapToClick: true
+    property bool tapDrag: true
+    property bool typingOff: false
+    property bool clickFingers: false
+    property bool edgeScroll: false
+    property int gaps: 6
+    property int borderWidth: 0
+    property string borderColor: "accent" // accent or #rrggbb
+    property bool shadows: true
+    property bool blur: true
+    property int cornerRadius: 8
+    property real activeOpacity: 1
+    property real inactiveOpacity: 0.9
+    property string centerFocused: "never"
+    property real columnWidth: 0.5
   }
 
   FileView {
@@ -54,8 +122,9 @@ Singleton {
     // that one and let onSaved finish the write.
     onFileChanged: configFile.reload()
     onTextChanged: if (!root.configWriting) root.finishLoad()
-    onLoaded: root.finishLoad()
-    onSaved: root.finishLoad()
+    onLoaded: { root.missing = false; root.finishLoad() }
+    onLoadFailed: error => root.missing = error === FileViewError.FileNotFound
+    onSaved: { root.missing = false; root.finishLoad() }
     onSaveFailed: error => {
       root.configWriting = false
       root.pendingValues = root.mergeValues(root.writingValues, root.pendingValues)
@@ -71,6 +140,12 @@ Singleton {
   property var writingValues: ({})
   property bool configWriting: false
   property string configError: ""
+  property bool broken: false // not JSONC: never written to, the user is still fixing it
+  property bool missing: false
+
+  readonly property alias s: values
+  // the keys config.jsonc itself holds: NiriSettings leaves the others to niri's own files
+  property var saved: ({})
 
   readonly property alias displayPicture: values.displayPicture
   readonly property alias clockFormat: values.clockFormat
@@ -110,175 +185,45 @@ Singleton {
     return out
   }
 
+  // whole numbers only where the property holds one
+  readonly property var realKeys: ["pillScale", "dpiScale", "nightLightGamma", "nightLightLatitude", "nightLightLongitude",
+    "pointerSpeed", "touchpadSpeed", "activeOpacity", "inactiveOpacity", "columnWidth"]
+
   function applyConfigValue(key: string, value: var): void {
-    switch (key) {
-    case "displayPicture":
-      if (typeof value === "string") values.displayPicture = value
-      break
-    case "clockFormat":
-      if (typeof value === "string") values.clockFormat = value
-      break
-    case "pillTopMargin":
-      if (typeof value === "number") values.pillTopMargin = Math.round(value)
-      break
-    case "pillBottomMargin":
-      if (typeof value === "number") values.pillBottomMargin = Math.round(value)
-      break
-    case "textFontFamily":
-      if (typeof value === "string") values.textFontFamily = value
-      break
-    case "nerdFontFamily":
-      if (typeof value === "string") values.nerdFontFamily = value
-      break
-    case "notificationDisplayTime":
-      if (typeof value === "number") values.notificationDisplayTime = Math.round(value)
-      break
-    case "maxNotificationsInStack":
-      if (typeof value === "number") values.maxNotificationsInStack = Math.round(value)
-      break
-    case "osdDuration":
-      if (typeof value === "number") values.osdDuration = Math.round(value)
-      break
-    case "weatherUnits":
-      if (typeof value === "string") values.weatherUnits = value
-      break
-    case "weatherLocation":
-      if (typeof value === "string") values.weatherLocation = value
-      break
-    case "weatherRefreshInterval":
-      if (typeof value === "number") values.weatherRefreshInterval = Math.round(value)
-      break
-    case "avoidDuplicateNotifications":
-      if (typeof value === "boolean") values.avoidDuplicateNotifications = value
-      break
-    case "defaultTerminal":
-      if (typeof value === "string") values.defaultTerminal = value
-      break
-    case "pillScale":
-      if (typeof value === "number" && isFinite(value)) values.pillScale = value
-      break
-    case "dpiScale":
-      if (typeof value === "number" && isFinite(value)) values.dpiScale = value
-      break
-    case "wallpapersDir":
-      if (typeof value === "string") values.wallpapersDir = value
-      break
-    case "wsCloseOnWallpaperSet":
-      if (typeof value === "boolean") values.wsCloseOnWallpaperSet = value
-      break
-    case "wsAnimation":
-      if (typeof value === "boolean") values.wsAnimation = value
-      break
-    case "nightLightLowTemperature":
-      if (typeof value === "number") values.nightLightLowTemperature = Math.round(value)
-      break
-    case "nightLightHighTemperature":
-      if (typeof value === "number") values.nightLightHighTemperature = Math.round(value)
-      break
-    case "nightLightGamma":
-      if (typeof value === "number" && isFinite(value)) values.nightLightGamma = value
-      break
-    case "nightLightLatitude":
-      if (typeof value === "number" && isFinite(value)) values.nightLightLatitude = value
-      break
-    case "nightLightLongitude":
-      if (typeof value === "number" && isFinite(value)) values.nightLightLongitude = value
-      break
-    case "slideshowIntervalMinutes":
-      if (typeof value === "number") values.slideshowIntervalMinutes = Math.round(value)
-      break
-    case "idleDimSeconds":
-      if (typeof value === "number") values.idleDimSeconds = Math.round(value)
-      break
-    case "idleLockSeconds":
-      if (typeof value === "number") values.idleLockSeconds = Math.round(value)
-      break
-    case "idleScreenOffSeconds":
-      if (typeof value === "number") values.idleScreenOffSeconds = Math.round(value)
-      break
-    case "idleSuspendSeconds":
-      if (typeof value === "number") values.idleSuspendSeconds = Math.round(value)
-      break
-    }
+    if (key === "objectName" || !(key in values) || typeof value !== typeof values[key]) return
+    if (typeof value === "number" && !isFinite(value)) return
+    values[key] = typeof value === "number" && !realKeys.includes(key) ? Math.round(value) : value
   }
 
-  // Remove // and /* */ comments without touching string contents.
-  function stripComments(text: string): string {
-    let out = ""
-    let inString = false
-    let escaped = false
-    let i = 0
-    while (i < text.length) {
-      const c = text.charAt(i)
-      const next = text.charAt(i + 1)
-      if (inString) {
-        out += c
-        if (escaped) escaped = false
-        else if (c === "\\") escaped = true
-        else if (c === "\"") inString = false
-        i++
-        continue
-      }
-      if (c === "\"") {
-        inString = true
-        out += c
-        i++
-        continue
-      }
-      if (c === "/" && next === "/") {
-        i += 2
-        while (i < text.length && text.charAt(i) !== "\n") i++
-        continue
-      }
-      if (c === "/" && next === "*") {
-        i += 2
-        while (i < text.length
-               && !(text.charAt(i) === "*" && text.charAt(i + 1) === "/")) i++
-        i += 2
-        continue
-      }
-      out += c
-      i++
-    }
-    return out
+  // A whole settings file, from Settings > System. False when it is not one.
+  function restore(text: string): bool {
+    let data
+    try { data = Jsonc.parse(text) } catch (e) { return false }
+    if (data === null || typeof data !== "object" || Array.isArray(data) || !Object.keys(data).some(k => k in values)) return false
+    settle.stop()
+    pendingValues = ({})
+    configFile.setText(text)
+    return true
   }
 
-  // JSONC also permits a trailing comma; remove only commas outside strings
-  // that are followed by a closing brace or bracket.
-  function stripTrailingCommas(text: string): string {
-    let out = ""
-    let inString = false
-    let escaped = false
-    for (let i = 0; i < text.length; i++) {
-      const c = text.charAt(i)
-      if (inString) {
-        out += c
-        if (escaped) escaped = false
-        else if (c === "\\") escaped = true
-        else if (c === "\"") inString = false
-        continue
-      }
-      if (c === "\"") {
-        inString = true
-        out += c
-        continue
-      }
-      if (c === ",") {
-        let j = i + 1
-        while (j < text.length && /\s/.test(text.charAt(j))) j++
-        if (text.charAt(j) === "}" || text.charAt(j) === "]") continue
-      }
-      out += c
-    }
-    return out
+  // One setting from the Settings window. A slider drag calls it many times a second: the file is written once it settles.
+  function set(key: string, value: var): void {
+    if (!(key in values)) { console.warn("no such setting:", key); return }
+    applyConfigValue(key, value)
+    pendingValues = mergeValues(pendingValues, { [key]: values[key] })
+    saved = mergeValues(saved, { [key]: values[key] })
+    settle.restart()
   }
+  Timer { id: settle; interval: 300; onTriggered: root.flushConfig() }
+  Component.onDestruction: if (settle.running) flushConfig()
 
   function finishLoad(): void {
     loadConfig()
     root.configWriting = false
     root.writingValues = ({})
+    if (root.broken) return
     root.configError = ""
-    if (Object.keys(root.pendingValues).length > 0)
+    if (Object.keys(root.pendingValues).length > 0 && !settle.running)
       flushConfig()
   }
 
@@ -287,45 +232,36 @@ Singleton {
     if (raw.length === 0) return
     let data
     try {
-      data = JSON.parse(stripTrailingCommas(stripComments(raw)))
+      data = Jsonc.parse(raw)
+      if (data === null || typeof data !== "object" || Array.isArray(data)) throw new Error("not an object")
     } catch (error) {
-      console.warn("ringo-shell: config.jsonc parse failed:", error)
+      root.broken = true
+      root.configError = "config.jsonc has a syntax error; the settings in it are not used and changes are not saved until it is fixed."
+      console.warn(root.configError, error)
       return
     }
-    if (data === null || typeof data !== "object" || Array.isArray(data)) return
+    root.broken = false
+    // a change not written yet is newer than the file
+    data = mergeValues(data, mergeValues(writingValues, pendingValues))
     for (const key in data) applyConfigValue(key, data[key])
+    saved = data
   }
 
   function flushConfig(): bool {
     if (root.configWriting) return true
-    const text = configFile.text()
-    if (text.length === 0) return false
+    if (root.broken) return false // the changes wait in pendingValues
+    const text = root.missing ? "{\n}\n" : configFile.text()
+    if (text.length === 0) return false // an editor may be halfway through a save
     const changes = root.pendingValues
     if (Object.keys(changes).length === 0) return true
     root.pendingValues = ({})
     root.writingValues = changes
 
-    let next = text
-    for (const key in changes) {
-      const serialized = typeof changes[key] === "string"
-                       ? JSON.stringify(changes[key]) : String(changes[key])
-      // Only a key that starts a line (never one inside a comment); a string
-      // value may hold commas. Every duplicate is rewritten: JSON.parse keeps the last.
-      const pattern = new RegExp('^(\\s*"' + key + '"\\s*:\\s*)("(?:[^"\\\\\\n]|\\\\.)*"|[^,\\n}]+)', "gm")
-      if (pattern.test(next)) {
-        pattern.lastIndex = 0
-        next = next.replace(pattern, (match, head) => head + serialized)
-        continue
-      }
-      const close = next.lastIndexOf("}")
-      if (close < 0) {
-        root.pendingValues = root.mergeValues(changes, root.pendingValues)
-        root.writingValues = ({})
-        return false
-      }
-      const head = next.substring(0, close).replace(/\s*$/, "")
-      next = head + (head.endsWith("{") ? "" : ",")
-           + '\n  "' + key + '": ' + serialized + '\n' + next.substring(close)
+    const next = Jsonc.edit(text, changes)
+    if (next === null) {
+      root.pendingValues = changes
+      root.writingValues = ({})
+      return false
     }
     root.configWriting = true
     configFile.setText(next)

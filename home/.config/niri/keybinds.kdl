@@ -1,3 +1,5 @@
+// A "// niri:" line is a key niri has built in: listed by Mod+/ and docs/KEYBINDS.md, not bound here. A recent-windows
+// binds section would drop niri's other defaults (Alt+Shift+Tab, Alt+grave).
 binds {
     // Keybinds
     Mod+Slash hotkey-overlay-title="Keybinds (searchable)" { spawn-sh "ringo-shell call keybinds toggle"; }
@@ -5,12 +7,16 @@ binds {
 
     // Shell & launchers
     Mod+V hotkey-overlay-title="Clipboard Menu" { spawn-sh "ringo-shell call cliphist toggle"; }
-    Mod+Shift+C hotkey-overlay-title="Wipe Clipboard" { spawn-sh "ringo-shell call cliphist wipe"; }
+    Mod+Shift+C repeat=false hotkey-overlay-title="Wipe Clipboard (press twice)" { spawn-sh "ringo-shell call cliphist wipe"; }
 
     Mod+Return hotkey-overlay-title="Open a Terminal: foot" { spawn "foot"; }
     Mod+grave hotkey-overlay-title="Scratchpad Terminal" { spawn-sh "scratchpad.sh"; }
     Mod+P hotkey-overlay-title="Pick Screen Color" { spawn-sh "color-picker.sh"; }
     Mod+D hotkey-overlay-title="Run Application Menu: ringo-shell" { spawn-sh "ringo-shell call appLauncher toggle"; }
+    Mod+Alt+W hotkey-overlay-title="Open Windows" { spawn-sh "ringo-shell call appLauncher mode windows"; }
+    Mod+Alt+R hotkey-overlay-title="Projects in tmux" { spawn-sh "ringo-shell call appLauncher mode projects"; }
+    Mod+Alt+O hotkey-overlay-title="Tmux Sessions" { spawn-sh "ringo-shell call appLauncher mode tmux"; }
+    Mod+Alt+D hotkey-overlay-title="Find a File" { spawn-sh "ringo-shell call appLauncher mode files"; }
     Mod+E hotkey-overlay-title="Open File Manager: thunar" { spawn "thunar"; }
     Mod+B hotkey-overlay-title="Open Browser: firefox" { spawn "firefox"; }
 
@@ -18,7 +24,11 @@ binds {
     Mod+Ctrl+S hotkey-overlay-title="Settings" { spawn-sh "ringo-shell call settings toggle"; }
     Mod+Ctrl+B hotkey-overlay-title="Mini Dashboard" { spawn-sh "ringo-shell call miniDashboard toggle"; }
     Mod+Ctrl+W hotkey-overlay-title="Wallpaper Switcher" { spawn-sh "ringo-shell call wallpaperSwitcher toggle"; }
+    Mod+Ctrl+Shift+W hotkey-overlay-title="Random Wallpaper" { spawn-sh "ringo-shell call wallpaper next"; }
+    Mod+BackSpace hotkey-overlay-title="Close the Newest Notification" { spawn-sh "ringo-shell call notify hide"; }
+    Mod+Shift+Q hotkey-overlay-title="Power Menu" { spawn-sh "ringo-shell call powerMenu toggle"; }
     Mod+Shift+P hotkey-overlay-title="Power Menu" { spawn-sh "ringo-shell call powerMenu toggle"; }
+    Mod+Alt+L repeat=false allow-when-locked=true hotkey-overlay-title="Lock Screen" { spawn-sh "ringo-shell call lock lock || ringo-shell"; } // a dead shell is started again, locked
 
     // Screenshots & media
     Print { screenshot; }
@@ -26,11 +36,18 @@ binds {
     Alt+Print { screenshot-window; }
 
     Mod+F11 hotkey-overlay-title="Record Screen" { spawn-sh "record.sh"; }
+    Mod+Shift+T hotkey-overlay-title="Copy Text from the Screen (OCR)" { spawn-sh "grab.sh text"; }
+    Mod+Shift+X hotkey-overlay-title="Scan a QR Code on the Screen" { spawn-sh "grab.sh qr"; }
+    Mod+Shift+Y hotkey-overlay-title="Download the Copied Link" { spawn-sh "grab.sh link"; }
+    Mod+Shift+U hotkey-overlay-title="Send Files (croc)" { spawn-sh "grab.sh send"; }
 
 
     // Windows & layout
     Mod+Q repeat=false { close-window; }
     Mod+Space { toggle-window-floating; }
+    Mod+Shift+Space { toggle-window-floating; }
+    // niri: Alt+Tab hotkey-overlay-title="Switch Window" { next-window; }
+    Mod+Tab { focus-workspace-previous; }
     Mod+O repeat=false { toggle-overview; }
     Mod+R { switch-preset-column-width; }
     Mod+F { maximize-column; }
@@ -52,6 +69,8 @@ binds {
     Mod+Ctrl+H     { move-column-left; }
     Mod+Ctrl+A     { move-column-left; }
     Mod+Ctrl+Left  { move-column-left; }
+    Mod+Shift+J    { move-window-down; }
+    Mod+Shift+K    { move-window-up; }
     Mod+Ctrl+J     { move-window-down; }
     Mod+Ctrl+Down  { move-window-down; }
     Mod+Ctrl+K     { move-window-up; }
@@ -68,6 +87,10 @@ binds {
     Mod+BracketRight { consume-or-expel-window-right; }
     Mod+Comma  { consume-window-into-column; }
     Mod+Period { expel-window-from-column; }
+    Mod+Alt+Comma  { focus-monitor-previous; }
+    Mod+Alt+Period { focus-monitor-next; }
+    Mod+Shift+Comma  { move-column-to-monitor-previous; }
+    Mod+Shift+Period { move-column-to-monitor-next; }
 
     Mod+Shift+R { switch-preset-column-width-back; }
     Mod+Ctrl+Shift+R { switch-preset-window-height; }
@@ -115,6 +138,15 @@ binds {
     Mod+7 { focus-workspace 7; }
     Mod+8 { focus-workspace 8; }
     Mod+9 { focus-workspace 9; }
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+    Mod+Shift+6 { move-column-to-workspace 6; }
+    Mod+Shift+7 { move-column-to-workspace 7; }
+    Mod+Shift+8 { move-column-to-workspace 8; }
+    Mod+Shift+9 { move-column-to-workspace 9; }
     Mod+Ctrl+1 { move-column-to-workspace 1; }
     Mod+Ctrl+2 { move-column-to-workspace 2; }
     Mod+Ctrl+3 { move-column-to-workspace 3; }
@@ -128,9 +160,10 @@ binds {
     // System
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
     Mod+Shift+E { quit; }
+    Mod+Ctrl+Shift+Q { quit; }
 
-    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "ringo-shell call volume up || wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "ringo-shell call volume down || wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"; }
     XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
     XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
 

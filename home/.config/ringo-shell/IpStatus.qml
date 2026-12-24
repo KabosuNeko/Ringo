@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import IslandBackend
 
 Item {
     implicitWidth: col.implicitWidth

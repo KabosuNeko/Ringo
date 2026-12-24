@@ -75,8 +75,7 @@ gestures {
 }
 
 input {
-    focus-follows-mouse
-
+    // focus-follows-mouse comes from the shell: Settings > Input
     keyboard {
         numlock
     }

@@ -2,7 +2,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
-import IslandBackend
+import "fuzzy.js" as FuzzySearch
 
 // ~/.config/niri/keybinds.kdl plus the shell's own IPC commands
 // opened with Mod+/ or `ringo-shell call keybinds toggle`
@@ -46,8 +46,9 @@ Item {
     const lines = text.split("\n")
 
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      const trimmed = line.trim()
+      // "// niri: Alt+Tab ... { }" is a key niri has built in
+      lines[i] = lines[i].replace(/^\s*\/\/ niri: /, "")
+      const trimmed = lines[i].trim()
 
       if (trimmed.startsWith("//")) {
         const comment = trimmed.replace(/^\/\/\s*/, "").trim()
@@ -117,23 +118,14 @@ Item {
     selectedIndex = 0
   }
 
-  readonly property string keybindPath: Quickshell.env("HOME") + "/.config/niri/keybinds.kdl"
+  property string keybindPath: Quickshell.env("HOME") + "/.config/niri/keybinds.kdl"
 
-  // FileView only watches; text comes from the backend since its accessor is not
-  // a plain string from a handler
   FileView {
-    id: keybindFile
     path: root.keybindPath
     watchChanges: true
-    onLoaded: root.reloadBindings()
-    onFileChanged: root.reloadBindings()
+    onLoaded: root.parse(text())
+    onFileChanged: reload()
   }
-
-  function reloadBindings() {
-    parse(Tools.readText(root.keybindPath))
-  }
-
-  Component.onCompleted: reloadBindings()
 
   Rectangle {
     anchors.fill: parent

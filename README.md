@@ -1,10 +1,10 @@
 <div align="center">
   <img src="https://github.com/user-attachments/assets/ac1d9feb-5fda-4bac-ae40-bacb5d0beb46" alt="Ringo Logo" width="160" />
   <h1>Ringo</h1>
-  <p><b>A clean, distraction-free Niri desktop driven by a native C++ Quickshell island.</b></p>
+  <p><b>A clean, distraction-free Niri desktop driven by a Quickshell island.</b></p>
   <p>
     <a href="https://github.com/YaLTeR/niri"><img src="https://img.shields.io/badge/Compositor-Niri-5e81ac?style=flat-square" alt="Niri" /></a>
-    <a href="https://git.outfoxxed.me/quickshell/quickshell"><img src="https://img.shields.io/badge/Shell-Quickshell-b48ead?style=flat-square" alt="Quickshell" /></a>
+    <a href="https://github.com/duxlabs-dev/dux-qt-runtime"><img src="https://img.shields.io/badge/Shell-dux--qt--runtime-b48ead?style=flat-square" alt="dux-qt-runtime" /></a>
     <a href="https://archlinux.org"><img src="https://img.shields.io/badge/OS-Arch_Linux-1793d1?style=flat-square" alt="Arch Linux" /></a>
     <a href="https://github.com/KabosuNeko/Ringo/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-a3be8c?style=flat-square" alt="License" /></a>
   </p>
@@ -20,13 +20,13 @@
 
 ---
 
-One Quickshell process is the whole shell: bar, launcher, notification daemon, clipboard history, control center, mini dashboard, OSDs, lock screen, polkit agent and wallpaper. A C++ backend (`IslandBackend`) talks to D-Bus directly and runs a layer-shell wallpaper client **inside that process**; the night light is [`wlsunset`](https://git.sr.ht/~kennylevinsen/wlsunset), spawned and watched by the backend.
+One Quickshell process is the whole shell: bar, launcher, notification daemon, clipboard history, control center, mini dashboard, OSDs, lock screen, polkit agent and wallpaper. It is plain QML and JavaScript; the night light is [`wlsunset`](https://git.sr.ht/~kennylevinsen/wlsunset), started and watched by the shell.
 
 ## Core Components
 
 - **Compositor** — [Niri](https://github.com/YaLTeR/niri), scrollable tiling.
-- **Shell** — `ringo-shell`, QML on Quickshell, plus the `IslandBackend` Qt module.
-- **Wallpaper** — `fill`, `fit`, `stretch`, `tile` or `spread`; decoded by Qt and drawn in-process by the layer-shell engine.
+- **Shell** — `ringo-shell`, QML on [dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime), a [Quickshell](https://quickshell.org) fork that takes the same QML and uses much less memory. The package is only a library, so the installer compiles a two-line `~/.local/bin/qs` to run it.
+- **Wallpaper** — `fill`, `fit`, `stretch`, `tile` or `spread`; drawn by the shell on the background layer.
 - **Night light** — sun-following colour temperature, applied by `wlsunset` through `wlr-gamma-control`.
 - **Terminal** — [foot](https://codeberg.org/dnkl/foot). **Login** — [ly](https://github.com/fairyglade/ly).
 - **Palette** — [pywal16](https://github.com/eylles/pywal16) generates `colors.json`, foot colours and the GTK 3, GTK 4/libadwaita and qt6ct colours from the wallpaper (`home/.config/wal/templates/`).
@@ -48,10 +48,9 @@ The installer asks before each step. Flags:
 ./install.sh --dry-run --non-interactive --profile core   # print the plan, change nothing
 ./install.sh --profile core|full                          # core skips the optional extras
 ./install.sh --yes                                        # answer yes to every prompt
-./install.sh --rollback                                   # restore the previous backend plugin
 ```
 
-It installs `yay` and the `pkg.txt` packages, deploys the dotfiles with GNU Stow, and builds the backend into `~/.config/ringo-shell/IslandBackend/` (the previous build is kept in `.backup/` before it is replaced).
+It installs `yay` and the `pkg.txt` packages, deploys the dotfiles with GNU Stow and builds `~/.local/bin/qs`.
 
 Stow refuses to replace files it does not own, so the deploy is simulated with `stow -n` first: if you already have a hand-written `~/.config/niri/config.kdl`, the installer stops, names every conflicting file and changes nothing. Move them aside (or copy in only what you want) and run it again.
 
@@ -63,22 +62,28 @@ cd ~/Ringo && stow -n -t ~ home                                  # preview
 cd ~/Ringo && stow -D -t ~ home                                  # unlink (your files stay)
 ```
 
-Building the backend by hand:
+Coming from a version whose `config.jsonc` was a link into the repo: turn it into your own file before the `git pull`, or the pull takes your settings away.
 
 ```sh
-cmake -S ringo-shell -B ringo-shell/build -DCMAKE_BUILD_TYPE=Release
-cmake --build ringo-shell/build -j"$(nproc)"
-# copy libIslandBackend.so, libIslandBackendPlugin.so, qmldir, IslandBackend.qmltypes
-# into ~/.config/ringo-shell/IslandBackend/
+cd ~/Ringo && cp --remove-destination home/.config/ringo-shell/config.jsonc ~/.config/ringo-shell/config.jsonc
+git checkout home/.config/ringo-shell/config.jsonc
+```
+
+Coming from a version that ran on Quickshell: install the new packages and build `qs` once, then restart the shell.
+
+```sh
+sudo pacman -S --needed dux-qt-runtime brightnessctl gcc
+printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, char **argv) { return dqr_main(argc, argv); }' |
+  cc -O2 -x c - -o ~/.local/bin/qs -ldux-qt-runtime
 ```
 
 ## Configuration
 
-`~/.config/ringo-shell/config.jsonc` is the shell's configuration. It is watched, so saving applies immediately; so is everything under `~/.config/niri/`. JSONC line/block comments and trailing commas are supported, and Settings preserves them when writing.
+`~/.config/ringo-shell/config.jsonc` is the shell's configuration, your own copy of `config.example.jsonc`. It is watched, so saving applies immediately; so is everything under `~/.config/niri/`. JSONC line/block comments and trailing commas are supported, and Settings preserves them when writing.
 
 | Key | Default | What it does |
 | :--- | :--- | :--- |
-| `displayPicture` | `~/.pfp.png` | Avatar in the control center and lock screen |
+| `displayPicture` | `~/.pfp.png` | Avatar on the dashboard. Settings > Account points it at a copy in the state directory and never writes to `~/.pfp.png` |
 | `clockFormat` | `hh:mm` | Clock format on the bar |
 | `pillTopMargin` / `pillBottomMargin` | `9` / `26` | Vertical margins of the island |
 | `textFontFamily` / `nerdFontFamily` | `Maple Mono NF` | Text and icon fonts |
@@ -86,6 +91,8 @@ cmake --build ringo-shell/build -j"$(nproc)"
 | `notificationDisplayTime` | `3000` | Toast duration, ms |
 | `maxNotificationsInStack` | `20` | Notification history depth |
 | `avoidDuplicateNotifications` | `true` | Collapse repeats into `(n)` |
+| `quietHours`, `quietStart` / `quietEnd` | `false`, `22:00` / `07:00` | Quiet mode by itself between two times |
+| `quietRecording` | `false` | No popups while the screen is recorded |
 | `osdDuration` | `800` | On-screen display duration, ms |
 | `weatherLocation` | `Ho Chi Minh City` | City for the weather widget — and the night light's coordinates |
 | `weatherUnits` | `metric` | `metric` or `imperial` |
@@ -99,12 +106,24 @@ cmake --build ringo-shell/build -j"$(nproc)"
 | `slideshowIntervalMinutes` | `30` | How often the slideshow rotates the wallpaper |
 | `idleDimSeconds` / `idleLockSeconds` | `300` / `330` | When the screen dims and the lock screen appears |
 | `idleScreenOffSeconds` / `idleSuspendSeconds` | `360` / `600` | When monitors power off; `0` disables auto-suspend |
+| `lockFingerprint` | `false` | Unlock with a finger next to the password; needs `fprintd` and `fprintd-enroll` |
 
-Runtime toggles (night light on/off and force, wallpaper mode, slideshow on/off) live in the XDG state directory. Settings rows that edit notification or idle policy write back to this file.
+The Settings window (`Super+Ctrl+S`) edits all of this and more: network, sound, screens, input, power, looks, the bar, windows, notifications, default apps, capture, updates and the system. A key it changes is added to this file; the full list with defaults is at the top of `Config.qml`. Runtime toggles (night light on/off and force, wallpaper mode, slideshow on/off, muted apps) live in the XDG state directory.
+
+What Settings changes about niri goes to `~/.local/state/quickshell/ringo-shell/niri.kdl`, checked with `niri validate` and included last by `config.kdl`; your own files under `~/.config/niri/` are never written. An `output` block of your own wins over the Display page. Window or screen settings need niri 26.04.
+
+Bluetooth devices that ask for a PIN or passkey (most keyboards) cannot be paired from Settings. Pair them once in a terminal; after that they connect from Settings like any other:
+
+```sh
+bluetoothctl
+[bluetoothctl]> scan on
+[bluetoothctl]> pair AA:BB:CC:DD:EE:FF     # type the code it asks for
+[bluetoothctl]> trust AA:BB:CC:DD:EE:FF
+```
 
 ## Commands
 
-Every panel and every backend action is reachable from a keybind or a script through `ringo-shell call`:
+Every panel and every action is reachable from a keybind or a script through `ringo-shell call`:
 
 ```sh
 ringo-shell call doctor check                      # health report
@@ -119,15 +138,22 @@ ringo-shell call wallpaper setMode tile            # or: fill / fit / spread / s
 ringo-shell call wallpaper slideshow on            # or: off / toggle
 ringo-shell call wallpaper interval 30             # minutes
 ringo-shell call notify post "Summary" "Body" "icon-name" 1
-ringo-shell call cliphist toggle                   # or: wipe
+ringo-shell call appLauncher mode tmux             # or: apps / files / windows / projects
+ringo-shell call settings page display             # any page by its name
+ringo-shell call qr clipboard                      # the clipboard as a QR code
+ringo-shell call cliphist toggle                   # or: wipe / pause
 ringo-shell call brightness step 5                 # or: up / down
 ringo-shell call media playPause                   # or: next / prev / stop
 ringo-shell call lock lock
 ```
 
-`controlCenter`, `miniDashboard`, `appLauncher`, `wallpaperSwitcher`, `powerMenu`, `recordMenu`, `keybinds`, `settings`, `calendar` and `weather` each take `toggle`, `open` or `hide` (`settings page <name>` opens a sub-page); `airplaneMode` takes `on`, `off`, `toggle` or `status`.
+`controlCenter`, `miniDashboard`, `appLauncher`, `wallpaperSwitcher`, `powerMenu`, `recordMenu`, `keybinds`, `settings`, `calendar` and `weather` each take `toggle`, `open` or `hide` (`settings page <name>` opens one page); `airplaneMode` takes `on`, `off`, `toggle` or `status`.
 
-The lock screen is an `ext-session-lock` surface: niri keeps the session locked even if the shell crashes or reloads, and the restarted shell locks again (the boot and login session that is locked are kept in the state file, so a fresh login after a reboot is not locked). After repeated wrong passwords the lock screen shows PAM's own message, such as a `pam_faillock` lockout. PAM is the only way to dismiss it.
+The lock screen is an `ext-session-lock` surface: `Super+Alt+L` locks. niri keeps the session locked even if the shell crashes or reloads; `ringo-shell` starts it again within a second and it comes back locked. Should it ever give up (five failed starts in a row), `Super+Alt+L` starts it from the locked screen. The state file keeps which boot and login session is locked, so a fresh login after a reboot is not. After repeated wrong passwords the lock screen shows PAM's own message, such as a `pam_faillock` lockout. PAM is the only way to dismiss it.
+
+## Launcher
+
+Tab goes from apps to open windows (Ctrl+W closes one), projects (each folder in `~/Projects` opens as a tmux session of its name) and running tmux sessions. A session opens in the terminal that already shows tmux, else in a new one. Apps you use often come first. The apps list also holds tools: copy text from the screen (OCR), scan or show a QR code, download a copied link, send files with croc.
 
 ## Keybinds
 
@@ -137,21 +163,11 @@ The lock screen is an `ext-session-lock` surface: niri keeps the session locked 
 
 | Path | What lives there |
 | :--- | :--- |
-| `home/` | GNU Stow package: `~/.config/{niri,ringo-shell,foot,fish,gtk-3.0,…}` and `~/.local/bin` |
-| `ringo-shell/backend/` | C++ controllers and models (`IslandBackend`) |
-| `ringo-shell/backend/engines/` | Vendored wallpaper engine, adapted to run in-process |
+| `home/` | GNU Stow package: `~/.config/{niri,ringo-shell,foot,tmux,fish,gtk-3.0,…}` and `~/.local/bin` |
 | `home/.local/bin/ringo-shell` | Launcher and IPC client |
 | `scripts/`, `docs/` | Documentation generator and its output |
 | `install.sh`, `pkg.txt` | Installer and package manifest |
 | `AGENTS.md` | Repository guidelines (architecture, conventions, how to verify) |
-
-## Credits
-
-| Component | Author | License | Where |
-| :--- | :--- | :--- | :--- |
-| [wawa](https://codeberg.org/sewn/wawa) | sewn | MIT | `ringo-shell/backend/engines/wallpaper/` — layer-shell wallpaper renderer |
-
-Its license text ships with the code: `ringo-shell/backend/engines/wallpaper/LICENSE`.
 
 ## Related Configurations
 

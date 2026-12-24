@@ -1,6 +1,7 @@
 
-spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store" "-max-items" "200"
-spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store" "-max-items" "200"
+spawn-at-startup "sh" "-c" "exec wl-paste --type text --watch \"$HOME/.local/bin/clip-store.sh\""
+spawn-at-startup "sh" "-c" "exec wl-paste --type image --watch \"$HOME/.local/bin/clip-store.sh\""
+// stays in the foreground and starts the shell again when it dies
 spawn-at-startup "sh" "-c" "$HOME/.local/bin/ringo-shell"
 
 spawn-at-startup "fcitx5" "-d"

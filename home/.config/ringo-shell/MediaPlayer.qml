@@ -1,7 +1,6 @@
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
-import IslandBackend
 
 Rectangle {
     id: mediaCard
@@ -89,6 +88,7 @@ Rectangle {
 
                     Text {
                         text: Media.track !== "" ? Media.track : "Nothing playing"
+                        textFormat: Text.PlainText
                         color: Theme.fg
                         font { family: Theme.fontFamily; pixelSize: Theme.fontMd; weight: 700 }
                         elide: Text.ElideRight
@@ -114,6 +114,7 @@ Rectangle {
 
                 Text {
                     text: Media.artist !== "" ? Media.artist : "Unknown Artist"
+                    textFormat: Text.PlainText
                     color: Theme.fg4
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
                     elide: Text.ElideRight

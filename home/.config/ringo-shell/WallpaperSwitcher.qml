@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Widgets
-import IslandBackend
 import QtQuick
 import QtQuick.Layouts
 import Qt.labs.folderlistmodel
@@ -32,7 +31,6 @@ Rectangle {
 
   function applyWallpaper(path) {
     wallpaperPopup.selectedWallpaper = fileUrl(path)
-    // palette, blurred niri-overview backdrop and the wallpaper process are backend-owned
     WallpaperController.apply(path)
   }
 
@@ -178,6 +176,7 @@ Rectangle {
                 anchors.bottom: parent.bottom
                 anchors.margins: 8
                 text: fileBaseName
+                textFormat: Text.PlainText
                 color: "white"
                 elide: Text.ElideMiddle
                 font { family: Theme.fontFamily; pixelSize: Theme.fontXs }

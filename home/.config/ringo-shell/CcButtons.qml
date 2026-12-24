@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
-import IslandBackend
 
 Item {
   id: root
@@ -14,6 +13,23 @@ Item {
   readonly property bool airplaneMode: !WifiController.enabled && !BluetoothController.enabled
 
   signal settingsRequested(string page)
+
+  // the way to the tile's page in Settings, for who does not know about the right click
+  component PageLink: Text {
+    signal clicked()
+    text: "\uf054"
+    color: linkHover.hovered ? Theme.accent : Theme.fg5
+    font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs }
+    HoverHandler { id: linkHover }
+    MouseArea {
+      anchors.fill: parent
+      anchors.margins: -8
+      cursorShape: Qt.PointingHandCursor
+      Accessible.role: Accessible.Button
+      Accessible.name: "Open in Settings"
+      onClicked: parent.clicked()
+    }
+  }
 
   function setAirplaneMode(on: bool): void {
     WifiController.setEnabled(!on)
@@ -93,6 +109,7 @@ Item {
       RowLayout {
         anchors.fill: parent
         anchors.margins: 8
+        anchors.rightMargin: 26 // the PageLink
         spacing: 8
 
         Rectangle {
@@ -127,6 +144,7 @@ Item {
             text: !WifiController.enabled ? "Disabled"
                 : WifiController.currentSsid.length > 0 ? WifiController.currentSsid
                 : (WifiController.statusText.length > 0 ? WifiController.statusText : "Disconnected")
+            textFormat: Text.PlainText
             color: WifiController.enabled ? Theme.fg : Theme.fg5
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
             elide: Text.ElideRight
@@ -144,11 +162,16 @@ Item {
         // Right-click now opens the Wi-fi page inside the Settings menu.
         onClicked: (mouse) => {
           if (mouse.button === Qt.RightButton) {
-            root.settingsRequested("wifi")
+            root.settingsRequested("network")
             return
           }
           WifiController.setEnabled(!WifiController.enabled)
         }
+      }
+
+      PageLink {
+        onClicked: root.settingsRequested("network")
+        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
       }
     }
 
@@ -168,6 +191,7 @@ Item {
       RowLayout {
         anchors.fill: parent
         anchors.margins: 8
+        anchors.rightMargin: 26 // the PageLink
         spacing: 8
 
         Rectangle {
@@ -202,6 +226,7 @@ Item {
             text: !BluetoothController.enabled ? "Disabled"
                 : BluetoothController.currentDeviceName.length > 0 ? BluetoothController.currentDeviceName
                 : (BluetoothController.statusText.length > 0 ? BluetoothController.statusText : "Disconnected")
+            textFormat: Text.PlainText
             color: BluetoothController.enabled ? Theme.fg : Theme.fg5
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
             elide: Text.ElideRight
@@ -224,6 +249,11 @@ Item {
           }
           BluetoothController.setEnabled(!BluetoothController.enabled)
         }
+      }
+
+      PageLink {
+        onClicked: root.settingsRequested("bluetooth")
+        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
       }
     }
 
@@ -309,11 +339,11 @@ Item {
       Layout.fillWidth: true
       Layout.preferredHeight: 44
       radius: Theme.radiusLg
-      color: notificationModule.dndEnabled
+      color: Notifier.quiet
               ? (dndHover.hovered ? Qt.lighter(Theme.accentSoft, 1.15) : Theme.accentSoft)
               : (dndHover.hovered ? Theme.chipBgHover : Theme.cardBg)
       border.width: 1
-      border.color: notificationModule.dndEnabled ? Theme.accent : Theme.cardBorder
+      border.color: Notifier.quiet ? Theme.accent : Theme.cardBorder
       Behavior on color { ColorAnimation { duration: Theme.motionBase } }
       Behavior on border.color { ColorAnimation { duration: Theme.motionBase } }
 
@@ -326,13 +356,13 @@ Item {
           Layout.preferredWidth: 28
           Layout.preferredHeight: 28
           radius: Theme.radiusMd
-          color: notificationModule.dndEnabled ? Theme.accent : Theme.chipBg
+          color: Notifier.quiet ? Theme.accent : Theme.chipBg
           Behavior on color { ColorAnimation { duration: Theme.motionBase } }
 
           Text {
             anchors.centerIn: parent
             text: String.fromCodePoint(0xf1f6)
-            color: notificationModule.dndEnabled ? Theme.bg : Theme.fg4
+            color: Notifier.quiet ? Theme.bg : Theme.fg4
             font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
           }
         }
@@ -351,8 +381,8 @@ Item {
           }
 
           Text {
-            text: notificationModule.dndEnabled ? "Active" : "Off"
-            color: notificationModule.dndEnabled ? Theme.fg : Theme.fg5
+            text: Notifier.quiet ? Notifier.quietReason : "Off"
+            color: Notifier.quiet ? Theme.fg : Theme.fg5
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
             elide: Text.ElideRight
             Layout.fillWidth: true
@@ -366,6 +396,70 @@ Item {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: Notifier.dndEnabled = !Notifier.dndEnabled
+      }
+    }
+
+    Rectangle {
+      Layout.fillWidth: true
+      Layout.preferredHeight: 44
+      radius: Theme.radiusLg
+      color: KeepAwake.on
+              ? (awakeHover.hovered ? Qt.lighter(Theme.accentSoft, 1.15) : Theme.accentSoft)
+              : (awakeHover.hovered ? Theme.chipBgHover : Theme.cardBg)
+      border.width: 1
+      border.color: KeepAwake.on ? Theme.accent : Theme.cardBorder
+      Behavior on color { ColorAnimation { duration: Theme.motionBase } }
+      Behavior on border.color { ColorAnimation { duration: Theme.motionBase } }
+
+      RowLayout {
+        anchors.fill: parent
+        anchors.margins: 8
+        spacing: 8
+
+        Rectangle {
+          Layout.preferredWidth: 28
+          Layout.preferredHeight: 28
+          radius: Theme.radiusMd
+          color: KeepAwake.on ? Theme.accent : Theme.chipBg
+          Behavior on color { ColorAnimation { duration: Theme.motionBase } }
+
+          Text {
+            anchors.centerIn: parent
+            text: String.fromCodePoint(0xf0f4)
+            color: KeepAwake.on ? Theme.bg : Theme.fg4
+            font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
+          }
+        }
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: 1
+
+          Text {
+            text: "Keep awake"
+            color: Theme.fg
+            font { family: Theme.fontFamily; pixelSize: Theme.fontSm; weight: 600 }
+            font.letterSpacing: 0.5
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+          }
+
+          Text {
+            text: KeepAwake.on ? "No dim, lock or sleep" : "Off"
+            color: KeepAwake.on ? Theme.fg : Theme.fg5
+            font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+          }
+        }
+      }
+
+      HoverHandler { id: awakeHover }
+      MouseArea {
+        id: awakeMouse
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: KeepAwake.on = !KeepAwake.on
       }
     }
 
@@ -440,11 +534,11 @@ Item {
       Layout.fillWidth: true
       Layout.preferredHeight: 44
       radius: Theme.radiusLg
-      color: NightLightController.enabled
+      color: NightLightController.active
               ? (nightLightHover.hovered ? Qt.lighter(Theme.accentSoft, 1.15) : Theme.accentSoft)
               : (nightLightHover.hovered ? Theme.chipBgHover : Theme.cardBg)
       border.width: 1
-      border.color: NightLightController.enabled ? Theme.accent : Theme.cardBorder
+      border.color: NightLightController.active ? Theme.accent : Theme.cardBorder
       Behavior on color { ColorAnimation { duration: Theme.motionBase } }
       Behavior on border.color { ColorAnimation { duration: Theme.motionBase } }
 
@@ -457,13 +551,13 @@ Item {
           Layout.preferredWidth: 28
           Layout.preferredHeight: 28
           radius: Theme.radiusMd
-          color: NightLightController.enabled ? Theme.accent : Theme.chipBg
+          color: NightLightController.active ? Theme.accent : Theme.chipBg
           Behavior on color { ColorAnimation { duration: Theme.motionBase } }
 
           Text {
             anchors.centerIn: parent
-            text: NightLightController.enabled ? "\uf186" : "\uf185"
-            color: NightLightController.enabled ? Theme.bg : Theme.fg4
+            text: NightLightController.active ? "\uf186" : "\uf185"
+            color: NightLightController.active ? Theme.bg : Theme.fg4
             font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
           }
         }
@@ -485,7 +579,7 @@ Item {
             text: !NightLightController.enabled ? "Disabled"
                 : NightLightController.active ? NightLightController.temperature + "K"
                 : NightLightController.error.length > 0 ? "Unavailable" : "Starting"
-            color: Theme.fg5
+            color: NightLightController.active ? Theme.fg : Theme.fg5
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
             elide: Text.ElideRight
             Layout.fillWidth: true

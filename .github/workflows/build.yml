@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  backend:
-    name: build IslandBackend
+  installer:
+    name: installer and fuzzy search
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -18,25 +18,22 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            cmake \
-            build-essential \
-            pkg-config \
-            qt6-base-dev \
-            qt6-declarative-dev \
-            libpam0g-dev \
-            libwayland-dev \
-            wayland-protocols \
-            stow
+          sudo apt-get install -y --no-install-recommends stow
 
-      - name: Configure
-        run: cmake -S ringo-shell -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Fuzzy search ranking
+        run: node scripts/test-fuzzy.js
 
-      - name: Build
-        run: cmake --build build -j"$(nproc)"
+      - name: Settings to niri config
+        run: node scripts/test-niri-settings.js
 
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
+      - name: Config edits and notification queue
+        run: node scripts/test-shell-logic.js
+
+      - name: Shell restarts and clipboard pause
+        run: sh scripts/test-session-scripts.sh
+
+      - name: Tmux sessions
+        run: sh scripts/test-tmux-session.sh
 
       - name: Installer end-to-end
         run: sh scripts/test-install.sh
@@ -75,25 +72,32 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install Quickshell
-        run: pacman -Syu --noconfirm --needed quickshell
+      - name: Install the runtime and build qs
+        run: |
+          pacman -Syu --noconfirm --needed gcc qt6-declarative dux-qt-runtime niri nodejs
+          printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' \
+            'int main(int argc, char **argv) { return dqr_main(argc, argv); }' |
+            cc -O2 -x c - -o /usr/local/bin/qs -ldux-qt-runtime
 
       - name: QML syntax
         # qmlformat only parses: no Quickshell types needed, and the same Qt as
         # the desktop (qmllint's category flags differ between Qt releases)
         run: |
           status=0
-          for f in home/.config/ringo-shell/*.qml; do
+          for f in home/.config/ringo-shell/*.qml home/.config/ringo-shell/settings/*.qml; do
             /usr/lib/qt6/bin/qmlformat "$f" > /dev/null || { echo "syntax error: $f"; status=1; }
           done
           exit $status
+
+      - name: niri validate
+        run: node scripts/test-niri-settings.js | tee /dev/stderr | grep -q 'validated by niri'
 
       - name: JSONC load and serialized writes
         env:
           QT_QPA_PLATFORM: offscreen
         run: sh scripts/test-config-jsonc.sh
 
-      - name: Notification markup and launcher calculator
+      - name: The shell's JS helpers
         env:
           QT_QPA_PLATFORM: offscreen
         run: sh scripts/test-shell-js.sh

@@ -1,13 +1,26 @@
 #!/usr/bin/env bash
-# QML in ~/.config/ringo-shell, built backend module in its IslandBackend/.
+# The shell is the QML in ~/.config/ringo-shell, run by the qs that install.sh builds.
 
 RINGO_DIR="$HOME/.config/ringo-shell"
+QS="$HOME/.local/bin/qs" # not whichever Quickshell comes first in PATH
 
 if [ "$1" = "call" ]; then
-    exec qs ipc -p "$RINGO_DIR" "$@"
+    exec "$QS" ipc -p "$RINGO_DIR" "$@"
 fi
 
-# ${VAR:+:$VAR}: an empty VAR must not leave a trailing ":" (= current directory)
-export LD_LIBRARY_PATH="$RINGO_DIR/IslandBackend${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export QML_IMPORT_PATH="$RINGO_DIR${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-exec qs -n -d -p "$RINGO_DIR"
+# A dead shell leaves a locked screen with no password field, so it is started again
+# from here. The runtime's own crash handler skips a crash in the first 10 seconds and
+# any SIGKILL, and leaves the old wlsunset and sleep inhibitor behind.
+export QS_DISABLE_CRASH_HANDLER=1
+early=0
+while [ "$early" -lt 5 ]; do
+    started=$SECONDS
+    "$QS" -n -p "$RINGO_DIR"
+    status=$?
+    # 0: quit, or already running; 130, 143: stopped on purpose (Ctrl+C, pkill)
+    case $status in 0|130|143) exit 0 ;; esac
+    if [ $((SECONDS - started)) -lt 10 ]; then early=$((early + 1)); else early=0; fi
+    sleep "${RINGO_RESTART_DELAY:-1}"
+done
+echo "ringo-shell: exited $early times within 10 seconds of starting; giving up" >&2
+exit "$status"

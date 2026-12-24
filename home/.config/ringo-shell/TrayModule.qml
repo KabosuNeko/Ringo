@@ -44,6 +44,7 @@ Rectangle {
       Text {
         text: root.hoveredTitle !== "" ? root.hoveredTitle
             : (root.itemCount > 0 ? ("Apps (" + root.itemCount + ")") : "Apps")
+        textFormat: Text.PlainText
         color: root.hoveredTitle !== "" ? Theme.fg : Theme.fg4
         font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: root.hoveredTitle !== "" ? 600 : 500 }
         elide: Text.ElideRight
@@ -135,7 +136,7 @@ Rectangle {
         Accessible.name: "Open settings"
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.settingsRequested("main")
+        onClicked: root.settingsRequested("")
       }
     }
   }

@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.UPower
-import IslandBackend
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -13,26 +12,18 @@ WlSessionLock {
   locked: LockController.locked
   // only the count: notification text stays off the lock screen
   property int notificationCount: 0
-  // secure = the compositor has drawn the lock on every output
-  onSecureStateChanged: if (sessionLock.secure) LockController.lockSecured()
+  onSecureStateChanged: LockController.secured = sessionLock.secure
 
   WlSessionLockSurface {
     id: lockSurface
     color: Theme.walBg
 
-    // lock surfaces get no compositor blur; the pre-blurred wallpaper stands in
-    Image {
-      anchors.fill: parent
-      fillMode: Image.PreserveAspectCrop
-      asynchronous: true
-      // pre-blurred at a quarter of the screen; Backdrop.qml loads it the same way
-      sourceSize: Qt.size(Math.ceil(lockSurface.width / 4), Math.ceil(lockSurface.height / 4))
-      source: "file://" + Quickshell.env("HOME") + "/.cache/wal/wallpaper_blurred.jpg"
-    }
+    // lock surfaces get no compositor blur
+    BlurredWallpaper { anchors.fill: parent; radius: Config.s.lockBlur }
 
     Rectangle {
       anchors.fill: parent
-      color: Qt.rgba(0.08, 0.08, 0.10, 0.6)
+      color: Qt.rgba(0.08, 0.08, 0.10, Config.s.lockDim / 100)
 
       ColumnLayout {
         anchors.centerIn: parent
@@ -40,6 +31,7 @@ WlSessionLock {
 
         Text {
           Layout.alignment: Qt.AlignHCenter
+          visible: Config.s.lockClock
           text: Qt.formatDateTime(clock.date, "hh:mm")
           color: Theme.fg
           font.family: Theme.fontFamily
@@ -50,10 +42,23 @@ WlSessionLock {
 
         Text {
           Layout.alignment: Qt.AlignHCenter
+          visible: Config.s.lockClock
           text: Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy")
           color: Theme.fg5
           font.family: Theme.fontFamily
           font.pixelSize: Theme.fontXl
+        }
+
+        Text {
+          Layout.alignment: Qt.AlignHCenter
+          Layout.maximumWidth: lockSurface.width * 0.8
+          visible: text !== ""
+          text: Config.s.lockMessage
+          textFormat: Text.PlainText
+          color: Theme.fg4
+          font.family: Theme.fontFamily
+          font.pixelSize: Theme.fontXl
+          elide: Text.ElideRight
         }
 
         // now playing, with the one control that needs no unlock
@@ -83,6 +88,7 @@ WlSessionLock {
             Layout.alignment: Qt.AlignVCenter
             Layout.maximumWidth: 380
             text: Media.artist !== "" ? Media.track + " · " + Media.artist : Media.track
+            textFormat: Text.PlainText
             color: Theme.fg5
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontMd
@@ -116,7 +122,7 @@ WlSessionLock {
           implicitHeight: 44
           // input neutralised while a PAM conversation is in flight so a second Enter cannot queue
           enabled: !LockController.authenticating
-          placeholderText: LockController.authenticating ? "Checking…" : "Password"
+          placeholderText: LockController.authenticating ? "Checking…" : LockController.fingerprint ? "Password or finger" : "Password"
           echoMode: TextInput.Password
           color: Theme.fg
           placeholderTextColor: Theme.fg5
@@ -236,7 +242,7 @@ WlSessionLock {
       precision: SystemClock.Minutes
     }
 
-    // PAM runs on a worker thread; the outcome lands here on the GUI thread.
+    // PAM runs in the background; the outcome lands here.
     Connections {
       target: LockController
       function onUnlockResult(success, message) {
