@@ -70,7 +70,7 @@ for (const [file, text] of [
   ["AppLauncher.qml", "text: modelData.name"], ["AppLauncher.qml", "text: modelData.comment"], ["AppLauncher.qml", "root.specialAction.title"],
   ["MediaPlayer.qml", "text: Media.track"], ["MediaPlayer.qml", "text: Media.artist"], ["LockScreen.qml", "text: Media.artist"],
   ["NotificationPopup.qml", "text: modelData.text"], ["shell.qml", "text: modelData.text"], ["TrayModule.qml", "text: root.hoveredTitle"],
-  ["CcButtons.qml", ": WifiController.currentSsid"], ["CcButtons.qml", ": BluetoothController.currentDeviceName"],
+  ["CcButtons.qml", "text: tile.detail"],
   ["PolkitPrompt.qml", "root.flow.message"], ["PolkitPrompt.qml", "root.flow.supplementaryMessage"], ["WallpaperSwitcher.qml", "text: fileBaseName"],
   ["WeatherPopup.qml", "text: WeatherController.condition"], ["WeatherPopup.qml", "text: WeatherController.sunrise"], ["WeatherPopup.qml", "text: WeatherController.sunset"]]) {
   const at = qml(file).indexOf(text)

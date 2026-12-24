@@ -461,6 +461,62 @@ function doctorReport(): string {
     function onChargingChanged(): void { root.checkBattery() }
   }
 
+  component SliderRow: RowLayout {
+    id: slider
+    property string icon
+    property color iconColor: Theme.fg
+    property real fraction // 0.0 - 1.0
+    property string valueText
+    signal moved(real at)
+    Layout.fillWidth: true
+    spacing: 12
+
+    Text {
+      text: slider.icon
+      color: slider.iconColor
+      font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
+      Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+    }
+
+    Rectangle {
+      Layout.fillWidth: true
+      Layout.preferredHeight: 6
+      radius: 3
+      color: Theme.bgD
+      border.width: 1
+      border.color: Theme.cardBorder
+
+      Rectangle {
+        width: parent.width * slider.fraction
+        height: parent.height
+        radius: parent.radius
+        color: Theme.accent
+        Behavior on width {
+          enabled: !sliderMouse.pressed
+          NumberAnimation { duration: Theme.motionFast; easing.type: Theme.easeOut }
+        }
+      }
+
+      MouseArea {
+        id: sliderMouse
+        anchors.fill: parent
+        // the bar is thin: take clicks above and below it too
+        anchors.topMargin: -12
+        anchors.bottomMargin: -12
+        onClicked: mouse => slider.moved(mouse.x / width)
+        onPositionChanged: mouse => { if (pressed) slider.moved(mouse.x / width) }
+      }
+    }
+
+    Text {
+      text: slider.valueText
+      color: Theme.fg
+      font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
+      Layout.minimumWidth: 35
+      horizontalAlignment: Text.AlignRight
+    }
+  }
+
   // refresh timer only runs while the weather UI is on screen
   readonly property bool weatherUiVisible: weatherPopup.shown || box.miniDashboard
   // playback timer stays off while the control center is closed
@@ -511,11 +567,10 @@ function doctorReport(): string {
     id: panelWindow
     screen: root.barScreen
     visible: !LockController.locked
-    readonly property bool overlayActive: box.polkitOpen || box.controlCenter || box.miniDashboard || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer
-    readonly property bool fullKeyboardOverlay: box.polkitOpen || box.cliphistOpen || box.appLauncher || box.wallpaperSwitcherOpen || box.powerMenuOpen || box.recordMenuOpen || box.keybindViewer
+    readonly property bool overlayActive: box.slotOpenActive || box.controlCenter || box.miniDashboard
     WlrLayershell.layer: overlayActive ? WlrLayershell.Overlay : WlrLayershell.Top
     WlrLayershell.namespace: "ringo-shell"
-    WlrLayershell.keyboardFocus: fullKeyboardOverlay
+    WlrLayershell.keyboardFocus: box.slotOpenActive
                                  ? WlrKeyboardFocus.Exclusive
                                  : (box.controlCenter || box.miniDashboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
     // one fixed surface: the island morphs inside it, so Wayland never resizes
@@ -547,7 +602,6 @@ function doctorReport(): string {
     MouseArea {
       anchors.fill: parent
       visible: box.popoverActive
-      enabled: box.popoverActive
       acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
       onClicked: {
         root.closeOverlays()
@@ -575,8 +629,7 @@ function doctorReport(): string {
       property bool keybindViewer: false
       property string pendingLauncherQuery: ""
       property string pendingLauncherMode: "apps"
-      HoverHandler { id: boxHoverHandler; onHoveredChanged: box.hovered = hovered }
-      property bool hovered: false
+      HoverHandler { id: boxHover }
       property bool miniDashboard: false
       property bool controlCenter: false
       property bool cliphistOpen: false
@@ -598,23 +651,18 @@ function doctorReport(): string {
       property bool batterySettled: false
       onHasBatteryChanged: if (hasBattery) Qt.callLater(() => box.batterySettled = true)
 
-      onChargingChanged: {
-        if (!box.batterySettled) return
-        if (!box.controlCenter) box.activeOsd = "battery"
-        osdHideTimer.interval = Config.osdDuration
+      onChargingChanged: if (batterySettled) showOsd("battery")
+
+      property string activeOsd: "" // volume, brightness, battery
+      // the control center shows the change itself
+      function showOsd(name: string): void {
+        if (!controlCenter) activeOsd = name
         osdHideTimer.restart()
       }
 
-      property int sliderHeight: 6
-      property int sliderRadius: 3
-      property string sliderColor: Theme.accent
-      // extra clickable area above/below the thin slider bars, scales with sliderHeight
-      property int sliderHitSlop: 12
-
-      property string activeOsd: "" // volume, brightness, battery
-
       Timer {
         id: osdHideTimer
+        interval: Config.osdDuration
         onTriggered: box.activeOsd = ""
       }
 
@@ -643,7 +691,7 @@ function doctorReport(): string {
           || (!miniDashboard && miniDashboardPanel.opacity > 0)
       readonly property bool popoverActive: slotOverlayActive || controlCenter || miniDashboard || popoverClosing
 
-      readonly property real barContentOpacity: !popoverActive && !notificationModule.active && !box.controlCenter && !box.miniDashboard && box.activeOsd === "" ? 1 : 0
+      readonly property real barContentOpacity: !popoverActive && !notificationModule.active && box.activeOsd === "" ? 1 : 0
 
       // Island size per surface, highest priority first: [shown, width, height].
       // The first shown entry wins; with none, the island hugs the bar row.
@@ -667,7 +715,7 @@ function doctorReport(): string {
       }
 
       readonly property real baseWidth: surfaceSize ? surfaceSize.width
-          : barRow.implicitWidth + (hovered && !popoverActive ? 68 : 58) * Config.paddingScale
+          : barRow.implicitWidth + (boxHover.hovered && !popoverActive ? 68 : 58) * Config.paddingScale
       readonly property real baseHeight: surfaceSize ? surfaceSize.height
           : Math.max(barRow.implicitHeight, centerClock.implicitHeight) * Config.pillScale + 10
 
@@ -713,11 +761,7 @@ function doctorReport(): string {
 
       MouseArea {
         anchors.fill: parent
-        hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-
-        onEntered: box.hovered = true
-        onExited: box.hovered = false
 
         onClicked: (mouse) => {
           if (box.polkitOpen) return
@@ -782,11 +826,7 @@ function doctorReport(): string {
 
       Connections {
           target: BrightnessController
-          function onAdjusted(): void {
-              if (!box.controlCenter) box.activeOsd = "brightness"
-              osdHideTimer.interval = Config.osdDuration
-              osdHideTimer.restart()
-          }
+          function onAdjusted(): void { box.showOsd("brightness") }
       }
 
 
@@ -911,11 +951,7 @@ function doctorReport(): string {
 
       Volume {
         id: volumeModule
-        onVolumeChanged: {
-          if (!box.controlCenter) box.activeOsd = "volume"
-          osdHideTimer.interval = Config.osdDuration
-          osdHideTimer.restart()
-        }
+        onVolumeChanged: box.showOsd("volume")
       }
 
       OsdBar {
@@ -1223,120 +1259,19 @@ function doctorReport(): string {
               anchors.bottomMargin: 8
               spacing: 8
 
-              RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-
-                Text {
-                  text: volumeModule.icon
-                  color: volumeModule.muted ? Theme.deleting : Theme.fg
-                  font.family: Theme.nerdFontFamily
-                  font.pixelSize: Theme.fontLg
-                  Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                }
-
-                Rectangle {
-                  Layout.fillWidth: true
-                  Layout.preferredHeight: box.sliderHeight
-                  radius: box.sliderRadius
-                  color: Theme.bgD
-                  border.width: 1
-                  border.color: Theme.cardBorder
-
-                  Rectangle {
-                    width: parent.width * Math.min(1, volumeModule.vol / Config.s.volumeMax)
-                    height: parent.height
-                    radius: box.sliderRadius
-                    color: box.sliderColor
-                    Behavior on width {
-                      enabled: !volMouse.pressed
-                      NumberAnimation { duration: Theme.motionFast; easing.type: Theme.easeOut }
-                    }
-                  }
-
-                  MouseArea {
-                    id: volMouse
-                    anchors.fill: parent
-                    anchors.topMargin: -box.sliderHitSlop
-                    anchors.bottomMargin: -box.sliderHitSlop
-                    onClicked: (mouse) => {
-                      volumeModule.set(mouse.x / width * Config.s.volumeMax / 100)
-                    }
-                    onPositionChanged: (mouse) => {
-                      if (pressed)
-                        volumeModule.set(mouse.x / width * Config.s.volumeMax / 100)
-                    }
-                  }
-                }
-
-                Text {
-                  text: volumeModule.muted ? "muted" : volumeModule.vol + "%"
-                  color: Theme.fg
-                  font.family: Theme.fontFamily
-                  font.pixelSize: Theme.fontXs
-                  font.weight: 600
-                  Layout.minimumWidth: 35
-                  horizontalAlignment: Text.AlignRight
-                }
+              SliderRow {
+                icon: volumeModule.icon
+                iconColor: volumeModule.muted ? Theme.deleting : Theme.fg
+                fraction: Math.min(1, volumeModule.vol / Config.s.volumeMax)
+                valueText: volumeModule.muted ? "muted" : volumeModule.vol + "%"
+                onMoved: at => volumeModule.set(at * Config.s.volumeMax / 100)
               }
 
-              RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-
-                Text {
-                  text: BrightnessController.icon
-                  color: Theme.fg
-                  font.family: Theme.nerdFontFamily
-                  font.pixelSize: Theme.fontLg
-                }
-
-                Rectangle {
-                  Layout.fillWidth: true
-                  Layout.preferredHeight: box.sliderHeight
-                  radius: box.sliderRadius
-                  color: Theme.bgD
-                  border.width: 1
-                  border.color: Theme.cardBorder
-
-                  Rectangle {
-                    width: parent.width * BrightnessController.percent
-                    height: parent.height
-                    radius: box.sliderRadius
-                    color: box.sliderColor
-                    Behavior on width {
-                      enabled: !blMouse.pressed
-                      NumberAnimation { duration: Theme.motionFast; easing.type: Theme.easeOut }
-                    }
-                  }
-
-                  MouseArea {
-                    id: blMouse
-                    anchors.fill: parent
-                    anchors.topMargin: -box.sliderHitSlop
-                    anchors.bottomMargin: -box.sliderHitSlop
-                    onClicked: (mouse) => {
-                      let pct = Math.max(0.01, Math.min(1.0, mouse.x / width))
-                      BrightnessController.setPercent(pct)
-                    }
-                    onPositionChanged: (mouse) => {
-                      if (pressed) {
-                        let pct = Math.max(0.01, Math.min(1.0, mouse.x / width))
-                        BrightnessController.setPercent(pct)
-                      }
-                    }
-                  }
-                }
-
-                Text {
-                  text: Math.round(BrightnessController.percent * 100) + "%"
-                  color: Theme.fg
-                  font.family: Theme.fontFamily
-                  font.pixelSize: Theme.fontXs
-                  font.weight: 600
-                  Layout.minimumWidth: 35
-                  horizontalAlignment: Text.AlignRight
-                }
+              SliderRow {
+                icon: BrightnessController.icon
+                fraction: BrightnessController.percent
+                valueText: Math.round(BrightnessController.percent * 100) + "%"
+                onMoved: at => BrightnessController.setPercent(at)
               }
             }
           }

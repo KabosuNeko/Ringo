@@ -9,7 +9,7 @@ REPO_DIR=$(cd -- "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
-for f in markup.js calc.js battery.js media.js outputs.js weather.js system.js WiredVpnModel.qml; do
+for f in markup.js calc.js battery.js media.js outputs.js weather.js system.js nmcli.js WiredVpnModel.qml; do
     cp "$REPO_DIR/home/.config/ringo-shell/$f" "$TMP/"
 done
 
@@ -23,6 +23,7 @@ import "media.js" as Media
 import "outputs.js" as Outputs
 import "weather.js" as Weather
 import "system.js" as System
+import "nmcli.js" as Nm
 
 ShellRoot {
   WiredVpnModel { id: wired }
@@ -52,8 +53,8 @@ ShellRoot {
     eq("functions are refused", calc("=(()=>42)()"), null)
     eq("other Math calls are refused", calc("=Math.max(1,9)"), null)
 
-    eq("nmcli escaped colon", JSON.stringify(wired.splitTerse("work\\:hn:vpn:")), '["work:hn","vpn",""]')
-    eq("nmcli escaped backslash", JSON.stringify(wired.splitTerse("a\\\\:b")), '["a\\\\","b"]')
+    eq("nmcli escaped colon", JSON.stringify(Nm.nmFields("work\\:hn:vpn:")), '["work:hn","vpn",""]')
+    eq("nmcli escaped backslash", JSON.stringify(Nm.nmFields("a\\\\:b")), '["a\\\\","b"]')
     wired.parseNetworkConnections("work\\:hn:vpn:wg0\nhome:802-11-wireless:\n")
     eq("vpn name keeps its colon", wired.vpnConnections.length === 1 && wired.vpnConnections[0].name, "work:hn")
 
