@@ -127,6 +127,15 @@ Item {
     if (!current) advance()
   }
 
+  // The answer to a key, shown at once: Quiet mode does not hold it back, it waits for no other popup and leaves no
+  // row in the history. What it covers comes back after it.
+  function flash(summary: string, body: string): void {
+    if (current && current._id !== -1) queue = [current, ...queue]
+    current = { _id: -1, summary: summary, body: body, appIcon: "", actions: [], critical: false, notif: null }
+    armTimer()
+  }
+  function endFlash(): void { if (current?._id === -1) advance() }
+
   function dismiss(id: int): void {
     const entry = entryOf(id)
     if (!entry) return

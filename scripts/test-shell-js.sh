@@ -185,7 +185,19 @@ ShellRoot {
   Component { id: later; Timer { running: true } }
   // Mod+/ lists what docs/KEYBINDS.md lists, niri's own Alt+Tab too
   KeybindViewer { id: viewer; keybindPath: Quickshell.env("KEYBINDS") }
+  NotificationModule { id: notes }
+  function flashes(): void {
+    Notifier.dndEnabled = true
+    notes.current = { _id: 5, critical: true }
+    notes.flash("Clipboard", "again")
+    const shown = notes.current.body
+    notes.flash("Clipboard", "cleared")
+    const next = notes.current.body
+    notes.endFlash()
+    console.log("FLASH", shown, next, notes.current._id, notes.queue.length, notes.notifications.length)
+  }
   function wipes(): void {
+    flashes()
     console.log("KEYS", viewer.bindings.length, viewer.bindings.filter(b => b.keys === "Alt+Tab").map(b => b.label + ", " + b.section))
     console.log("WIPE", CliphistModel.wipe(), CliphistModel.wipeArmed, CliphistModel.wipe(), CliphistModel.wipeArmed, CliphistModel.wipe())
     later.createObject(this, { interval: 2300 }).triggered.connect(() => {
@@ -211,7 +223,7 @@ if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\
     cat "$TMP/ran"
     exit 1
 fi
-for want in "KEYS $keys .Switch Window, Windows & layout" 'WIPE false true true false false' 'TOO LATE false false' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
+for want in "KEYS $keys .Switch Window, Windows & layout" 'WIPE false true true false false' 'TOO LATE false false' 'FLASH again cleared 5 0 0' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 
