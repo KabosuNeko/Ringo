@@ -30,7 +30,7 @@ Singleton {
 
   function dim(): void {
     saved = brightness
-    set(0.10 * maximum)
+    set(Math.min(brightness, 0.10 * maximum)) // it may be darker already
   }
 
   function restore(): void {

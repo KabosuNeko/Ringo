@@ -63,4 +63,10 @@ for (const [file, text] of [
   assert.match(qml(file).slice(at, at + 420).split(/^\s*}$/m)[0], /textFormat: Text\.PlainText/, file + ": " + text)
 }
 
+// dimming never brightens a screen that is already darker than the dimmed level
+const dim = new Function("brightness", "maximum", "set", "let saved; " + qml("BrightnessController.qml").match(/function dim\(\): void \{([^}]*)\}/)[1])
+const dimmed = brightness => { let to; dim(brightness, 1000, v => to = v); return to }
+assert.equal(dimmed(800), 100)
+assert.equal(dimmed(30), 30)
+
 console.log("shell logic: ok")
