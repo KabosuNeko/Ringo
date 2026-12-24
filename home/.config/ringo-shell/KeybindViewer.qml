@@ -259,10 +259,12 @@ FocusScope {
         spacing: 2
 
         delegate: Rectangle {
+          id: row
+          readonly property bool selected: index === root.selectedIndex
           width: list.width
           height: 30
           radius: Theme.radiusSm
-          color: index === root.selectedIndex ? Theme.chipBgHover : "transparent"
+          color: selected ? Theme.chipBgHover : "transparent"
           Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
           RowLayout {
@@ -284,13 +286,13 @@ FocusScope {
                   radius: Theme.radiusSm
                   color: Theme.bgD
                   border.width: 1
-                  border.color: index === root.selectedIndex ? Theme.accent : Theme.cardBorder
+                  border.color: row.selected ? Theme.accent : Theme.cardBorder
 
                   Text {
                     id: keyText
                     anchors.centerIn: parent
                     text: modelData
-                    color: index === root.selectedIndex ? Theme.accent : Theme.fg3
+                    color: row.selected ? Theme.accent : Theme.fg3
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
                   }
                 }
