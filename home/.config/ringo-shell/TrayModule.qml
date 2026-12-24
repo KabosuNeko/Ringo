@@ -6,22 +6,17 @@ import QtQuick.Layouts
 Rectangle {
   id: root
   property var parentWindow: null
-  readonly property int itemCount: SystemTray.items.values ? SystemTray.items.values.length : 0
+  readonly property int itemCount: SystemTray.items.values.length
   property string hoveredTitle: ""
 
   signal settingsRequested(string page)
 
-  // Always visible: the settings gear lives in this row, and this module is only
-  // instantiated inside the control center column.
-  visible: true
   height: 36
   radius: Theme.radiusLg
   color: Theme.cardBg
   border.width: 1
   border.color: Theme.cardBorder
   clip: true
-
-  Behavior on height { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easeOut } }
 
   RowLayout {
     anchors.fill: parent

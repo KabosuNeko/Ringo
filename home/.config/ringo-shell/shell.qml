@@ -730,7 +730,6 @@ function doctorReport(): string {
       border.width: 1
       border.color: Theme.chipBorder
 
-      // crisp, not springy: the pill resizes on the same clock as everything else
       color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, root.barSurfaceOpacity)
 
       onMiniDashboardChanged: {
@@ -740,10 +739,10 @@ function doctorReport(): string {
           }
       }
 
+      // one length for every island resize; bar-only changes (hover padding,
+      // a wider clock) glide in-out instead of snapping in 70 ms
       Behavior on implicitHeight {
         enabled: !(notificationModule.active || box.activeOsd !== "")
-        // one length for every island resize; bar-only changes (hover padding,
-        // a wider clock) glide in-out instead of snapping in 70 ms
         NumberAnimation {
           duration: Theme.motionOverlay
           easing.type: box.popoverActive ? Theme.easeOut : Theme.easeInOut
@@ -751,8 +750,6 @@ function doctorReport(): string {
       }
       Behavior on implicitWidth {
         enabled: !(notificationModule.active || box.activeOsd !== "")
-        // one length for every island resize; bar-only changes (hover padding,
-        // a wider clock) glide in-out instead of snapping in 70 ms
         NumberAnimation {
           duration: Theme.motionOverlay
           easing.type: box.popoverActive ? Theme.easeOut : Theme.easeInOut
