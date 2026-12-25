@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import "../nmcli.js" as Nm
@@ -101,7 +102,8 @@ ColumnLayout {
     }
   }
   Repeater {
-    model: WifiController.networks
+    // rows survive a new order: one may hold a half-typed password
+    model: ScriptModel { values: WifiController.networks }
     ColumnLayout {
       id: net
       required property var modelData

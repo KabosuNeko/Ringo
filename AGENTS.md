@@ -115,6 +115,7 @@ Headless checks, no compositor needed:
 ```sh
 sh scripts/test-shell-js.sh        # the .js helpers inside qs (QT_QPA_PLATFORM=offscreen)
 sh scripts/test-config-jsonc.sh    # JSONC load and serialized writes, inside qs
+sh scripts/test-radios.sh          # Network page and airplane mode with stub radios, inside qs
 node scripts/test-fuzzy.js         # launcher ranking
 node scripts/test-niri-settings.js # Settings to niri config
 node scripts/test-shell-logic.js   # JSONC edits, notification queue, quiet hours
