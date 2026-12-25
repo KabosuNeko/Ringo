@@ -20,8 +20,6 @@ SAVE_DIR=${RINGO_RECORD_DIR:-$HOME/Videos}
 REC_PID=""
 REC_FILE=""
 
-mkdir -p "$SAVE_DIR"
-
 # A PID file can outlive a crashed recorder and its PID can be reused. Never
 # signal a process that is not actually wl-screenrec.
 is_recorder() {
@@ -76,7 +74,8 @@ stop_recording() {
     fi
 
     if [ -n "$FILE" ] && [ -s "$FILE" ]; then
-        notify "Recording System" "Saved to $SAVE_DIR" video-display 1
+        # not SAVE_DIR: the keybind that stops it does not know the folder from Settings
+        notify "Recording System" "Saved to ${FILE%/*}" video-display 1
     else
         notify "Recording System" "Recording stopped, but no file was written." dialog-error 2
     fi
@@ -85,6 +84,7 @@ stop_recording() {
 
 start_recording() {
     chosen="$1"
+    mkdir -p "$SAVE_DIR"
     FILEPATH="$SAVE_DIR/$(date +"${RINGO_RECORD_NAME:-recording_%Y%m%d_%H%M%S}").mp4"
 
     set -- --max-fps "${RINGO_RECORD_FPS:-60}" --bitrate "${RINGO_RECORD_QUALITY:-5 MB}" -f "$FILEPATH"
