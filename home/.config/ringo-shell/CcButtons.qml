@@ -100,9 +100,14 @@ Item {
     }
   }
 
+  // the radios airplane mode found on: only those come back
+  property var grounded: null
+  onAirplaneModeChanged: if (!airplaneMode) grounded = null
   function setAirplaneMode(on: bool): void {
-    WifiController.setEnabled(!on)
-    BluetoothController.setEnabled(!on)
+    if (on && !airplaneMode && !grounded) grounded = { wifi: WifiController.enabled, bluetooth: BluetoothController.enabled }
+    const back = grounded ?? { wifi: true, bluetooth: true }
+    if (on || back.wifi) WifiController.setEnabled(!on)
+    if (on || back.bluetooth) BluetoothController.setEnabled(!on)
   }
 
   function toggleAirplaneMode(): void {
