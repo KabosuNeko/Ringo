@@ -227,7 +227,18 @@ Singleton {
       flushConfig()
   }
 
+  // what a setting goes back to once the file no longer holds it
+  property var defaults: null
+  function keepDefaults(): void {
+    if (defaults) return
+    defaults = {}
+    for (const key in values)
+      if (key !== "objectName" && typeof values[key] !== "function") defaults[key] = values[key]
+  }
+  Component.onCompleted: keepDefaults()
+
   function loadConfig(): void {
+    keepDefaults()
     const raw = configFile.text()
     if (raw.length === 0) return
     let data
@@ -243,7 +254,7 @@ Singleton {
     root.broken = false
     // a change not written yet is newer than the file
     data = mergeValues(data, mergeValues(writingValues, pendingValues))
-    for (const key in data) applyConfigValue(key, data[key])
+    for (const key in defaults) applyConfigValue(key, key in data ? data[key] : defaults[key])
     saved = data
   }
 

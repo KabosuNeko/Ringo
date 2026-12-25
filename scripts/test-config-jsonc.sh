@@ -112,4 +112,21 @@ run
 expect 'END 900 3000 \[\]'
 grep -q '"osdDuration": 900' "$CONFIG"
 
+# A setting that leaves the file, by hand or with an import, goes back to its default; one not saved yet stays.
+cat >"$TMP/.config/ringo-shell/shell.qml" <<'EOF'
+import Quickshell
+import QtQuick
+import "."
+
+ShellRoot {
+  Component.onCompleted: Config.osdDuration
+  Timer { interval: 500; running: true; onTriggered: { console.log("BEFORE", Config.osdDuration, Config.s.gaps); Config.restore(`{ "osdDuration": 1200 }`); Config.set("cursorSize", 32) } }
+  Timer { interval: 1500; running: true; onTriggered: { console.log("AFTER", Config.osdDuration, Config.s.gaps, Config.s.cursorSize, Object.keys(Config.saved)); Qt.quit() } }
+}
+EOF
+printf '{ "osdDuration": 1500, "gaps": 20 }\n' >"$CONFIG"
+run
+expect 'BEFORE 1500 20'
+expect 'AFTER 1200 6 32 .*osdDuration,cursorSize'
+
 printf 'config jsonc: ok\n'
