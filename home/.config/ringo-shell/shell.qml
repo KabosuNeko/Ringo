@@ -1825,12 +1825,14 @@ function doctorReport(): string {
 
   NotificationModule { id: notificationModule; visible: false; overlayOpen: panelWindow.overlayActive }
 
+  // for other programs: it ends when the lock hides the window, so the monitors below look at KeepAwake themselves
   IdleInhibitor { window: panelWindow; enabled: KeepAwake.on }
 
   IdleMonitor {
     // Config.setIdleTimer keeps these ordered; the clamps also protect a
     // hand-edited config from dimming or sleeping in the wrong order.
     timeout: Math.max(30, Math.min(Config.idleDimSeconds, Config.idleLockSeconds - 1))
+    enabled: !KeepAwake.on
     respectInhibitors: true
     onIsIdleChanged: {
       if (isIdle) BrightnessController.dim()
@@ -1840,6 +1842,7 @@ function doctorReport(): string {
 
   IdleMonitor {
     timeout: Math.max(60, Config.idleLockSeconds)
+    enabled: !KeepAwake.on
     respectInhibitors: true
     onIsIdleChanged: {
       if (isIdle) LockController.lock()
@@ -1848,6 +1851,7 @@ function doctorReport(): string {
 
   IdleMonitor {
     timeout: Math.max(Config.idleLockSeconds + 1, Config.idleScreenOffSeconds)
+    enabled: !KeepAwake.on
     respectInhibitors: true
     onIsIdleChanged: {
       if (isIdle) {
@@ -1861,7 +1865,7 @@ function doctorReport(): string {
 
   IdleMonitor {
     timeout: Math.max(Config.idleScreenOffSeconds + 1, Config.idleSuspendSeconds)
-    enabled: Config.idleSuspendSeconds > 0
+    enabled: !KeepAwake.on && Config.idleSuspendSeconds > 0
     // a playing video holds an idle inhibitor; it must keep the laptop awake too
     respectInhibitors: true
     onIsIdleChanged: {
