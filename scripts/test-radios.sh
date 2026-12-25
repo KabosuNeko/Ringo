@@ -118,7 +118,7 @@ EOF
 
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
     timeout 12 "$QS" -p "$SHELL_DIR/radios-test.qml" 2>&1) || true
-for want in 'TYPED \[secret\] true'; do
+for want in 'TYPED \[secret\] true' 'VPN \[.*no valid secrets'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 printf 'radios: ok\n'

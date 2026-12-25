@@ -15,7 +15,6 @@ Scope {
   function refreshNetwork(): void {
     if (model.networkBusy) return
     model.networkBusy = true
-    model.networkError = ""
     networkConnections.running = true
     networkTimeout.restart()
   }
@@ -46,7 +45,7 @@ Scope {
   }
 
   function vpnLabel(): string {
-    if (model.networkError.length > 0) return "Error"
+    if (model.networkError.length > 0) return model.networkError
     const active = model.activeVpn()
     if (active) return active.name
     if (model.vpnConnections.length === 0) return "None"
@@ -66,6 +65,7 @@ Scope {
 
   function cycleVpn(): void {
     if (model.vpnConnections.length < 2 || model.activeVpn() !== null) return
+    model.networkError = "" // it was about the one before
     model.vpnIndex = (model.vpnIndex + 1) % model.vpnConnections.length
   }
 
