@@ -328,7 +328,11 @@ if ask "===> Enable system services (NetworkManager, bluetooth, ly)?"; then
             return
         fi
         if systemctl list-unit-files "$svc" > /dev/null 2>&1; then
-            run sudo systemctl enable --now "$svc" && report ":: Enabled $svc"
+            if run sudo systemctl enable --now "$svc"; then
+                report ":: Enabled $svc"
+            else
+                echo "!!! Could not enable $svc. Try later: sudo systemctl enable --now $svc" >&2
+            fi
         else
             echo "!!! $svc not found (package may not be installed). Skipping."
         fi
