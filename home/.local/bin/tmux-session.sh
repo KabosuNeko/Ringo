@@ -23,7 +23,8 @@ window_of() {
 tmux list-clients -F '#{client_activity} #{client_pid} #{client_tty}' 2>/dev/null | sort -rn | {
     while read -r _ pid tty; do
         id=$(window_of "$pid") || continue
-        tmux switch-client -c "$tty" -t "$target" && niri msg action focus-window --id "$id"
+        tmux switch-client -c "$tty" -t "$target" || continue
+        niri msg action focus-window --id "$id"
         exit
     done
     exec "$terminal" -e tmux attach-session -t "$target"
