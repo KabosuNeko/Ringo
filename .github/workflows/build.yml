@@ -101,3 +101,8 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: sh scripts/test-shell-js.sh
+
+      - name: Network page and airplane mode
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: sh scripts/test-radios.sh

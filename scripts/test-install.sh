@@ -80,6 +80,11 @@ run_install "$FAKE_HOME" --yes --non-interactive --profile core
 pass "a dangling config.jsonc link is replaced"
 [ -e "$FAKE_HOME/.local/share/pixmaps/ringo.png" ] || fail "ringo.png missing"
 pass "ringo.png installed"
+printf '#!/bin/sh\ncase "$*" in *enable*) exit 1 ;; esac\n' > "$STUB_BIN/sudo"
+printf '#!/bin/sh\n[ "$1" != is-enabled ]\n' > "$STUB_BIN/systemctl"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+[ "$STATUS" -eq 0 ] && grep -q 'Could not enable bluetooth' "$LOG" || fail "a service that cannot be enabled should not stop the install"
+pass "a service that cannot be enabled is reported and the install goes on"
 printf '#!/bin/sh\nexit 1\n' > "$STUB_BIN/cc"
 run_install "$FAKE_HOME" --yes --non-interactive --profile core
 [ "$STATUS" -eq 1 ] && grep -q 'qs was not built' "$LOG" || fail "a failed qs build should stop the install"

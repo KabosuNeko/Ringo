@@ -41,4 +41,14 @@ echo secret | sh "$BIN/clip-store.sh"
 [ "$(cat "$TMP/cliphist")" = "-max-items 200 store
 kept" ] || fail "cliphist got: $(cat "$TMP/cliphist")"
 
+# the second Mod+F11 stops a recording without knowing the folder it was started with
+printf '#!/bin/sh\necho "$*" >> "$HOME/said"\n' > "$TMP/.local/bin/ringo-shell"
+printf '#!/bin/sh\nfor file; do :; done\necho video > "$file"\nuntil [ -e "$HOME/ringo_recording.pid" ]; do sleep 0.1; done\nwhile [ -e "$HOME/ringo_recording.pid" ]; do sleep 0.1; done\n' > "$TMP/.local/bin/wl-screenrec"
+chmod +x "$TMP/.local/bin/"*
+RINGO_RECORD_DIR="$TMP/films" sh "$BIN/record.sh" no-sound & job=$!
+i=0; while ! grep -q "press Mod+F11" "$TMP/said" 2>/dev/null && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+sh "$BIN/record.sh"
+wait $job
+grep -q "Saved to $TMP/films " "$TMP/said" && [ ! -e "$TMP/Videos" ] || fail "stopping named the wrong folder: $(cat "$TMP/said")"
+
 echo 'session scripts: ok'
