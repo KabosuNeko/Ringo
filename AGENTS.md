@@ -128,6 +128,14 @@ sh scripts/test-install.sh         # the installer in a throwaway $HOME, with st
 2. **Runtime self-check**: `ringo-shell call doctor check` prints the wallpaper, the night light, the palette/state files and every external tool, with a `verdict:` line. Tools and files are looked up at startup and after each report, so run it twice after installing something.
 3. **Manual smoke**: restart the shell, check the log for `ERROR` and `TypeError`, look at the surface (`niri msg action screenshot-screen`), exercise the IPC command you touched. Never claim a UI change works without having seen the surface or the reported state.
 
+QML lint: after editing QML, run this from the repo root:
+
+```sh
+~/.agents/skills/quickshell/scripts/quickshell-qmllint --root "$PWD/home/.config/ringo-shell"
+```
+
+The script belongs to omochi's `quickshell` skill; on a machine without it, skip the step and say it was not run. It always exits non-zero for now, because of old warnings (about 392, mostly `[unqualified]`). Ignore the exit code: compare the output before and after the edit, and fix only new warnings in the files you touched. `PanelWindow is not creatable` and `Type margins ... not resolved` are false positives. It is not in CI, which does not have the skill.
+
 PAM: never test wrong passwords against `system-auth` (`pam_faillock` locks the account); point `PamContext.configDirectory` at a scratch directory with `pam_permit`/`pam_deny` configs. `pam/fingerprint` is the lock screen's second, optional conversation.
 
 Still uncovered: layer-shell placement and the lock surface (they need niri), and the IPC surface against `docs/KEYBINDS.md`.
