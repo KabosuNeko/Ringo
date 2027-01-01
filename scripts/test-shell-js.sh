@@ -311,7 +311,8 @@ ShellRoot {
   function input(field: Item): Item { return Array.from(field.children).find(c => c instanceof TextInput) }
   function fields(): void {
     viewer.forceActiveFocus()
-    console.log("TYPES", win.activeFocusItem instanceof TextInput) // Mod+/ opens ready to search
+    viewer.searchQuery = "volume" // keybinds search volume
+    console.log("TYPES", win.activeFocusItem.text) // Mod+/ opens ready to search
     for (const field of [careful, plain]) {
       input(field).forceActiveFocus()
       console.log("FOCUS", input(field).activeFocus)
@@ -340,7 +341,7 @@ EOF
 out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
     timeout 20 "$QS" -p "$TMP/.config/ringo-shell/settings-test.qml" 2>&1) || true
 for want in 'CHOSEN .*state/quickshell/ringo-shell/picture.png true' 'REMOVED ~/.pfp.png' \
-    'CONTRAST' 'KEPT #dadada #c4c4c4 #9e9e9e #a0a0ff 0.80 0.76' 'TYPES true' 'FOCUS true' 'PLAIN new' 'LEFT old new' 'FOLLOWS renamed' 'CAREFUL entered'; do
+    'CONTRAST' 'KEPT #dadada #c4c4c4 #9e9e9e #a0a0ff 0.80 0.76' 'TYPES volume' 'FOCUS true' 'PLAIN new' 'LEFT old new' 'FOLLOWS renamed' 'CAREFUL entered'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 ! printf '%s\n' "$out" | grep -q 'CAREFUL new' || { echo "FAIL leaving the field applied it"; exit 1; }

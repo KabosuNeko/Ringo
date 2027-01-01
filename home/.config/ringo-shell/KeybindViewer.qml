@@ -10,7 +10,7 @@ FocusScope {
   id: root
   clip: true
 
-  property string searchQuery: ""
+  property alias searchQuery: searchInput.text
   property int selectedIndex: 0
   // [{ keys, action, section, name, comment }]; FuzzySearch scores name/comment
   property var bindings: []
@@ -50,7 +50,7 @@ FocusScope {
         if (comment.length > 0 && !trimmed.startsWith("///")) section = comment
         continue
       }
-      if (trimmed.length === 0 || !trimmed.includes("{")) continue
+      if (!trimmed.includes("{")) continue
       // the `binds { ... }` wrapper would otherwise swallow every binding
       if (/^binds\s*\{/.test(trimmed)) continue
 
@@ -178,8 +178,6 @@ FocusScope {
           font { family: Theme.fontFamily; pixelSize: Theme.fontXs }
           clip: true
           focus: true
-
-          onTextChanged: root.searchQuery = text
 
           Text {
             text: "Search keybinds, actions, commands..."
