@@ -23,6 +23,10 @@ State split (do not mix these):
 - **User configuration**: `~/.config/ringo-shell/config.jsonc`, read through `Config.qml` (`FileView` + `jsonc.js`, watched, applies on save). It is the user's own file, copied from `config.example.jsonc` by `install.sh`; the repo ignores it.
 - **Runtime state**: `StateStore.qml` for what the UI mutates (night light on/off + force, wallpaper mode, slideshow, Quiet Mode, Bluetooth on/off, the locked session), in `~/.local/state/quickshell/ringo-shell/state.json`. Keys have dots, so it is `FileView` + `JSON.parse`, not `JsonAdapter`.
 
+- **Colours**: `WallpaperController` scans with `ringo-colors scan`, `palette.js` lifts the accents, `ringo-colors apply` is the only
+  writer: it renders the pywal16 templates in `~/.cache/wal` (which read the accent as `{accent}`) and tells open apps. Fixed themes
+  are not lifted. GTK rereads a theme only when its name changes, so gsettings goes back and forth between `Ringo` and `Ringo-b`.
+
 - **niri**: `NiriSettings.qml` turns the keys Settings changed into `niri.kdl` in the state directory through `niri.js`; niri's own files are never written. `focus-follows-mouse` lives only there, because a later file cannot turn it off.
 
 ## Key Directories
@@ -32,8 +36,10 @@ State split (do not mix these):
 | `home/.config/ringo-shell/` | The shell: `shell.qml`, panels, controllers, `Config.qml`, `Theme.qml` |
 | `home/.config/niri/autostart.kdl` | What starts with the session; the night light is started by `NightLightController`, not from here |
 | `home/.config/niri/` | Compositor config: `config.kdl` includes `keybinds/rules/settings/autostart.kdl` |
-| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh`, `tmux-session.sh` (shows a session), `clip-store.sh` (what `wl-paste --watch` runs), `grab.sh` (OCR, QR, downloads, croc) |
+| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh`, `tmux-session.sh` (shows a session), `clip-store.sh` (what `wl-paste --watch` runs), `grab.sh` (OCR, QR, downloads, croc), `ringo-colors` (the palette, to every app) |
 | `home/.config/ringo-shell/settings/` | The Settings window: `SettingsWindow.qml`, one `Set<Name>.qml` per page, and its controls |
+| `firefox/` | userChrome.css, userContent.css, user.js; `install.sh` links them into every profile. Same as Loom's, so keep the `--loom-*` names |
+| `home/.local/share/themes/Ringo/` | The GTK 3 and GTK 4 theme; libadwaita only reads `gtk-4.0/gtk.css` in `~/.config` |
 | `scripts/` | `gen-keybinds-doc.sh` (docs generator + `--check`) and the `test-*` checks |
 | `docs/KEYBINDS.md` | **Generated** reference — never edit by hand |
 | `home/` | GNU Stow package; every file is symlinked into `$HOME` |
@@ -91,10 +97,10 @@ QML files need no build step, but **a newly added QML file must be stowed** (`st
 | :--- | :--- |
 | `home/.config/ringo-shell/shell.qml` | Root of the shell: controller wiring, every overlay, all IPC targets, `doctorReport()` |
 | `home/.config/ringo-shell/Config.qml` + `config.example.jsonc` | User knobs (bar, notifications, weather, terminal, wallpaper, night light, slideshow) |
-| `home/.config/ringo-shell/Theme.qml` | Palette derived from pywal (`~/.cache/wal/colors.json`) |
+| `home/.config/ringo-shell/Theme.qml` | The shell's colours, from `~/.cache/wal/colors.json`; keeps text readable |
 | `home/.config/niri/autostart.kdl` | What starts with the session (`ringo-shell`, `fcitx5`, clipboard watchers) |
 | `home/.local/bin/ringo-shell` | Launcher + IPC client (`ringo-shell call …`) |
-| `home/.config/ringo-shell/WallpaperController.qml` | `wal` -> palette -> image, scaling mode, slideshow; drawn by `Wallpaper.qml` and `BlurredWallpaper.qml` |
+| `home/.config/ringo-shell/WallpaperController.qml` | `ringo-colors` -> palette -> image, scaling mode, slideshow; drawn by `Wallpaper.qml` and `BlurredWallpaper.qml` |
 | `home/.config/ringo-shell/LockController.qml` | PAM, the locked session on disk, lock before sleep |
 | `home/.config/ringo-shell/NightLightController.qml` | `wlsunset` lifecycle, override signals, location |
 | `install.sh` | Arch installer: `--dry-run`, `--yes`, `--non-interactive`, `--profile core\|full` |
@@ -120,6 +126,7 @@ node scripts/test-fuzzy.js         # launcher ranking
 node scripts/test-niri-settings.js # Settings to niri config
 node scripts/test-shell-logic.js   # JSONC edits, notification queue, quiet hours
 sh scripts/test-session-scripts.sh # ringo-shell restarts, clip-store.sh, with stubs
+sh scripts/test-colors.sh          # ringo-colors with stubs
 sh scripts/test-tmux-session.sh    # tmux-session.sh with stubs
 sh scripts/test-install.sh         # the installer in a throwaway $HOME, with stubbed system tools
 ```

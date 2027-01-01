@@ -63,7 +63,7 @@ control center, launcher, notifications, clipboard, wallpaper, lock screen and S
 #### Wallpaper picker
 <img src="https://github.com/user-attachments/assets/96656055-70fc-4f78-a759-f61220903f3d" alt="Picking wallpapers; the terminal and the bar take each one's colours" width="100%" />
 
-<kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>W</kbd>: pick a picture and the shell, the terminal, GTK and Qt take its colours.
+<kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>W</kbd>: pick a picture and the shell, the terminal, GTK, Qt and Firefox take its colours.
 
 </td>
 </tr>
@@ -112,7 +112,11 @@ Both grow out of the bar and shrink back into it. Quiet mode holds popups, by ha
 - **Settings**: network (DNS, IP, VPN, saved networks), Bluetooth, audio, displays (scale, position, refresh rate, night
   light), input, power (lid, idle times, charge limit), appearance, bar, panels, windows, notifications, apps, capture,
   account, updates and system (backup, clean up, health).
-- **Palette**: pywal16 reads the wallpaper and colours the shell, niri, foot, fish, GTK 3, GTK 4 and Qt. Preset themes too.
+- **Palette**: pywal16 reads the wallpaper, the shell lifts the accents to stay readable, then colours itself, niri, foot, fish,
+  GTK 3, GTK 4, Qt, Firefox, nvim, btop and Equicord. Preset themes and an accent of your own too. Open apps change at once;
+  libadwaita ones (Files, File Roller) when they are next started.
+- **Firefox**: vertical tabs, the buttons and the address box share one sidebar (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Z</kbd> hides it, the
+  left edge calls it back), and <kbd>Ctrl</kbd> <kbd>L</kbd> opens the address bar as a launcher. It lives in [`firefox/`](firefox).
 - **Capture**: niri's own screenshots on <kbd>Print</kbd>; <kbd>Super</kbd> <kbd>F11</kbd> records with wl-screenrec, a
   screen or a region.
 - **More panels**: calendar, weather, a mini dashboard, a power menu, a searchable list of keys, and polkit's password prompt.
@@ -127,7 +131,7 @@ cd ~/Ringo && ./install.sh
 ```
 
 `install.sh` asks before each step: yay, the packages in [`pkg.txt`](pkg.txt), the dotfiles via GNU Stow, the GTK theme,
-Maple Mono NF, system services (NetworkManager, Bluetooth, the [ly](https://github.com/fairyglade/ly) login screen) and
+the Bibata cursor, Maple Mono NF, Thunar's look, Firefox, system services (NetworkManager, Bluetooth, the [ly](https://github.com/fairyglade/ly) login screen) and
 building `~/.local/bin/qs`, the command that runs the shell. If a file of yours is in the way, it names every conflict and
 stops before linking anything.
 
@@ -136,6 +140,11 @@ stops before linking anything.
 ./install.sh --profile core                               # skip the optional extras
 ./install.sh --yes                                        # yes to every question
 ```
+
+The Firefox steps come with the full profile. [YuzuFox](https://github.com/KabosuNeko/YuzuFox) (privacy, speed, uBlock Origin)
+is system-wide: it applies to **every Firefox profile on the machine**. The theme is linked into each profile; a
+`userChrome.css` or `userContent.css` of yours is kept as `.bak`, and a `user.js` of yours is left alone. For the colours, install the
+[Pywalfox](https://addons.mozilla.org/firefox/addon/pywalfox/) add-on and restart Firefox once.
 
 > [!TIP]
 > Update later with `cd ~/Ringo && git pull && stow --restow --no-folding -t ~ home`, or from the Updates page in Settings.
@@ -166,9 +175,12 @@ printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, c
 ```bash
 cd ~/Ringo && stow -D -t ~ home   # removes the links; your own files stay
 rm ~/.local/bin/qs
+find ~/.mozilla/firefox ~/.config/mozilla/firefox -lname "$HOME/Ringo/firefox/*" -delete 2>/dev/null   # Firefox theme
+rm -r ~/.local/share/icons/Reversal-Ringo ~/.local/share/icons/Reversal-Ringo-b ~/.local/share/themes/Ringo-b
 ```
 
-Packages and enabled services stay as they are.
+Rename a Firefox `.bak` back to get your own file again. `sudo pacman -Rns yuzufox-git` takes YuzuFox out of every profile, and
+`pywalfox uninstall` its native host. Packages and enabled services stay as they are.
 
 </details>
 
@@ -202,7 +214,7 @@ bluetoothctl
 |---|---|
 | **[niri](https://github.com/YaLTeR/niri)** | Compositor: scrollable tiling, blur, shadows, overview, screenshots |
 | **ringo-shell** | Everything you see around the windows, in plain QML and JavaScript on [dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime) |
-| **[pywal16](https://github.com/eylles/pywal16)** | Palette from the wallpaper, with templates for niri, GTK and Qt |
+| **[pywal16](https://github.com/eylles/pywal16)** | Palette from the wallpaper, with templates for niri, foot, GTK, Qt and Equicord; pywalfox takes it to Firefox |
 | **[wlsunset](https://git.sr.ht/~kennylevinsen/wlsunset)** | Night light that follows the sun, started and watched by the shell |
 | **[foot](https://codeberg.org/dnkl/foot), fish, tmux** | Terminal, shell, sessions |
 | **cliphist, wl-screenrec** | Clipboard history, screen recording |
@@ -300,8 +312,8 @@ ringo-shell call lock lock
 [niri](https://github.com/YaLTeR/niri); [Quickshell](https://quickshell.org) and its fork
 [dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime), which takes the same QML and uses much less memory;
 [pywal16](https://github.com/eylles/pywal16) for the colours; [Reversal](https://github.com/yeyushengfan258/Reversal-icon-theme) for the icons and
-[Bibata](https://github.com/ful1e5/Bibata_Cursor) for the cursor. On X11 instead?
-[Loom](https://github.com/KabosuNeko/Loom) is the same idea on dwm.
+[Bibata](https://github.com/ful1e5/Bibata_Cursor) for the cursor; [Pywalfox](https://github.com/Frewacom/pywalfox) for Firefox's colours. On X11 instead?
+[Loom](https://github.com/KabosuNeko/Loom) is the same idea on dwm, and where the palette, the GTK theme and the Firefox theme come from.
 
 ## Hacking
 
@@ -310,7 +322,7 @@ push and pull request.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except `done.fish` (the MIT notice at its top) and `firefox/chrome/userChrome.css` ([MPL 2.0](https://mozilla.org/MPL/2.0/)).
 
 <div align="center">
 
