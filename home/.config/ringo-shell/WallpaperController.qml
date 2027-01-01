@@ -79,7 +79,6 @@ Singleton {
     next()
   }
 
-  // one wal at a time
   function next(): void {
     // not `busy`: that binding is still false when a second change comes in the same turn
     if (pending === null || scan.running || hand.running) return

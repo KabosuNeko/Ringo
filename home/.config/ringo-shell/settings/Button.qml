@@ -1,7 +1,6 @@
 import QtQuick
 import qs
 
-// A text button; `accent` for the main action
 Rectangle {
   id: root
 

@@ -1,7 +1,6 @@
 pragma Singleton
 import Quickshell
 
-// Session and power actions.
 Singleton {
   function niri(action: string): void { Quickshell.execDetached(["niri", "msg", "action", action]) }
 

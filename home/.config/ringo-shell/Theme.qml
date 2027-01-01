@@ -116,7 +116,6 @@ Singleton {
     property string batteryWarn: root.warning
     property string batteryCritical: root.deleting
 
-    // accent follows pywal color1 (live)
     property string accent: readable(root.walAccent)
     // the palette's own colours, to pick an accent or a border from
     property var swatches: []

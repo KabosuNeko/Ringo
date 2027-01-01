@@ -388,7 +388,7 @@ ShellRoot {
   }
 
   // Warn once per discharge as the battery crosses the low and then the critical level; plugging in
-  // re-arms both. The bar shows the level too, but only from 20% down.
+  // re-arms both.
   property int batteryWarnedAt: 101
   function checkBattery(): void {
     if (!box.hasBattery) return

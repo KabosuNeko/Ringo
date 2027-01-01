@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-// The buttons an app put on its notification
 RowLayout {
   id: root
   property var actions: []

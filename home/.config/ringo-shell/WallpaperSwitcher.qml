@@ -11,7 +11,6 @@ Rectangle {
   radius: Theme.radiusXl
   signal closeRequested()
 
-  // on the wallpaper in use
   function start(): void {
     if (wallpaperModel.status !== FolderListModel.Ready) return
     wallGrid.currentIndex = Math.max(0, wallpaperModel.indexOf(WallpaperController.fileUrl(WallpaperController.path)))

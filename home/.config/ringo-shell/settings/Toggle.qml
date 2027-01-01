@@ -1,7 +1,6 @@
 import QtQuick
 import qs
 
-// An on/off switch
 Rectangle {
   id: root
 

@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 
-// The volume of a Pipewire node, and whether it sounds
 RowLayout {
   id: root
   required property var node

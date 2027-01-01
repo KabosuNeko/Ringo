@@ -3,7 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The backlight, through brightnessctl.
 Singleton {
   id: root
 

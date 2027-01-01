@@ -1,7 +1,6 @@
 import QtQuick
 import qs
 
-// Horizontal 0..max slider; emits moved() while dragged or clicked
 Item {
   id: root
 

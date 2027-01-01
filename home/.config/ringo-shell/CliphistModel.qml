@@ -3,7 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The clipboard history kept by cliphist.
 Singleton {
   id: root
 
