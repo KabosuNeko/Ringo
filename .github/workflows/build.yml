@@ -9,103 +9,20 @@ permissions:
   contents: read
 
 jobs:
-  installer:
-    name: installer and fuzzy search
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends stow
-
-      - name: Fuzzy search ranking
-        run: node scripts/test-fuzzy.js
-
-      - name: Settings to niri config
-        run: node scripts/test-niri-settings.js
-
-      - name: Config edits and notification queue
-        run: node scripts/test-shell-logic.js
-
-      - name: Shell restarts and clipboard pause
-        run: sh scripts/test-session-scripts.sh
-
-      - name: Colours for every app
-        run: sh scripts/test-colors.sh
-
-      - name: Tmux sessions
-        run: sh scripts/test-tmux-session.sh
-
-      - name: Installer end-to-end
-        run: sh scripts/test-install.sh
-
-  scripts:
-    name: lint scripts
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install shellcheck
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends shellcheck
-
-      - name: Parse install.sh
-        run: sh -n install.sh
-
-      - name: Shellcheck
-        run: |
-          # scratchpad.sh is Python behind a .sh name: lint only POSIX shebangs.
-          # SC2086 on install.sh's intentionally word-split package list is fine.
-          grep -lE '^#!.*\b(sh|bash|dash|ksh)\b' install.sh home/.local/bin/* scripts/*.sh \
-            | xargs shellcheck --severity=warning
-
-      - name: Docs are in sync
-        run: |
-          if [ -x scripts/gen-keybinds-doc.sh ]; then
-            scripts/gen-keybinds-doc.sh --check
-          fi
-
-  config:
-    name: QML syntax and config loader (Arch)
+  checks:
+    # Arch, as on the desktop: the same qs, Qt and niri
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
+      - name: Install what the checks use
+        run: pacman -Syu --noconfirm --needed diffutils gcc git jq niri nodejs python qt6-declarative shellcheck stow dux-qt-runtime
+
       - uses: actions/checkout@v5
 
-      - name: Install the runtime and build qs
+      - name: Build qs
         run: |
-          pacman -Syu --noconfirm --needed gcc qt6-declarative dux-qt-runtime niri nodejs
-          printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' \
-            'int main(int argc, char **argv) { return dqr_main(argc, argv); }' |
-            cc -O2 -x c - -o /usr/local/bin/qs -ldux-qt-runtime
+          home/.local/bin/ringo-update qs
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: QML syntax
-        # qmlformat only parses: no Quickshell types needed, and the same Qt as
-        # the desktop (qmllint's category flags differ between Qt releases)
-        run: |
-          status=0
-          for f in home/.config/ringo-shell/*.qml home/.config/ringo-shell/settings/*.qml; do
-            /usr/lib/qt6/bin/qmlformat "$f" > /dev/null || { echo "syntax error: $f"; status=1; }
-          done
-          exit $status
-
-      - name: niri validate
-        run: node scripts/test-niri-settings.js | tee /dev/stderr | grep -q 'validated by niri'
-
-      - name: JSONC load and serialized writes
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: sh scripts/test-config-jsonc.sh
-
-      - name: The shell's JS helpers
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: sh scripts/test-shell-js.sh
-
-      - name: Network page and airplane mode
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: sh scripts/test-radios.sh
+      - name: Every check
+        run: scripts/test-all.sh

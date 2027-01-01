@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Personal Arch + Niri (Wayland) desktop configuration. One Quickshell process draws the bar, panels, launcher, wallpaper and lock screen. It is QML and plain JavaScript only, run by dux-qt-runtime, a Quickshell fork with the same QML API (`import Quickshell`). That package is only a library; `install.sh` builds `~/.local/bin/qs` from two lines of C around it. The night light is the `wlsunset` process the shell spawns and watches.
+Personal Arch + Niri (Wayland) desktop configuration. One Quickshell process draws the bar, panels, launcher, wallpaper and lock screen. It is QML and plain JavaScript only, run by dux-qt-runtime, a Quickshell fork with the same QML API (`import Quickshell`). That package is only a library; `ringo-update qs` builds `~/.local/bin/qs` from two lines of C around it. The night light is the `wlsunset` process the shell spawns and watches.
 
 ## Architecture & Data Flow
 
@@ -36,11 +36,11 @@ State split (do not mix these):
 | `home/.config/ringo-shell/` | The shell: `shell.qml`, panels, controllers, `Config.qml`, `Theme.qml` |
 | `home/.config/niri/autostart.kdl` | What starts with the session; the night light is started by `NightLightController`, not from here |
 | `home/.config/niri/` | Compositor config: `config.kdl` includes `keybinds/rules/settings/autostart.kdl` |
-| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh`, `tmux-session.sh` (shows a session), `clip-store.sh` (what `wl-paste --watch` runs), `grab.sh` (OCR, QR, downloads, croc), `ringo-colors` (the palette, to every app) |
+| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh`, `tmux-session.sh` (shows a session), `clip-store.sh` (what `wl-paste --watch` runs), `grab.sh` (OCR, QR, downloads, croc), `screenshot.sh` (Print, once Settings > Capture changed something), `ringo-update` (pull, link, build `qs`), `ringo-colors` (the palette, to every app) |
 | `home/.config/ringo-shell/settings/` | The Settings window: `SettingsWindow.qml`, one `Set<Name>.qml` per page, and its controls |
 | `firefox/` | userChrome.css, userContent.css, user.js; `install.sh` links them into every profile. Same as Loom's, so keep the `--loom-*` names |
 | `home/.local/share/themes/Ringo/` | The GTK 3 and GTK 4 theme; libadwaita only reads `gtk-4.0/gtk.css` in `~/.config` |
-| `scripts/` | `gen-keybinds-doc.sh` (docs generator + `--check`) and the `test-*` checks |
+| `scripts/` | `gen-keybinds-doc.sh` (docs generator + `--check`), the `test-*` checks and `test-all.sh`, which runs them all |
 | `docs/KEYBINDS.md` | **Generated** reference — never edit by hand |
 | `home/` | GNU Stow package; every file is symlinked into `$HOME` |
 
@@ -116,22 +116,13 @@ QML files need no build step, but **a newly added QML file must be stowed** (`st
 
 ## Testing & QA
 
-Headless checks, no compositor needed:
-
 ```sh
-sh scripts/test-shell-js.sh        # the .js helpers inside qs (QT_QPA_PLATFORM=offscreen)
-sh scripts/test-config-jsonc.sh    # JSONC load and serialized writes, inside qs
-sh scripts/test-radios.sh          # Network page and airplane mode with stub radios, inside qs
-node scripts/test-fuzzy.js         # launcher ranking
-node scripts/test-niri-settings.js # Settings to niri config
-node scripts/test-shell-logic.js   # JSONC edits, notification queue, quiet hours
-sh scripts/test-session-scripts.sh # ringo-shell restarts, clip-store.sh, with stubs
-sh scripts/test-colors.sh          # ringo-colors with stubs
-sh scripts/test-tmux-session.sh    # tmux-session.sh with stubs
-sh scripts/test-install.sh         # the installer in a throwaway $HOME, with stubbed system tools
+scripts/test-all.sh    # every check that needs no compositor, in parallel (about 15 s); says only what failed
 ```
 
-1. **CI** (`.github/workflows/build.yml`): the checks above (the `qs` ones in an Arch container), `sh -n install.sh`, `shellcheck --severity=warning`, a `qmlformat` parse of every QML file, and `scripts/gen-keybinds-doc.sh --check`.
+A new `scripts/test-*.sh` or `.js` is picked up by itself. The `.sh` ones run with stubs in a throwaway `$HOME`, some inside `qs` offscreen; the first lines of each say what it covers.
+
+1. **CI** (`.github/workflows/build.yml`) runs the same script in an Arch container; a check that needs another program needs its package there.
 2. **Runtime self-check**: `ringo-shell call doctor check` prints the wallpaper, the night light, the palette/state files and every external tool, with a `verdict:` line. Tools and files are looked up at startup and after each report, so run it twice after installing something.
 3. **Manual smoke**: restart the shell, check the log for `ERROR` and `TypeError`, look at the surface (`niri msg action screenshot-screen`), exercise the IPC command you touched. Never claim a UI change works without having seen the surface or the reported state.
 
