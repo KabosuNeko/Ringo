@@ -27,10 +27,14 @@ Singleton {
 
   // the query only defeats the image cache: a reload shows a file edited in place
   property int revision: 0
-  readonly property string source: path === "" ? "" : fileUrl(path) + "?v=" + revision
+  readonly property string shown: previewPath || path
+  readonly property string source: shown === "" ? "" : fileUrl(shown) + "?v=" + revision
 
-  // apply() calls arriving while busy are coalesced
-  property string pendingPath: ""
+  // what the picker looks at: in this shell alone, nothing is saved and no app hears of it
+  property string previewPath: ""
+  property string previewScanned: ""
+  // the path to apply next; of several that come in while wal runs only the last counts
+  property var pending: null
 
   onSlideshowEnabledChanged: StateStore.set("wallpaper.slideshow", slideshowEnabled)
 
@@ -58,32 +62,57 @@ Singleton {
     try { saved = JSON.parse(colors.text()).wallpaper || "" } catch (e) {}
     // pywal itself leaves "None" there for a fixed theme
     if (saved === "" || saved === "None") saved = StateStore.get("wallpaper.path", "")
-    if (saved === "") {
-      error = "no wallpaper recorded in " + colorsPath
-      return
-    }
-    path = saved // on screen now; the palette follows
+    path = saved // on screen now; the palette follows, without a wallpaper too
     apply(saved)
   }
 
   readonly property string theme: Config.s.theme
-  onThemeChanged: if (path !== "") apply(path)
+  onThemeChanged: apply(path)
   Connections {
     target: Theme
-    function onOwnAccentChanged() { if (root.path !== "") root.apply(root.path) }
+    function onOwnAccentChanged() { root.apply(root.path) }
   }
 
   function apply(path: string): void {
-    // not `busy`: that binding is still false when a second change comes in the same turn
-    if (scan.running || hand.running) {
-      pendingPath = path
-      return
+    pending = path.startsWith("file://") ? decodeURIComponent(path.slice(7)) : expand(path)
+    next()
+  }
+
+  function preview(path: string): void {
+    previewPath = path
+    if (path === "") {
+      previewScanned = ""
+      Theme.preview = null
     }
-    error = ""
-    scan.target = path.startsWith("file://") ? decodeURIComponent(path.slice(7)) : expand(path)
+    next()
+  }
+
+  // a picture just chosen stays on screen until its colours have reached every app
+  function endPreview(): void {
+    if (previewPath !== (pending ?? (busy && scan.saves ? scan.target : ""))) preview("")
+  }
+
+  // One wal at a time; a choice goes before a preview. A fixed theme has the same colours for every picture.
+  function next(): void {
+    // not `busy`: that binding is still false when a second change comes in the same turn
+    if (scan.running || hand.running) return
+    if (pending !== null) {
+      error = ""
+      scan.saves = true
+      scan.target = pending
+      pending = null
+    } else if (previewPath !== previewScanned && theme === "") {
+      scan.saves = false
+      scan.target = previewScanned = previewPath
+    } else return
     scan.theme = theme
     // not a binding: one on root.theme still holds the old theme while onThemeChanged runs
     scan.exec([tool, "scan", scan.target, scan.theme])
+  }
+
+  function finish(): void {
+    if (scan.saves && previewPath === scan.target) preview("")
+    Qt.callLater(next)
   }
 
   function reload(): void {
@@ -113,13 +142,22 @@ Singleton {
     id: scan
     property string target: ""
     property string theme: ""
+    property bool saves: true
     stdout: StdioCollector { id: scanned }
     stderr: StdioCollector { id: scanError }
     onExited: code => {
       const said = scanError.text.trim().slice(-400)
+      if (!saves) {
+        if (root.previewPath === target) {
+          // the picker itself says which picture cannot be read
+          try { Theme.preview = Palette.scheme(scanned.text, target, false, Theme.ownAccent) } catch (e) { Theme.preview = null }
+        }
+        root.finish()
+        return
+      }
       if (code === 66) {
         root.error = said
-        root.applyPending()
+        root.finish()
         return
       }
       root.path = target
@@ -130,7 +168,7 @@ Singleton {
         hand.exec([root.tool, "apply", JSON.stringify(scheme, null, 2)].concat(Palette.folderShades(scheme.special.accent)))
       } catch (e) {
         root.error = `no colours from ${theme || target}: ${e.message}`
-        root.applyPending()
+        root.finish()
       }
     }
   }
@@ -140,15 +178,9 @@ Singleton {
     stderr: StdioCollector { id: handError }
     onExited: code => {
       if (code !== 0) root.error = "colours not applied: " + (handError.text.trim().slice(-400) || "exit code " + code)
-      root.applyPending()
+      Theme.reload() // the first colors.json of a new home has nobody watching it
+      root.finish()
     }
-  }
-
-  function applyPending(): void {
-    if (pendingPath === "") return
-    const next = pendingPath
-    pendingPath = ""
-    Qt.callLater(apply, next)
   }
 
   Timer {

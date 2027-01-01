@@ -137,11 +137,17 @@ Singleton {
     readonly property string ownAccent: /^#[0-9a-f]{6}$/i.test(Config.s.accentColor) ? Config.s.accentColor : ""
     onOwnAccentChanged: applyWal()
 
+    function reload(): void { walColors.reload() }
+
+    // colours of a wallpaper the picker looks at, in the shape of colors.json
+    property var preview: null
+    onPreviewChanged: applyWal()
+
     function applyWal(): void {
         try {
             var text = walColors.text()
-            if (text !== "") {
-                var data = JSON.parse(text)
+            if (text !== "" || root.preview) {
+                var data = root.preview ?? JSON.parse(text)
                 if (data && data.colors) {
                     if (data.special && data.special.background) root.walBg = data.special.background
                     if (data.special && data.special.foreground) root.walFg = data.special.foreground

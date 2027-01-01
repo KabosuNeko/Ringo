@@ -1,6 +1,6 @@
 #!/bin/sh
 # The palette outside the shell, for WallpaperController.qml:
-#   ringo-colors scan <picture> [<wal theme>]        pywal16's colors.json for it, on stdout
+#   ringo-colors scan <picture> [<wal theme>]        pywal16's colors.json for it, on stdout; "" is no picture yet
 #   ringo-colors apply <colors.json> [<from> <to>]...  hands those colours to every app; the pairs recolour the folder icons
 set -u
 cache="$HOME/.cache/ringo-shell"
@@ -8,7 +8,8 @@ mkdir -p "$cache"
 
 # In a cache of its own: pywal renders every template, and apps must not see the colours before the shell lifts them.
 scan() {
-    [ -f "$1" ] || { echo "wallpaper not found: $1" >&2; exit 66; }
+    [ -n "$1" ] || set -- "" "${2:-ashes}"
+    [ -z "$1" ] || [ -f "$1" ] || { echo "wallpaper not found: $1" >&2; exit 66; }
     export PYWAL_CACHE_DIR="$cache/scan"
     if [ -z "${2:-}" ]; then
         wal -i "$1" -n -s -t -e -q >&2 || exit

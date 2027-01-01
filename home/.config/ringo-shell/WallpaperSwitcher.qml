@@ -8,12 +8,7 @@ Rectangle {
   property bool shown: false
   anchors.fill: parent
 
-  onShownChanged: {
-    if (shown && wallpaperModel.status === FolderListModel.Ready) {
-      wallGrid.currentIndex = 0
-      wallGrid.forceActiveFocus()
-    }
-  }
+  onShownChanged: if (shown) start()
 
   color: Theme.bg
   radius: Theme.radiusXl
@@ -21,26 +16,53 @@ Rectangle {
   opacity: shown ? 1 : 0
   signal closeRequested()
 
-  function activateCurrent() {
-    var path = wallpaperModel.get(wallGrid.currentIndex, "filePath")
-    if (path) WallpaperController.apply(path)
+  // on the wallpaper in use; every way out but choose() puts it back
+  function start(): void {
+    if (wallpaperModel.status !== FolderListModel.Ready) return
+    wallGrid.currentIndex = Math.max(0, wallpaperModel.indexOf(WallpaperController.fileUrl(WallpaperController.path)))
+    wallGrid.positionViewAtIndex(wallGrid.currentIndex, GridView.Center)
+    wallGrid.ready = true
+  }
+  function choose(): void {
+    browse.stop()
+    const path = count > 0 ? wallpaperModel.get(wallGrid.currentIndex, "filePath") : ""
+    if (path) {
+      WallpaperController.preview(path)
+      WallpaperController.apply(path)
+    }
     if (Config.wsCloseOnWallpaperSet) closeRequested()
   }
+  Component.onDestruction: WallpaperController.endPreview()
+
+  // for a folder that is not there the model is Null, or lists the one the shell runs in
+  readonly property bool missing: wallpaperModel.status === FolderListModel.Null || wallpaperModel.folder.toString() !== Qt.url(wallpaperModel.wanted).toString()
+  readonly property int count: missing ? 0 : wallpaperModel.count
+
+  // once browsing pauses: a large picture and its colours take a moment
+  Timer {
+    id: browse
+    interval: 200
+    onTriggered: WallpaperController.preview(wallpaperModel.get(wallGrid.currentIndex, "filePath"))
+  }
+
+  // the host focuses this item; the grid hands Escape and Enter back (an ItemView keeps every key it gets)
+  function focusGrid(): void { if (activeFocus && count > 0) wallGrid.forceActiveFocus() }
+  onActiveFocusChanged: focusGrid()
+  onCountChanged: focusGrid()
+  Keys.onEscapePressed: closeRequested()
+  Keys.onReturnPressed: choose()
+  Keys.onEnterPressed: choose()
 
   FolderListModel {
     id: wallpaperModel
-    folder: WallpaperController.fileUrl(Config.wallpapersDir) + "/"
+    readonly property string wanted: WallpaperController.fileUrl(Config.wallpapersDir) + "/"
+    folder: wanted
     nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]
     showDirs: false
     caseSensitive: false
     sortField: FolderListModel.Name
 
-    onStatusChanged: {
-      if (status === FolderListModel.Ready && wallpaperPopup.shown) {
-        wallGrid.currentIndex = 0
-        wallGrid.forceActiveFocus()
-      }
-    }
+    onStatusChanged: if (wallpaperPopup.shown) wallpaperPopup.start()
   }
 
   ColumnLayout {
@@ -49,20 +71,23 @@ Rectangle {
     spacing: 15
 
     Text {
-      visible: wallpaperModel.status === FolderListModel.Ready
-                && wallpaperModel.count === 0
-      Layout.alignment: Qt.AlignHCenter
+      visible: wallpaperModel.status !== FolderListModel.Loading && wallpaperPopup.count === 0
       Layout.fillWidth: true
+      Layout.fillHeight: true
       horizontalAlignment: Text.AlignHCenter
+      verticalAlignment: Text.AlignVCenter
       wrapMode: Text.WordWrap
       color: Theme.warning
-      text: "No wallpapers found in\n" + Config.wallpapersDir
+      text: (wallpaperPopup.missing ? "No such folder:\n" : "No pictures in\n") + Config.wallpapersDir
+            + "\nThe folder is set in Settings > Appearance."
       font { family: Theme.fontFamily; pixelSize: Theme.fontMd }
     }
 
     GridView {
       id: wallGrid
-      visible: wallpaperModel.count > 0
+      property bool ready: false
+      onCurrentIndexChanged: if (ready) browse.restart()
+      visible: wallpaperPopup.count > 0
       Layout.fillWidth: true
       Layout.fillHeight: true
       cellWidth: width / 3
@@ -70,13 +95,9 @@ Rectangle {
       clip: true
       model: wallpaperModel
       boundsBehavior: Flickable.StopAtBounds
-      focus: true
+      Keys.forwardTo: wallpaperPopup
       keyNavigationEnabled: true
       keyNavigationWraps: true
-
-      Keys.onEscapePressed: wallpaperPopup.closeRequested()
-      Keys.onReturnPressed: wallpaperPopup.activateCurrent()
-      Keys.onEnterPressed: wallpaperPopup.activateCurrent()
 
       delegate: Item {
         id: cell
@@ -176,11 +197,8 @@ Rectangle {
           anchors.fill: parent
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
-          onClicked: {
-            wallGrid.currentIndex = index
-            WallpaperController.apply(filePath)
-            if (Config.wsCloseOnWallpaperSet) closeRequested()
-          }
+          // the first click looks at it, a second keeps it
+          onClicked: cell.isCurrent ? wallpaperPopup.choose() : wallGrid.currentIndex = index
         }
       }
     }
