@@ -945,7 +945,6 @@ ShellRoot {
           CcButtons {
             id: ccButtons
             Layout.fillWidth: true
-            controlCenterOpen: controlCenterPanel.open
             onSettingsRequested: page => root.openSettings(page)
           }
 

@@ -18,7 +18,6 @@ case "$*" in
     *NAME,TYPE,DEVICE*) echo "work:vpn:" ;;
 esac
 EOF
-printf '#!/bin/sh\nexit 1\n' >"$TMP/bin/busctl"
 chmod +x "$TMP/bin/"*
 
 cat >"$SHELL_DIR/WifiController.qml" <<'EOF'

@@ -1,12 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
 import Quickshell.Services.UPower
 
 Item {
   id: root
 
-  property bool controlCenterOpen: false
   readonly property bool airplaneMode: !WifiController.enabled && !BluetoothController.enabled
 
   signal settingsRequested(string page)
@@ -110,50 +108,6 @@ Item {
     if (on || back.bluetooth) BluetoothController.setEnabled(!on)
   }
 
-  // UPower's charge limit: it keeps the setting across boots, and polkit lets the
-  // active session change it without a password
-  readonly property string batteryPath: {
-    for (const d of UPower.devices.values)
-      if (d.isLaptopBattery) return "/org/freedesktop/UPower/devices/battery_" + d.nativePath
-    return ""
-  }
-  property bool chargeLimitSupported: false
-  property bool chargeLimitOn: false
-  property int chargeLimitEnd: 80
-  // read once up front too, so the tile is in place before the first open
-  onBatteryPathChanged: if (batteryPath) chargeLimitRead.running = true
-  onControlCenterOpenChanged: if (controlCenterOpen && batteryPath) chargeLimitRead.running = true
-
-  Process {
-    id: chargeLimitRead
-    command: ["busctl", "--system", "get-property", "org.freedesktop.UPower", root.batteryPath,
-              "org.freedesktop.UPower.Device", "ChargeThresholdSupported", "ChargeThresholdEnabled",
-              "ChargeEndThreshold"]
-    stdout: StdioCollector {
-      onStreamFinished: {
-        const lines = text.trim().split("\n")
-        root.chargeLimitSupported = lines[0] === "b true"
-        root.chargeLimitOn = lines[1] === "b true"
-        if (lines[2]) root.chargeLimitEnd = parseInt(lines[2].slice(2)) || 80
-      }
-    }
-  }
-
-  Process {
-    id: chargeLimitSet
-    onExited: (code) => {
-      if (code !== 0) Notifier.post("Battery care", "UPower refused the change", "dialog-error", "Ringo")
-      chargeLimitRead.running = true
-    }
-  }
-
-  function toggleChargeLimit(): void {
-    chargeLimitSet.command = ["busctl", "--system", "call", "org.freedesktop.UPower", root.batteryPath,
-                              "org.freedesktop.UPower.Device", "EnableChargeThreshold", "b",
-                              root.chargeLimitOn ? "false" : "true"]
-    chargeLimitSet.running = true
-  }
-
   implicitHeight: bentoGrid.implicitHeight
 
   GridLayout {
@@ -210,15 +164,6 @@ Item {
       on: KeepAwake.on
       detail: KeepAwake.on ? "No dim, lock or sleep" : "Off"
       onClicked: KeepAwake.on = !KeepAwake.on
-    }
-
-    Tile {
-      visible: root.chargeLimitSupported
-      icon: String.fromCodePoint(0xf0083)
-      title: "Battery care"
-      on: root.chargeLimitOn
-      detail: root.chargeLimitOn ? "Charges to " + root.chargeLimitEnd + "%" : "Off, charges to 100%"
-      onClicked: if (!chargeLimitSet.running) root.toggleChargeLimit()
     }
 
     Tile {
