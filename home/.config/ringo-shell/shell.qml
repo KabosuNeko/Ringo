@@ -1006,6 +1006,7 @@ function doctorReport(): string {
             onCloseRequested: box.cliphistOpen = false
             onPreviewToggled: (active) => box.cliphistPreviewing = active
           }
+          onLoaded: item.forceActiveFocus()
         }
       }
 
@@ -1153,6 +1154,7 @@ function doctorReport(): string {
             onCloseRequested: box.appLauncher = false
             onSettingsRequested: page => root.openSettings(page)
           }
+          onLoaded: item.forceActiveFocus()
         }
       }
 

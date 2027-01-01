@@ -7,7 +7,7 @@ import "calc.js" as Calc
 import "nav.js" as Nav
 import "fuzzy.js" as FuzzySearch
 
-Item {
+FocusScope {
     id: root
     clip: true
 
@@ -233,8 +233,7 @@ Item {
         }
     }
 
-    // Hosted in a Loader: it is created already shown, so open from onCompleted too.
-    Component.onCompleted: if (shown) Qt.callLater(root.opened)
+    Component.onCompleted: if (shown) opened()
 
     function opened(): void {
         loadApps()
@@ -245,7 +244,6 @@ Item {
         searchInput.text = initialQuery
         resultType = initialMode === "files" ? "Files" : "All"
         searchDebounce.triggered()
-        searchInput.forceActiveFocus()
     }
 
     onShownChanged: {
@@ -583,6 +581,7 @@ Item {
 
                 TextInput {
                     id: searchInput
+                    focus: true
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     verticalAlignment: TextInput.AlignVCenter

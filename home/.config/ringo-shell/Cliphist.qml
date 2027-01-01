@@ -2,7 +2,7 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
-Item {
+FocusScope {
     id: root
     clip: true
 
@@ -20,8 +20,7 @@ Item {
     visible: opacity > 0
     opacity: shown ? 1 : 0
 
-    // Hosted in a Loader: it is created already shown, so open from onCompleted too.
-    Component.onCompleted: if (shown) Qt.callLater(root.opened)
+    Component.onCompleted: if (shown) opened()
     onShownChanged: if (shown) root.opened()
 
     function opened(): void {
@@ -29,7 +28,6 @@ Item {
         searchQuery = ""
         searchInput.text = ""
         selectedIndex = 0
-        searchInput.forceActiveFocus()
     }
 
     onSearchQueryChanged: {
@@ -177,6 +175,7 @@ Item {
 
             TextInput {
                 id: searchInput
+                focus: true
                 anchors.fill: parent
                 anchors.leftMargin: 8
                 anchors.rightMargin: 8

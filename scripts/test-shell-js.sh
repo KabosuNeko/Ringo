@@ -165,6 +165,7 @@ import QtQuick
 ShellRoot {
   id: root
   AppLauncher { id: launcher; shown: true; onSettingsRequested: page => console.log("PAGE", page) }
+  Loader { id: brief; active: false; sourceComponent: AppLauncher { shown: true } }
   function said(when: string): void { console.log(when, launcher.cardHint) }
   Timer {
     interval: 500
@@ -229,6 +230,8 @@ ShellRoot {
   }
   Timer { id: end; interval: 500; onTriggered: { console.log("AFTER", LockController.locked, Quickshell.watchFiles); root.wipes() } }
   Component.onCompleted: {
+    brief.active = true // closed in the same turn it opened
+    brief.active = false
     console.log("URL", WallpaperController.fileUrl("~/a b#c?"), WallpaperController.fileUrl("/x~y/z"), WallpaperController.fileUrl("~"))
     LockController.lock()
     console.log("LOCKED", LockController.locked, Quickshell.watchFiles)
@@ -249,6 +252,8 @@ fi
 for want in "KEYS $keys .Switch Window, Windows & layout" 'PICKED 0 0' "URL file://$TMP/a%20b%23c%3F file:///x~y/z file://$TMP$" 'WIPE false true true false false' 'TOO LATE false false' 'FLASH again cleared 5 0 0' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
+
+! printf '%s\n' "$out" | grep TypeError || { echo "FAIL a panel closed at once still opened"; exit 1; }
 
 # Settings, in a second process: a picture is chosen and removed without a byte of the user's own changing;
 # a field that asks for a password applies on Enter only, the others also when left; and with any palette the text
