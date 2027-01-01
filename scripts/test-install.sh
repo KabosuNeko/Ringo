@@ -27,19 +27,21 @@ REAL_CONFIG="$REAL_HOME/.config/ringo-shell/config.jsonc"
 real_before="$(stamp "$REAL_CONFIG")"
 
 # Stub the machine-facing commands: they only have to succeed, changing nothing.
-for tool in yay sudo cc systemctl xdg-mime fc-list thunar; do
+for tool in yay sudo cc systemctl fc-list thunar; do
     printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/$tool"
     chmod +x "$STUB_BIN/$tool"
 done
 YAY_LOG="$STUB_BIN/yay.log"
 printf '#!/bin/sh\necho "$*" >> "%s"\n' "$YAY_LOG" > "$STUB_BIN/yay"
 CALLS="$STUB_BIN/calls.log"
-for tool in gsettings xfconf-query; do
+for tool in gsettings xfconf-query xdg-mime; do
     printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$tool" "$CALLS" > "$STUB_BIN/$tool"
     chmod +x "$STUB_BIN/$tool"
 done
 PATH="$STUB_BIN:$PATH"; export PATH
 export DBUS_SESSION_BUS_ADDRESS=unused
+export RINGO_APPS_DIR="$STUB_BIN"
+: > "$STUB_BIN/mpv.desktop"
 
 # install.sh downloads the Maple Mono NF font from the GitHub API. This stub
 # keeps the test offline and makes the font step take its "no download
@@ -75,6 +77,10 @@ grep -q 'gtk-theme Ringo$' "$CALLS" && grep -q 'icon-theme Reversal-Ringo$' "$CA
 pass "the GTK, icon and cursor themes are set"
 [ "$(grep -c '^xfconf-query -c thunar' "$CALLS")" -eq 5 ] || fail "Thunar should get five settings"
 pass "Thunar gets its look"
+grep -q '^xdg-mime default mpv.desktop video/mp4 ' "$CALLS" && ! grep -q FileRoller "$CALLS" || fail "only installed apps should become defaults"
+pass "mpv opens video and music, and an app that is not installed is skipped"
+[ ! -e "$FAKE_HOME/Pictures/Wallpapers" ] && ! grep -qi wallpapers "$LOG" || fail "the wallpaper folder is the user's"
+pass "no wallpaper folder is made or mentioned"
 grep -q 'Bibata-Modern-Amber was not downloaded' "$LOG" && [ -z "$(ls "$FAKE_HOME/.local/share/icons")" ] || fail "a failed cursor download should be reported and leave nothing"
 pass "a failed cursor download is reported and the install goes on"
 : > "$CALLS"

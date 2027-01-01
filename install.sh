@@ -424,6 +424,19 @@ if command -v xdg-mime > /dev/null 2>&1 && command -v thunar > /dev/null 2>&1; t
     report ":: Default file manager: thunar"
 fi
 
+# An app that is not installed is skipped. Pictures keep what the system picks: pkg.txt has no viewer for them.
+if command -v xdg-mime > /dev/null 2>&1 &&
+    ask "===> Open video and music with mpv, archives with File Roller, PDFs and mail links with Firefox?"; then
+    set_default() {
+        [ ! -f "${RINGO_APPS_DIR:-/usr/share/applications}/$1" ] || run xdg-mime default "$@" ||
+            echo "!!! $1 was not made a default app; the rest goes on." >&2
+    }
+    set_default mpv.desktop video/mp4 video/x-matroska video/webm audio/mpeg audio/flac audio/ogg
+    set_default org.gnome.FileRoller.desktop application/zip application/x-7z-compressed application/x-tar
+    set_default firefox.desktop application/pdf x-scheme-handler/mailto
+    report ":: Default apps set; Settings > Apps changes them."
+fi
+
 # The menu is still behind the ... button. xfconf needs a session bus, which an install from a tty does not have.
 if command -v thunar > /dev/null 2>&1 && command -v xfconf-query > /dev/null 2>&1 &&
     ask "===> Set Thunar to Ringo's look (no menu bar or status bar, the path as buttons, plain sidebar icons)?"; then

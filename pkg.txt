@@ -20,6 +20,7 @@ thunar-archive-plugin
 thunar-volman
 file-roller
 gvfs
+gvfs-mtp
 tumbler
 ffmpegthumbnailer
 7zip
@@ -32,6 +33,8 @@ xdg-desktop-portal
 xdg-desktop-portal-gtk
 xdg-desktop-portal-gnome
 xdg-utils
+gnome-keyring
+libsecret
 qt6-wayland
 reversal-icon-theme-git
 python-pywal16
@@ -47,6 +50,7 @@ tesseract
 tesseract-data-eng
 tesseract-data-vie
 yt-dlp
+mpv
 croc
 zenity
 imagemagick
