@@ -27,7 +27,7 @@ Singleton {
     property bool avoidDuplicateNotifications: true
     property string defaultTerminal: "foot"
     property real pillScale: 1.0
-    property real dpiScale: 1.4
+    property real dpiScale: 1.0
     property string wallpapersDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
     property bool wsCloseOnWallpaperSet: true
     property bool wsAnimation: true
@@ -38,10 +38,10 @@ Singleton {
     property real nightLightLatitude: 0
     property real nightLightLongitude: 0
     property int slideshowIntervalMinutes: 30
-    property int idleDimSeconds: 300
-    property int idleLockSeconds: 330
-    property int idleScreenOffSeconds: 360
-    property int idleSuspendSeconds: 600
+    property int idleDimSeconds: 600
+    property int idleLockSeconds: 900
+    property int idleScreenOffSeconds: 1800
+    property int idleSuspendSeconds: 3600
 
     property string accentColor: "" // "" follows the wallpaper
     property string theme: "" // one of `wal --theme`; "" follows the wallpaper
