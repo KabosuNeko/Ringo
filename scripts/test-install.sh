@@ -23,8 +23,8 @@ run_install() {
     set -e
 }
 
-REAL_ICON="$REAL_HOME/.local/share/pixmaps/ringo.png"
-real_before="$(stamp "$REAL_ICON")"
+REAL_CONFIG="$REAL_HOME/.config/ringo-shell/config.jsonc"
+real_before="$(stamp "$REAL_CONFIG")"
 
 # Stub the machine-facing commands: they only have to succeed, changing nothing.
 for tool in yay sudo cc systemctl gsettings xdg-mime fc-list; do
@@ -78,8 +78,6 @@ ln -sfn "$OTHER_HOME/gone" "$CONFIG"
 run_install "$FAKE_HOME" --yes --non-interactive --profile core
 [ "$STATUS" -eq 0 ] && [ ! -L "$CONFIG" ] && [ -s "$CONFIG" ] || fail "a dangling config.jsonc link should be replaced"
 pass "a dangling config.jsonc link is replaced"
-[ -e "$FAKE_HOME/.local/share/pixmaps/ringo.png" ] || fail "ringo.png missing"
-pass "ringo.png installed"
 printf '#!/bin/sh\ncase "$*" in *enable*) exit 1 ;; esac\n' > "$STUB_BIN/sudo"
 printf '#!/bin/sh\n[ "$1" != is-enabled ]\n' > "$STUB_BIN/systemctl"
 run_install "$FAKE_HOME" --yes --non-interactive --profile core
@@ -104,7 +102,7 @@ run_install "$OTHER_HOME" --dry-run --non-interactive --profile core
 pass "--dry-run --non-interactive --profile core exits 0"
 
 # 6. the real $HOME was never touched by any of the above.
-[ "$(stamp "$REAL_ICON")" = "$real_before" ] || fail "real \$HOME icon changed"
+[ "$(stamp "$REAL_CONFIG")" = "$real_before" ] || fail "real \$HOME config.jsonc changed"
 pass "real \$HOME untouched"
 
 echo "all checks passed"

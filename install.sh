@@ -368,10 +368,6 @@ if ! printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' \
     exit 1
 fi
 
-echo ":: Installing the ringo-shell icon..."
-run mkdir -p "$HOME/.local/share/icons/hicolor/256x256/apps" "$HOME/.local/share/pixmaps"
-run cp "$RINGO_DIR/assets/ringo.png" "$HOME/.local/share/icons/hicolor/256x256/apps/ringo.png"
-run cp "$RINGO_DIR/assets/ringo.png" "$HOME/.local/share/pixmaps/ringo.png"
 report ":: Done. Launch the shell with 'ringo-shell'."
 
 echo ""
