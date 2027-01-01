@@ -16,7 +16,7 @@ const config = (changes = {}, extra = {}) => niri.config({ ...s, ...changes }, c
 assert.equal(config(), "input {\n    focus-follows-mouse\n}\n")
 assert.equal(config({ focusFollowsMouse: false }), "\n")
 
-const all = config({ ...s, borderWidth: 2, defaultTerminal: "kitty" }, {
+const all = config({ ...s, borderWidth: 2, defaultTerminal: "kitty", shotFormat: "jpeg" }, {
     appOpacity: { "org.gnome.x": 80 },
     outputs: { "DP-1": { on: true, mode: "1920x1080@60.000", scale: 1.5, transform: "90", x: -1080, y: 0, vrr: true }, "DP-2": { on: false } }
 })
@@ -31,6 +31,7 @@ assert.equal(all.match(/^(input|layout|cursor|binds) /gm).length, 4) // niri ref
 assert(all.includes('active-color "#abcdef"') && all.includes("position x=-1080 y=0") && all.includes('output "DP-2" {\n    off\n}'))
 assert(all.includes('app-id="^org\\\\.gnome\\\\.x$"'))
 assert(config({ accentColor: "#abcdef" }).includes('tab-indicator {\n        active-color "#abcdef"'))
+assert(config({ shotDelay: 3 }).includes('Ctrl+Print { spawn "~/.local/bin/screenshot.sh" "screen" "3" "png" "true" "true" "true" '))
 // quotes cannot leave the string
 assert(config({ kbOptions: 'a" } evil "' }).includes('options "a\\" } evil \\""'))
 

@@ -80,6 +80,12 @@ Singleton {
     property string recordQuality: "5 MB"
     property bool recordCursor: true
 
+    property int shotDelay: 0
+    property string shotFormat: "png" // png or jpeg
+    property bool shotPointer: true
+    property bool shotCopy: true
+    property bool shotNotify: true
+
     // niri's: written to its config by NiriSettings
     property string screenshotDir: "~/Pictures/Screenshots"
     property string screenshotName: "screenshot_%Y-%m-%d_%H-%M-%S"

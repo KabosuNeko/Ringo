@@ -59,8 +59,14 @@ function config(s, saved, extra) {
             "position x=" + o.x + " y=" + o.y].concat(o.vrr ? ["variable-refresh-rate"] : [])))
     }
 
+    const binds = []
     if (s.defaultTerminal !== "foot")
-        out.push(block("binds", ["Mod+Return hotkey-overlay-title=" + str("Open a Terminal: " + s.defaultTerminal) + " { spawn " + str(s.defaultTerminal) + "; }"]))
+        binds.push("Mod+Return hotkey-overlay-title=" + str("Open a Terminal: " + s.defaultTerminal) + " { spawn " + str(s.defaultTerminal) + "; }")
+    if (s.shotDelay > 0 || s.shotFormat !== "png" || !s.shotPointer || !s.shotCopy || !s.shotNotify)
+        for (const [key, what] of [["Print", "region"], ["Ctrl+Print", "screen"], ["Alt+Print", "window"]])
+            binds.push(key + " { spawn " + ["~/.local/bin/screenshot.sh", what, s.shotDelay, s.shotFormat === "jpeg" ? "jpeg" : "png",
+                s.shotPointer, s.shotCopy, s.shotNotify, s.screenshotDir, s.screenshotName].map(str).join(" ") + "; }")
+    out.push(block("binds", binds))
     return out.filter(b => b).join("\n\n") + "\n"
 }
 

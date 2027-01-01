@@ -10,13 +10,40 @@ ColumnLayout {
   Section { text: "Screenshots" }
   Setting {
     label: "Folder"
-    hint: "Print: a region, Ctrl+Print: the screen, Alt+Print: the window; always copied too"
+    hint: "Print: a region, Ctrl+Print: the screen, Alt+Print: the window"
     Field { text: page.s.screenshotDir; placeholder: "~/Pictures/Screenshots"; onAccepted: t => Config.set("screenshotDir", t.trim() || "~/Pictures/Screenshots") }
   }
   Setting {
     label: "File name"
     hint: "strftime: %Y year, %m month, %d day, %H-%M-%S time"
     Field { text: page.s.screenshotName; placeholder: "screenshot_%Y-%m-%d_%H-%M-%S"; onAccepted: t => Config.set("screenshotName", t.trim() || "screenshot_%Y-%m-%d_%H-%M-%S") }
+  }
+
+  Setting {
+    label: "Format"
+    Select {
+      options: [{ value: "png", label: "PNG (lossless)" }, { value: "jpeg", label: "JPEG (smaller)" }]
+      current: page.s.shotFormat
+      onPicked: v => Config.set("shotFormat", v)
+    }
+  }
+  Setting {
+    label: "Delay"
+    hint: "After a region is picked, to open a menu first"
+    Range { value: page.s.shotDelay; from: 0; to: 10; suffix: " s"; onMoved: v => Config.set("shotDelay", v) }
+  }
+  Setting {
+    label: "Include the pointer"
+    Toggle { checked: page.s.shotPointer; onToggled: on => Config.set("shotPointer", on) }
+  }
+  Setting {
+    label: "Copy to the clipboard"
+    hint: "With a delay, a JPEG or no copy, a region is picked with slurp instead of niri's own screen"
+    Toggle { checked: page.s.shotCopy; onToggled: on => Config.set("shotCopy", on) }
+  }
+  Setting {
+    label: "Notify"
+    Toggle { checked: page.s.shotNotify; onToggled: on => Config.set("shotNotify", on) }
   }
 
   Section { text: "Screen recording" }
