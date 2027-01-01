@@ -38,6 +38,26 @@ ColumnLayout {
     Toggle { checked: Config.s.notificationSound; onToggled: on => Config.set("notificationSound", on) }
   }
   Setting {
+    label: "Popups"
+    hint: Config.s.notificationPosition === "island" ? "They grow out of the bar, one at a time" : "On the focused screen"
+    Select {
+      options: [{ value: "island", label: "On the bar" }, { value: "top-left", label: "Top left" }, { value: "top-right", label: "Top right" },
+                { value: "bottom-left", label: "Bottom left" }, { value: "bottom-right", label: "Bottom right" }]
+      current: Config.s.notificationPosition
+      onPicked: v => Config.set("notificationPosition", v)
+    }
+  }
+  Setting {
+    visible: Config.s.notificationPosition !== "island"
+    label: "Shown at once"
+    hint: "More wait their turn"
+    Range { value: Config.s.notificationCount; from: 1; to: 5; onMoved: v => Config.set("notificationCount", v) }
+  }
+  Setting {
+    label: "Popup width"
+    Range { value: Config.s.notificationWidth; from: 280; to: 480; step: 20; suffix: " px"; onMoved: v => Config.set("notificationWidth", v) }
+  }
+  Setting {
     label: "Popup time"
     Range { value: Config.notificationDisplayTime / 1000; from: 1; to: 15; suffix: " s"; onMoved: v => policy({ time: v * 1000 }) }
   }

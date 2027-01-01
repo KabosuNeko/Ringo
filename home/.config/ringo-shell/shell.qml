@@ -700,7 +700,7 @@ function doctorReport(): string {
         const sizes = [
           [polkitOpen, 420, polkitSlot.openHeight + 28],
           [activeOsd !== "", 220, 40],
-          [notificationModule.active, 320, notificationModule.currentHasActions ? 78 : 52],
+          [notificationModule.active, Config.s.notificationWidth, notificationModule.currentHasActions ? 78 : 52],
           [controlCenter, 410, ccColumn.implicitHeight + 20],
           [cliphistOpen && cliphistPreviewing, 400, 380],
           [cliphistOpen, 460, 270],
@@ -1825,6 +1825,10 @@ function doctorReport(): string {
   }
 
   NotificationModule { id: notificationModule; visible: false; overlayOpen: panelWindow.overlayActive }
+  LazyLoader {
+    active: !notificationModule.onIsland && notificationModule.current !== null && !LockController.locked
+    NotificationCorner { screen: root.barScreen; source: notificationModule; dpi: box.dpi }
+  }
 
   // for other programs: it ends when the lock hides the window, so the monitors below look at KeepAwake themselves
   IdleInhibitor { window: panelWindow; enabled: KeepAwake.on }

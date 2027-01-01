@@ -204,7 +204,7 @@ ShellRoot {
   NotificationModule { id: notes }
   function flashes(): void {
     Notifier.dndEnabled = true
-    notes.current = { _id: 5, critical: true }
+    notes.popups = [{ _id: 5, critical: true }]
     notes.flash("Clipboard", "again")
     const shown = notes.current.body
     notes.flash("Clipboard", "cleared")

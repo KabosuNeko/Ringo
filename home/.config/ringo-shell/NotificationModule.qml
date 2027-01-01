@@ -9,12 +9,17 @@ Item {
   // Entries copy what the UI shows: it outlives the Notification, which goes away once
   // untracked. A changed entry is a new object, so every binding on it notices.
   property var queue: []
-  property var current: null
-  readonly property bool active: current !== null
+  property var popups: [] // on screen, oldest first
+  readonly property var current: popups[0] ?? null
+  readonly property bool onIsland: !/^(top|bottom)-(left|right)$/.test(Config.s.notificationPosition)
+  readonly property int slots: onIsland ? 1 : Math.max(1, Config.s.notificationCount)
+  onSlotsChanged: show(popups.concat(queue))
+  // the island is busy with a popup
+  readonly property bool active: onIsland && current !== null
   property int displayTime: Config.notificationDisplayTime
-  // a popup hides an open overlay, so a critical one stays only while there is none
+  // on the island a popup hides an open overlay, so a critical one stays only while there is none
   property bool overlayOpen: false
-  onOverlayOpenChanged: if (current?.critical) armTimer()
+  onOverlayOpenChanged: if (current?.critical) { start(current); armTimer() }
 
   property int _idCounter: 0
   property var notifications: []
@@ -86,27 +91,40 @@ Item {
   }
 
   function entryOf(id: int): var {
-    return notifications.find(e => e._id === id) ?? (current?._id === id ? current : null)
+    return notifications.find(e => e._id === id) ?? popups.find(e => e._id === id) ?? null
   }
 
   function replace(id: int, fields: var): void {
     notifications = Logic.update(notifications, id, fields)
     queue = Logic.update(queue, id, fields)
-    if (current?._id !== id) return
-    current = Object.assign({}, current, fields)
+    if (!popups.some(e => e._id === id)) return
+    popups = Logic.update(popups, id, fields)
+    start(popups.find(e => e._id === id))
     armTimer()
   }
 
+  // when each popup goes, by id
+  property var until: ({})
+  function start(entry: var): void {
+    until[entry._id] = entry.critical && !(onIsland && overlayOpen) ? Infinity : Date.now() + displayTime
+  }
   function armTimer(): void {
-    if (current && (!current.critical || overlayOpen)) hideTimer.restart()
-    else hideTimer.stop()
+    const next = Math.min(...popups.map(e => until[e._id]))
+    hideTimer.stop()
+    if (next === Infinity) return // no popup, or only critical ones
+    hideTimer.interval = Math.max(1, next - Date.now())
+    hideTimer.start()
   }
 
-  function advance(): void {
-    current = queue[0] ?? null
-    queue = queue.slice(1)
+  // the first of these on screen, the rest waiting
+  function show(entries: var): void {
+    const shown = entries.slice(0, slots)
+    for (const e of shown) if (!popups.includes(e)) start(e)
+    queue = entries.slice(slots)
+    popups = shown
     armTimer()
   }
+  function advance(): void { show(popups.slice(1).concat(queue)) }
 
   onMaxStoredChanged: trimStack()
   function trimStack(): void {
@@ -121,18 +139,17 @@ Item {
   function schedule(entry): void {
     // Quiet mode holds popups back, but a critical one (battery at 5%) still shows.
     if ((Notifier.quiet || Notifier.muted.includes(entry.appName)) && !entry.critical) return
-    if (current?._id === entry._id || queue.some(e => e._id === entry._id)) return // a repeat of one that is up or waiting
+    if (popups.concat(queue).some(e => e._id === entry._id)) return // a repeat of one that is up or waiting
     if (Config.s.notificationSound) Quickshell.execDetached(["canberra-gtk-play", "-i", "message-new-instant"])
     queue = Logic.enqueue(queue, entry, maxStored)
-    if (!current) advance()
+    if (popups.length < slots) show(popups.concat(queue))
   }
 
   // The answer to a key, shown at once: Quiet mode does not hold it back, it waits for no other popup and leaves no
   // row in the history. What it covers comes back after it.
   function flash(summary: string, body: string): void {
-    if (current && current._id !== -1) queue = [current, ...queue]
-    current = { _id: -1, summary: summary, body: body, appIcon: "", actions: [], critical: false, notif: null }
-    armTimer()
+    const entry = { _id: -1, summary: summary, body: body, appIcon: "", actions: [], critical: false, notif: null }
+    show([entry].concat(popups.filter(e => e._id !== -1), queue))
   }
   function endFlash(): void { if (current?._id === -1) advance() }
 
@@ -141,7 +158,7 @@ Item {
     if (!entry) return
     notifications = notifications.filter(e => e._id !== id)
     queue = queue.filter(e => e._id !== id)
-    if (current?._id === id) advance()
+    if (popups.some(e => e._id === id)) show(popups.filter(e => e._id !== id).concat(queue))
     if (entry.notif) entry.notif.tracked = false
   }
 
@@ -149,13 +166,12 @@ Item {
     const all = notifications
     notifications = []
     queue = []
-    advance()
+    show([])
     for (const entry of all) if (entry.notif) entry.notif.tracked = false
   }
 
   Timer {
     id: hideTimer
-    interval: root.displayTime
-    onTriggered: root.advance()
+    onTriggered: root.show(root.popups.filter(e => root.until[e._id] > Date.now()).concat(root.queue))
   }
 }

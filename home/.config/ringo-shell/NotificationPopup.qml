@@ -7,6 +7,7 @@ Item {
   id: root
   property bool active: false
   property var notif: null
+  readonly property int textWidth: Config.s.notificationWidth - 100
 
   readonly property var actions: {
     if (!notif || !notif.actions) return []
@@ -17,12 +18,15 @@ Item {
   signal dismissRequested()
 
   anchors.centerIn: parent
+  implicitWidth: content.implicitWidth
+  implicitHeight: content.implicitHeight
   opacity: active ? 1 : 0
   visible: opacity > 0
   Behavior on opacity { NumberAnimation { duration: Theme.motionBase } }
 
   RowLayout {
-    anchors.centerIn: parent
+    id: content
+    anchors.fill: parent
     spacing: 10
 
     Text {
@@ -60,7 +64,8 @@ Item {
         color: Theme.fg
         font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 700 }
         elide: Text.ElideRight
-        Layout.maximumWidth: 220
+        Layout.fillWidth: true
+        Layout.maximumWidth: root.textWidth
       }
 
       Text {
@@ -70,7 +75,8 @@ Item {
         color: Theme.fg4
         font { family: Theme.fontFamily; pixelSize: Theme.fontXs }
         elide: Text.ElideRight
-        Layout.maximumWidth: 220
+        Layout.fillWidth: true
+        Layout.maximumWidth: root.textWidth
         visible: text !== ""
         onLinkActivated: (link) => {
           Qt.openUrlExternally(link)
