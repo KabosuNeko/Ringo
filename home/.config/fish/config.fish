@@ -130,7 +130,6 @@ alias fgrep='fgrep --color=auto'
 alias egrep='egrep --color=auto'
 alias psmem='ps auxf | sort -nr -k 4'
 alias psmem10='ps auxf | sort -nr -k 4 | head -10'
-alias hw='hwinfo --short'
 
 # packages
 alias update='sudo pacman -Syu'
