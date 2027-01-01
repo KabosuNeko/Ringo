@@ -6,6 +6,7 @@ import Quickshell.Widgets
 import "calc.js" as Calc
 import "nav.js" as Nav
 import "fuzzy.js" as FuzzySearch
+import "niri.js" as Niri
 
 FocusScope {
     id: root
@@ -54,30 +55,13 @@ FocusScope {
     signal closeRequested()
     signal settingsRequested(string page)
 
-    component KeyHint: RowLayout {
-        id: hint
-        property string key
-        property int keyWidth: 20
-        property string action
-        spacing: 4
-        Rectangle {
-            radius: Theme.radiusXs
-            color: Theme.chipBg
-            border.width: 1
-            border.color: Theme.cardBorder
-            implicitWidth: hint.keyWidth; implicitHeight: 14
-            Text { anchors.centerIn: parent; text: hint.key; color: Theme.fg4; font { pixelSize: Theme.fontXs; weight: 600 } }
-        }
-        Text { text: hint.action; color: Theme.fg5; font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 } }
-    }
-
     property var webApps: [
-        { key: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/" },
-        { key: "gemini", name: "Gemini", url: "https://gemini.google.com/app" },
-        { key: "claude", name: "Claude", url: "https://claude.ai/" },
-        { key: "youtube", name: "YouTube", url: "https://youtube.com/" },
-        { key: "github", name: "GitHub", url: "https://github.com/" },
-        { key: "gmail", name: "Gmail", url: "https://mail.google.com/" }
+        { name: "ChatGPT", url: "https://chatgpt.com/" },
+        { name: "Gemini", url: "https://gemini.google.com/app" },
+        { name: "Claude", url: "https://claude.ai/" },
+        { name: "YouTube", url: "https://youtube.com/" },
+        { name: "GitHub", url: "https://github.com/" },
+        { name: "Gmail", url: "https://mail.google.com/" }
     ]
 
     property var appMatches: []
@@ -85,39 +69,22 @@ FocusScope {
     property var fileMatches: []
     property var filteredApps: []
     property int fileSearchSeq: 0
-    readonly property var currentRow: filteredApps.length > 0
-        && selectedIndex >= 0 && selectedIndex < filteredApps.length
-        ? filteredApps[selectedIndex] : null
+    readonly property var currentRow: filteredApps[selectedIndex] ?? null
     readonly property string emptyText: mode !== "apps" ? (searching ? "Nothing found" : currentMode.empty)
-        : !searching ? "No applications found"
+        : !searching || resultType === "Apps" ? "No applications found"
         : resultType === "Files" ? "No files found"
-        : resultType === "Apps" ? "No applications found"
         : "No web results"
 
     Process {
         id: fileSearch
         property int seq: 0
-        stdout: StdioCollector {
-            id: fileSearchOut
-            waitForEnd: true
-        }
-        onExited: (code, status) => {
+        stdout: StdioCollector { id: fileSearchOut }
+        onExited: code => {
             if (seq !== root.fileSearchSeq || code !== 0) return
-            const rows = []
-            const paths = fileSearchOut.text.split("\u0000")
-            for (let i = 0; i < paths.length; i++) {
-                const path = paths[i]
-                if (path.length === 0) continue
+            root.fileMatches = fileSearchOut.text.split("\0").filter(path => path).map(path => {
                 const slash = path.lastIndexOf("/")
-                rows.push({
-                    name: path.substring(slash + 1),
-                    comment: "File · " + path.substring(0, slash),
-                    icon: "text-x-generic",
-                    entry: null,
-                    file: path
-                })
-            }
-            root.fileMatches = rows
+                return { name: path.slice(slash + 1), comment: "File \u00b7 " + path.slice(0, slash), icon: "text-x-generic", file: path }
+            })
             root.applyResults()
         }
     }
@@ -160,43 +127,21 @@ FocusScope {
         && (mathResult !== null || filteredApps.length === 0 || selectedIndex < 0)
     readonly property string cardHint: specialAction === null ? ""
         : (cardSelected ? "Press Enter to " : "Click to ") + (specialAction.type === "url" ? "open in browser" : "search")
+    readonly property string cardVerb: mathResult !== null ? "Copy" : specialAction?.type === "url" ? "Open" : "Search"
 
 
     function getSpecialAction(text) {
-        if (!text) return null
-        let t = text.trim()
-        if (t.length === 0) return null
-
+        const t = text.trim()
+        if (t === "") return null
         if (t.startsWith("?")) {
-            let q = t.slice(1).trim()
-            return {
-                type: "search",
-                title: "Search Web: " + (q.length > 0 ? "\"" + q + "\"" : "..."),
-                icon: "\uf002",
-                query: q
-            }
+            const query = t.slice(1).trim()
+            return { type: "search", title: "Search Web: " + (query ? `"${query}"` : "..."), icon: "\uf002", query: query }
         }
-
-        if (/^https?:\/\//i.test(t) || /^[a-zA-Z0-9.-]+\.(com|org|net|io|dev|app|edu|gov|vn)(:[0-9]+)?(\/.*)?$/i.test(t) || /^localhost(:[0-9]+)?(\/.*)?$/i.test(t)) {
-            let url = /^https?:\/\//i.test(t) ? t : "http://" + t
-            return {
-                type: "url",
-                title: "Open URL: " + t,
-                icon: "\uf0c1",
-                target: url
-            }
-        }
-
-        if (filteredApps.length === 0 && Calc.evaluateMath(text) === null
-            && (!root.searching || root.resultType === "All" || root.resultType === "Web")) {
-            return {
-                type: "search",
-                title: "Search Web: \"" + t + "\"",
-                icon: "\uf002",
-                query: t
-            }
-        }
-
+        const scheme = /^https?:\/\//i.test(t)
+        if (scheme || /^([a-zA-Z0-9.-]+\.(com|org|net|io|dev|app|edu|gov|vn)|localhost)(:[0-9]+)?(\/.*)?$/i.test(t))
+            return { type: "url", title: "Open URL: " + t, icon: "\uf0c1", target: scheme ? t : "http://" + t }
+        if (filteredApps.length === 0 && Calc.evaluateMath(text) === null && ["All", "Web"].includes(resultType))
+            return { type: "search", title: `Search Web: "${t}"`, icon: "\uf002", query: t }
         return null
     }
 
@@ -220,9 +165,7 @@ FocusScope {
 
     Connections {
         target: DesktopEntries
-        function onApplicationsChanged() {
-            loadApps()
-        }
+        function onApplicationsChanged() { root.loadApps() }
     }
 
     Component.onCompleted: loadApps()
@@ -256,15 +199,12 @@ FocusScope {
     }
 
     function parseList(text: string): var {
-        if (mode === "windows") {
-            const at = w => (w.focus_timestamp?.secs ?? 0) + (w.focus_timestamp?.nanos ?? 0) / 1e9
-            return (text.trim() ? JSON.parse(text) : []).sort((a, b) => at(b) - at(a)).map(w => ({
-                name: w.title || w.app_id || "Untitled",
-                comment: w.app_id || "",
-                icon: DesktopEntries.heuristicLookup(w.app_id || "")?.icon ?? "",
-                windowId: w.id
-            }))
-        }
+        if (mode === "windows") return Niri.windows(text).map(w => ({
+            name: w.title || w.app_id || "Untitled",
+            comment: w.app_id || "",
+            icon: DesktopEntries.heuristicLookup(w.app_id || "")?.icon ?? "",
+            windowId: w.id
+        }))
         return text.split("\n").filter(line => line).map(name => ({ name: name, comment: "", icon: "" }))
     }
 
@@ -291,71 +231,28 @@ FocusScope {
             Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/tmux-session.sh", row.name, Config.defaultTerminal])
     }
 
-    function setSearchText(t) {
-        searchInput.text = t
-        root.searchQuery = t
-    }
+    function setSearchText(t) { searchInput.text = t }
 
     function loadApps() {
-        let list = []
-        let seenIds = {}
-        let seenNames = {}
-        let entries = DesktopEntries.applications.values || []
-
-        for (let i = 0; i < entries.length; i++) {
-            let e = entries[i]
-            if (!e || !e.name || e.name.trim().length === 0) continue
-            if (e.noDisplay) continue
-
-            let idKey = e.id ? e.id.toLowerCase().trim() : ""
-            if (idKey.length > 0 && seenIds[idKey]) continue
-
-            // Deduplicate by Name (e.g. across user/system dirs or quickshell live reloads)
-            let nameKey = e.name.toLowerCase().trim()
-            if (seenNames[nameKey]) continue
-
-            if (idKey.length > 0) seenIds[idKey] = true
-            seenNames[nameKey] = true
-
-            list.push({
-                name: e.name,
-                comment: e.comment || "",
-                icon: e.icon,
-                key: e.id,
-                entry: e
-            })
-        }
-        list.sort((a, b) => a.name.localeCompare(b.name))
-        appsCache = list
+        // the same app can be in the user's and the system's folder
+        const seen = {}
+        appsCache = DesktopEntries.applications.values.filter(e => {
+            const name = e.name.toLowerCase().trim()
+            if (e.noDisplay || name === "" || seen[name]) return false
+            return seen[name] = true
+        }).map(e => ({ name: e.name, comment: e.comment, icon: e.icon, key: e.id, entry: e }))
+            .sort((a, b) => a.name.localeCompare(b.name))
     }
 
+    // the web apps a query names; one that is installed opens as an app
     function resolveWebApps(query) {
-        let q = query.trim().toLowerCase()
+        const q = query.trim().toLowerCase()
         if (q.length < 2) return []
-        let rows = []
-        for (let i = 0; i < webApps.length; i++) {
-            let w = webApps[i]
-            if (w.key.indexOf(q) < 0 && w.name.toLowerCase().indexOf(q) < 0) continue
-            let native = findNativeEntry(w.key)
-            rows.push({
-                name: w.name,
-                comment: w.name + (native !== null ? " (app)" : " (web)"),
-                icon: native !== null ? native.icon : "",
-                entry: null,
-                web: { url: w.url, native: native }
-            })
-        }
-        return rows
-    }
-
-    function findNativeEntry(key) {
-        let k = key.toLowerCase()
-        for (let i = 0; i < appsCache.length; i++) {
-            let entry = appsCache[i].entry
-            let id = entry.id ? entry.id.toLowerCase() : ""
-            if (id.indexOf(k) >= 0 || appsCache[i].name.toLowerCase().indexOf(k) >= 0) return entry
-        }
-        return null
+        return webApps.filter(w => w.name.toLowerCase().includes(q)).map(w => {
+            const key = w.name.toLowerCase()
+            const native = appsCache.find(a => a.key.toLowerCase().includes(key) || a.name.toLowerCase().includes(key))?.entry
+            return { name: w.name, comment: w.name + (native ? " (app)" : " (web)"), icon: native?.icon ?? "", web: { url: w.url, native: native } }
+        })
     }
 
     function rowKind(row): string {
@@ -420,37 +317,16 @@ FocusScope {
     // Exact name hits stay on top, then the web apps, then the fuzzy leftovers.
     function rankResults(apps, webs, query) {
         if (webs.length === 0) return apps
-        let q = query.trim().toLowerCase()
-        let exact = []
-        let rest = []
-        for (let i = 0; i < apps.length; i++) {
-            if (apps[i].name.toLowerCase() === q) exact.push(apps[i])
-            else rest.push(apps[i])
-        }
-        let rows = []
-        for (let i = 0; i < webs.length; i++) {
-            let native = webs[i].web.native
-            let shadowed = false
-            if (native !== null) {
-                for (let j = 0; j < exact.length; j++) {
-                    if (exact[j].entry?.id === native.id) shadowed = true
-                }
-            }
-            if (!shadowed) rows.push(webs[i])
-        }
-        return exact.concat(rows, rest)
+        const q = query.trim().toLowerCase()
+        const exact = apps.filter(a => a.name.toLowerCase() === q)
+        const rest = apps.filter(a => a.name.toLowerCase() !== q)
+        return exact.concat(webs.filter(w => !w.web.native || !exact.some(a => a.entry?.id === w.web.native.id)), rest)
     }
 
     function launchEntry(app) {
-      if (app.runInTerminal) {
-         if (!Config.defaultTerminal || Config.defaultTerminal.length === 0) return
-         // argv stays a list so paths with spaces survive; app.command is a QML sequence
-         let argv = [Config.defaultTerminal, "-e"]
-         for (let i = 0; i < app.command.length; i++) argv.push(app.command[i])
-         Quickshell.execDetached(argv)
-      } else {
-         app.execute()
-      }
+      // command is a QML sequence, which concat would not spread
+      if (app.runInTerminal) Quickshell.execDetached([Config.defaultTerminal, "-e", ...app.command])
+      else app.execute()
     }
 
     function searchWeb(query) {
@@ -475,10 +351,7 @@ FocusScope {
         Notifier.post("Calculated: " + mathResult.result,
                       mathResult.expression + " = " + mathResult.result + " (copied to clipboard)",
                       "accessories-calculator", "Ringo Calculator")
-        root.closeRequested()
-        return
-      }
-      if (specialAction.type === "search") searchWeb(specialAction.query)
+      } else if (specialAction.type === "search") searchWeb(specialAction.query)
       else Quickshell.execDetached(["xdg-open", specialAction.target])
       root.closeRequested()
     }
@@ -572,33 +445,18 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
-                    Keys.onPressed: (event) => {
-                        if (event.key === Qt.Key_Down) {
-                            root.moveSelection(1)
-                            event.accepted = true
-                        } else if (event.key === Qt.Key_Up) {
-                            root.moveSelection(-1)
-                            event.accepted = true
-                        } else if (event.key === Qt.Key_Tab && event.modifiers & Qt.ControlModifier) {
-                            if (root.mode === "apps") root.cycleFilter()
-                            event.accepted = true
-                        } else if (event.key === Qt.Key_Tab) {
-                            root.stepMode(1)
-                            event.accepted = true
-                        } else if (event.key === Qt.Key_Backtab) {
-                            root.stepMode(-1)
-                            event.accepted = true
-                        } else if (event.key === Qt.Key_W && event.modifiers & Qt.ControlModifier
-                                   && root.mode === "windows") {
-                            if (root.currentRow) root.closeWindow(root.currentRow)
-                            event.accepted = true
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            root.launchSelected()
-                            event.accepted = true
-                        } else if (event.key === Qt.Key_Escape) {
-                            root.closeRequested()
-                            event.accepted = true
-                        }
+                    Keys.onPressed: event => {
+                        const ctrl = event.modifiers & Qt.ControlModifier
+                        event.accepted = true
+                        if (event.key === Qt.Key_Down) root.moveSelection(1)
+                        else if (event.key === Qt.Key_Up) root.moveSelection(-1)
+                        else if (event.key === Qt.Key_Tab && ctrl) { if (root.mode === "apps") root.cycleFilter() }
+                        else if (event.key === Qt.Key_Tab) root.stepMode(1)
+                        else if (event.key === Qt.Key_Backtab) root.stepMode(-1)
+                        else if (event.key === Qt.Key_W && ctrl && root.mode === "windows") { if (root.currentRow) root.closeWindow(root.currentRow) }
+                        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.launchSelected()
+                        else if (event.key === Qt.Key_Escape) root.closeRequested()
+                        else event.accepted = false
                     }
                 }
 
@@ -624,10 +482,7 @@ FocusScope {
         RowLayout {
             Layout.fillWidth: true
             spacing: 5
-            visible: root.mode !== "apps" ? false : root.searching
-                ? (root.mathResult === null
-                    && !(root.specialAction && root.specialAction.type === "url"))
-                : !root.hasSpecialCard
+            visible: root.mode === "apps" && root.mathResult === null && root.specialAction?.type !== "url"
 
             Repeater {
                 model: root.filterChips
@@ -686,7 +541,7 @@ FocusScope {
 
                     Text {
                         anchors.centerIn: parent
-                        text: root.mathResult !== null ? "\uf1ec" : (root.specialAction ? root.specialAction.icon : "\uf002")
+                        text: root.mathResult !== null ? "\uf1ec" : root.specialAction?.icon ?? ""
                         color: root.mathResult !== null ? Theme.bg : Theme.accent
                         font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
                     }
@@ -697,7 +552,7 @@ FocusScope {
                     spacing: 2
 
                     Text {
-                        text: root.mathResult !== null ? root.mathResult.expression : (root.specialAction ? root.specialAction.title : "")
+                        text: root.mathResult?.expression ?? root.specialAction?.title ?? ""
                         textFormat: Text.PlainText
                         color: root.mathResult !== null ? Theme.fg4 : Theme.fg
                         font { family: Theme.fontFamily; pixelSize: root.mathResult !== null ? Theme.fontXs : Theme.fontSm; weight: root.mathResult !== null ? 500 : 600 }
@@ -725,10 +580,7 @@ FocusScope {
                     Text {
                         id: actionBtnText
                         anchors.centerIn: parent
-                        text: root.mathResult !== null ? "↵ Copy"
-                            : root.specialAction !== null
-                                ? (root.cardSelected ? "↵ " : "") + (root.specialAction.type === "url" ? "Open" : "Search")
-                                : (root.currentRow && (root.currentRow.file || root.currentRow.web || root.currentRow.page) ? "↵ Open" : "↵ Launch")
+                        text: (root.cardSelected ? "↵ " : "") + root.cardVerb
                         color: root.mathResult !== null ? Theme.bg : Theme.fg
                         font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
                     }
@@ -750,7 +602,6 @@ FocusScope {
             model: root.filteredApps
             currentIndex: root.selectedIndex
             highlightFollowsCurrentItem: false
-            highlightMoveDuration: Theme.motionFast
             spacing: 3
 
             delegate: Rectangle {
@@ -759,7 +610,7 @@ FocusScope {
                 radius: Theme.radiusMd
                 color: index === root.selectedIndex
                        ? Theme.chipBgHover
-                       : (rowHover.hovered ? Theme.chipBg : "transparent")
+                       : (rowHover.containsMouse ? Theme.chipBg : "transparent")
                 Behavior on color { ColorAnimation { duration: Theme.motionBase } }
 
                 Rectangle {
@@ -792,7 +643,7 @@ FocusScope {
 
                     Text {
                         visible: !appIconImg.resolvedIcon
-                        text: root.mode !== "apps" ? root.currentMode.glyph : modelData.glyph ? modelData.glyph : modelData.file ? "\uf15b" : (modelData.web ? "\uf0ac" : "󰣆")
+                        text: root.mode !== "apps" ? root.currentMode.glyph : modelData.glyph ?? (modelData.file ? "\uf15b" : modelData.web ? "\uf0ac" : "󰣆")
                         color: Theme.accent
                         font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXxl }
                         Layout.alignment: Qt.AlignVCenter
@@ -824,9 +675,8 @@ FocusScope {
                     }
 
                     Text {
-                        readonly property string kind: root.mode !== "apps" ? "" : modelData.file ? "FILE"
+                        text: root.mode !== "apps" ? "" : modelData.file ? "FILE"
                             : modelData.web ? "WEB" : modelData.entry ? "APP" : modelData.page ? "SETTINGS" : "TOOL"
-                        text: kind
                         color: Theme.fg5
                         font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 700; letterSpacing: 0.8 }
                         Layout.alignment: Qt.AlignVCenter
@@ -835,12 +685,9 @@ FocusScope {
 
                 MouseArea {
                     id: rowHover
-                    property bool hovered: false
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: hovered = true
-                    onExited: hovered = false
                     onClicked: {
                         root.selectedIndex = index
                         root.launchRow(root.filteredApps[index])
@@ -865,11 +712,8 @@ FocusScope {
 
             KeyHint {
                 key: "↵"
-                keyWidth: 18
-                action: root.mathResult !== null ? "Copy"
-                    : root.cardSelected
-                        ? (root.specialAction.type === "url" ? "Open" : "Search")
-                        : (root.mode !== "apps" || (root.currentRow && (root.currentRow.file || root.currentRow.web || root.currentRow.page)) ? "Open" : "Launch")
+                action: root.cardSelected ? root.cardVerb
+                    : root.mode !== "apps" || root.currentRow?.file || root.currentRow?.web || root.currentRow?.page ? "Open" : "Launch"
             }
             KeyHint { key: "Tab"; action: "Mode" }
             KeyHint { key: "Esc"; action: "Close" }

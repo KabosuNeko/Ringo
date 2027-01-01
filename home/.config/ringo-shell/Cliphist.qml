@@ -7,7 +7,6 @@ FocusScope {
     clip: true
 
     property int selectedIndex: 0
-    property string searchQuery: ""
     property string deletingId: ""
     property string collapsingId: ""
     property bool imgFullPreview: false
@@ -20,11 +19,6 @@ FocusScope {
         CliphistModel.refresh()
     }
 
-    onSearchQueryChanged: {
-        CliphistModel.searchQuery = searchQuery
-        selectedIndex = 0
-    }
-
     function copySelected() {
         if (CliphistModel.count === 0) return
         CliphistModel.copyItem(selectedIndex)
@@ -33,35 +27,32 @@ FocusScope {
 
     function deleteSelected() {
         if (CliphistModel.count === 0) return
-        let entry = CliphistModel.get(selectedIndex)
-        root.deletingId = entry.id
-        holdRedTimer.entryId = entry.id
+        root.deletingId = CliphistModel.get(selectedIndex).id
+        holdRedTimer.entryId = root.deletingId
         holdRedTimer.restart()
     }
 
-    function imgFullPreviewSelected() {
-        let entry = CliphistModel.count > 0 ? CliphistModel.get(root.selectedIndex) : null
-        if (!entry || !entry.isImage) return
-
-        imgFullPreview = !imgFullPreview
+    function togglePreview(): void {
+        if (CliphistModel.get(root.selectedIndex)?.isImage) imgFullPreview = !imgFullPreview
     }
 
-    function findAdjacentImageIndex(direction) {
-        if (CliphistModel.count === 0) return -1
-        let idx = root.selectedIndex
-        for (let i = 0; i < CliphistModel.count; i++) {
-            idx = (idx + direction + CliphistModel.count) % CliphistModel.count
-            let e = CliphistModel.get(idx)
-            if (e && e.isImage) return idx
+    // the next row, or in the preview the next picture
+    function move(step: int): void {
+        const count = CliphistModel.count
+        for (let i = 1; i <= count; i++) {
+            const at = (Math.max(0, selectedIndex) + step * i + count * i) % count
+            if (imgFullPreview && !CliphistModel.get(at).isImage) continue
+            previewSlideDir = step
+            selectedIndex = at
+            break
         }
-        return -1
+        listView.positionViewAtIndex(selectedIndex, ListView.Contain)
     }
 
     Timer {
         id: holdRedTimer
         property string entryId: ""
         interval: 160
-        repeat: false
         onTriggered: {
             root.collapsingId = entryId
             removeTimer.entryId = entryId
@@ -73,7 +64,6 @@ FocusScope {
         id: removeTimer
         property string entryId: ""
         interval: Theme.motionSlow  // the collapse animation below
-        repeat: false
         onTriggered: {
             let currentIdx = root.selectedIndex
             let savedContentY = listView.contentY
@@ -83,10 +73,7 @@ FocusScope {
             root.deletingId = ""
             root.collapsingId = ""
 
-            let newLength = CliphistModel.count
-            if (newLength === 0) root.selectedIndex = -1
-            else if (currentIdx >= newLength) root.selectedIndex = newLength - 1
-            else root.selectedIndex = currentIdx
+            root.selectedIndex = Math.min(currentIdx, CliphistModel.count - 1)
 
             Qt.callLater(() => {
                 let maxY = Math.max(0, listView.contentHeight - listView.height)
@@ -174,7 +161,10 @@ FocusScope {
                 clip: true
                 readOnly: imgFullPreview
 
-                onTextChanged: root.searchQuery = text
+                onTextChanged: {
+                    CliphistModel.searchQuery = text
+                    root.selectedIndex = 0
+                }
 
                 Text {
                     text: "search clips..."
@@ -184,48 +174,15 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Keys.onPressed: (event) => {
-                    if (event.key === Qt.Key_Down) {
-                        if (imgFullPreview) {
-                            let next = root.findAdjacentImageIndex(1)
-                            if (next !== -1) {
-                                root.previewSlideDir = 1
-                                root.selectedIndex = next
-                            }
-                        } else if (CliphistModel.count > 0) {
-                            root.selectedIndex = (root.selectedIndex + 1) % CliphistModel.count
-                        }
-                        listView.positionViewAtIndex(root.selectedIndex, ListView.Contain)
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Up) {
-                        if (imgFullPreview) {
-                            let prev = root.findAdjacentImageIndex(-1)
-                            if (prev !== -1) {
-                                root.previewSlideDir = -1
-                                root.selectedIndex = prev
-                            }
-                        } else if (CliphistModel.count > 0) {
-                            root.selectedIndex = root.selectedIndex <= 0 ? CliphistModel.count - 1 : root.selectedIndex - 1
-                        }
-                        listView.positionViewAtIndex(root.selectedIndex, ListView.Contain)
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                        root.copySelected()
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Escape) {
-                        event.accepted = true
-                        if (imgFullPreview) {
-                            imgFullPreview = false
-                        } else {
-                            root.closeRequested()
-                        }
-                    } else if (event.key === Qt.Key_Delete) {
-                        root.deleteSelected()
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Tab) {
-                        root.imgFullPreviewSelected()
-                        event.accepted = true
-                    }
+                Keys.onPressed: event => {
+                    event.accepted = true
+                    if (event.key === Qt.Key_Down) root.move(1)
+                    else if (event.key === Qt.Key_Up) root.move(-1)
+                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.copySelected()
+                    else if (event.key === Qt.Key_Escape) { if (imgFullPreview) imgFullPreview = false; else root.closeRequested() }
+                    else if (event.key === Qt.Key_Delete) root.deleteSelected()
+                    else if (event.key === Qt.Key_Tab) root.togglePreview()
+                    else event.accepted = false
                 }
             }
         }
@@ -240,76 +197,74 @@ FocusScope {
                 active: imgFullPreview
                 asynchronous: true
 
-                sourceComponent: Component {
-                    Item {
-                        anchors.fill: parent
+                sourceComponent: Item {
+                    anchors.fill: parent
 
-                        readonly property string currentEntryId: CliphistModel.get(root.selectedIndex)?.id ?? ""
-                        onCurrentEntryIdChanged: if (CliphistModel.get(root.selectedIndex)?.isImage) CliphistModel.decode(currentEntryId)
+                    readonly property string currentEntryId: CliphistModel.get(root.selectedIndex)?.id ?? ""
+                    onCurrentEntryIdChanged: if (CliphistModel.get(root.selectedIndex)?.isImage) CliphistModel.decode(currentEntryId)
 
-                        Image {
-                            id: previewImage
-                            width: parent.width - 15
-                            height: parent.height - 25
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 25
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
-                            sourceSize: Qt.size(500, 500)
+                    Image {
+                        id: previewImage
+                        width: parent.width - 15
+                        height: parent.height - 25
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 25
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        sourceSize: Qt.size(500, 500)
 
-                            opacity: currentEntryId === root.collapsingId ? 0 : (status === Image.Ready ? 1 : 0)
-                            Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easeOut } }
+                        opacity: currentEntryId === root.collapsingId ? 0 : (status === Image.Ready ? 1 : 0)
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easeOut } }
 
-                            source: {
-                                const file = CliphistModel.images[currentEntryId]
-                                return file ? "file://" + file : ""
-                            }
-
-                            property real slideY: 0
-                            transform: Translate { y: previewImage.slideY }
-
-                            onSourceChanged: {
-                                slideY = root.previewSlideDir * 26
-                                slideAnim.restart()
-                            }
-
-                            NumberAnimation {
-                                id: slideAnim
-                                target: previewImage
-                                property: "slideY"
-                                to: 0
-                                duration: Theme.motionSlow
-                                easing.type: Theme.easeOut
-                            }
+                        source: {
+                            const file = CliphistModel.images[currentEntryId]
+                            return file ? "file://" + file : ""
                         }
 
-                        Rectangle {
-                            anchors.topMargin: 5
-                            anchors.fill: previewImage
-                            radius: Theme.radiusXl
-                            color: Theme.deleting
-                            opacity: currentEntryId === root.deletingId ? 0.70 : 0
-                            Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easeOut } }
+                        property real slideY: 0
+                        transform: Translate { y: previewImage.slideY }
+
+                        onSourceChanged: {
+                            slideY = root.previewSlideDir * 26
+                            slideAnim.restart()
                         }
 
-                        Text {
-                            anchors.centerIn: previewImage
-                            text: "Deleted"
-                            color: "white"
-                            font { family: Theme.fontFamily; pixelSize: Theme.fontLg; weight: 600 }
-                            opacity: currentEntryId === root.deletingId ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easeOut } }
+                        NumberAnimation {
+                            id: slideAnim
+                            target: previewImage
+                            property: "slideY"
+                            to: 0
+                            duration: Theme.motionSlow
+                            easing.type: Theme.easeOut
                         }
+                    }
 
-                        Text {
-                            anchors.bottom: parent.bottom
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.margins: 2
-                            text: (root.selectedIndex + 1) + " / " + CliphistModel.count
-                            color: Theme.fg4
-                            font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 300 }
-                        }
+                    Rectangle {
+                        anchors.topMargin: 5
+                        anchors.fill: previewImage
+                        radius: Theme.radiusXl
+                        color: Theme.deleting
+                        opacity: currentEntryId === root.deletingId ? 0.70 : 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easeOut } }
+                    }
+
+                    Text {
+                        anchors.centerIn: previewImage
+                        text: "Deleted"
+                        color: "white"
+                        font { family: Theme.fontFamily; pixelSize: Theme.fontLg; weight: 600 }
+                        opacity: currentEntryId === root.deletingId ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easeOut } }
+                    }
+
+                    Text {
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.margins: 2
+                        text: (root.selectedIndex + 1) + " / " + CliphistModel.count
+                        color: Theme.fg4
+                        font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 300 }
                     }
                 }
             }
@@ -337,7 +292,6 @@ FocusScope {
             }
             currentIndex: root.selectedIndex
             highlightFollowsCurrentItem: false
-            highlightMoveDuration: Theme.motionFast
             visible: !imgFullPreview
 
             removeDisplaced: Transition { NumberAnimation { properties: "y"; duration: Theme.motionBase; easing.type: Theme.easeOut } }
@@ -406,19 +360,7 @@ FocusScope {
                             ...(entry ? [["Del", "Delete"]] : []), ["Esc", "Close"]]
                 }
 
-                RowLayout {
-                    required property var modelData
-                    spacing: 4
-                    Rectangle {
-                        radius: Theme.radiusXs
-                        color: Theme.chipBg
-                        border.width: 1
-                        border.color: Theme.cardBorder
-                        implicitWidth: 20; implicitHeight: 14
-                        Text { anchors.centerIn: parent; text: modelData[0]; color: Theme.fg4; font { pixelSize: Theme.fontXs; weight: 600 } }
-                    }
-                    Text { text: modelData[1]; color: Theme.fg5; font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 } }
-                }
+                KeyHint { required property var modelData; key: modelData[0]; action: modelData[1] }
             }
         }
     }

@@ -73,6 +73,12 @@ function config(s, saved, extra) {
 }
 
 // `niri msg --json outputs` as rows the Display page edits
+// `niri msg --json windows`, last used first
+function windows(json) {
+  const at = w => (w.focus_timestamp?.secs ?? 0) + (w.focus_timestamp?.nanos ?? 0) / 1e9
+  return (json.trim() ? JSON.parse(json) : []).sort((a, b) => at(b) - at(a))
+}
+
 function outputs(json) {
     const transforms = { normal: "normal", "90": "90", "180": "180", "270": "270", flipped: "flipped", flipped90: "flipped-90", flipped180: "flipped-180", flipped270: "flipped-270" }
     return Object.values(JSON.parse(json)).sort((a, b) => a.name.localeCompare(b.name)).map(o => {

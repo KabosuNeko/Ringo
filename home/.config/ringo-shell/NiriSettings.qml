@@ -31,8 +31,7 @@ Singleton {
     command: ["niri", "msg", "--json", "windows"]
     stdout: StdioCollector {
       onStreamFinished: {
-        const at = w => (w.focus_timestamp?.secs ?? 0) + (w.focus_timestamp?.nanos ?? 0) / 1e9
-        const app = (text.trim() ? JSON.parse(text) : []).sort((a, b) => at(b) - at(a))[0]?.app_id
+        const app = Niri.windows(text)[0]?.app_id
         if (app) root.setAppOpacity(app, focused.percent)
       }
     }

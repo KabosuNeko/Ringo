@@ -101,22 +101,7 @@ Rectangle {
         property string wallUrl: WallpaperController.fileUrl(filePath)
         property bool isCurrent: GridView.isCurrentItem
 
-        Component.onCompleted: {
-          if (Config.wsAnimation) {
-            entryAnim.start()
-          }
-        }
-        opacity: 1
-
-        NumberAnimation {
-          id: entryAnim
-          target: cell
-          property: "opacity"
-          from: 0
-          to: 1
-          duration: Theme.motionFast
-          easing.type: Theme.easeOut
-        }
+        NumberAnimation on opacity { running: Config.wsAnimation; from: 0; to: 1; duration: Theme.motionFast; easing.type: Theme.easeOut }
 
         Rectangle {
           anchors.fill: parent
