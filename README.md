@@ -131,7 +131,7 @@ cd ~/Ringo && ./install.sh
 ```
 
 `install.sh` asks before each step: yay, the packages in [`pkg.txt`](pkg.txt), the dotfiles via GNU Stow, the GTK theme,
-the Bibata cursor, Maple Mono NF, Thunar's look, Firefox, system services (NetworkManager, Bluetooth, the [ly](https://github.com/fairyglade/ly) login screen) and
+the Bibata cursor, Maple Mono NF, Thunar's look, default apps, Firefox, system services (NetworkManager, Bluetooth, the [ly](https://github.com/fairyglade/ly) login screen) and
 building `~/.local/bin/qs`, the command that runs the shell. If a file of yours is in the way, it names every conflict and
 stops before linking anything.
 
@@ -147,7 +147,8 @@ is system-wide: it applies to **every Firefox profile on the machine**. The them
 [Pywalfox](https://addons.mozilla.org/firefox/addon/pywalfox/) add-on and restart Firefox once.
 
 > [!TIP]
-> Update later with `cd ~/Ringo && git pull && stow --restow --no-folding -t ~ home`, or from the Updates page in Settings.
+> Update later with `ringo-update`, or from the Updates page in Settings. It pulls, names packages Ringo newly needs and links new files;
+> with uncommitted changes in the repo it stops and changes nothing.
 
 <details>
 <summary><b>Updating from an old version</b></summary>
@@ -163,8 +164,7 @@ Coming from a version that ran on Quickshell: install the new packages and build
 
 ```sh
 sudo pacman -S --needed dux-qt-runtime brightnessctl gcc
-printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, char **argv) { return dqr_main(argc, argv); }' |
-  cc -O2 -x c - -o ~/.local/bin/qs -ldux-qt-runtime
+~/Ringo/home/.local/bin/ringo-update qs
 ```
 
 </details>

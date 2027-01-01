@@ -27,10 +27,11 @@ REAL_CONFIG="$REAL_HOME/.config/ringo-shell/config.jsonc"
 real_before="$(stamp "$REAL_CONFIG")"
 
 # Stub the machine-facing commands: they only have to succeed, changing nothing.
-for tool in yay sudo cc systemctl fc-list thunar; do
+for tool in yay sudo systemctl fc-list thunar; do
     printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/$tool"
     chmod +x "$STUB_BIN/$tool"
 done
+printf '#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done; echo qs > "$2"\n' > "$STUB_BIN/cc"; chmod +x "$STUB_BIN/cc"
 YAY_LOG="$STUB_BIN/yay.log"
 printf '#!/bin/sh\necho "$*" >> "%s"\n' "$YAY_LOG" > "$STUB_BIN/yay"
 CALLS="$STUB_BIN/calls.log"
@@ -68,6 +69,8 @@ pass "core install exits 0"
 expected="$(find "$REPO_DIR/home" -type f | wc -l | tr -d ' ')"
 [ "$(links "$FAKE_HOME")" -eq "$expected" ] || fail "expected $expected symlinks, got $(links "$FAKE_HOME")"
 pass "$expected symlinks deployed into \$HOME"
+[ -s "$FAKE_HOME/.local/bin/qs" ] || fail "qs was not built"
+pass "qs is built"
 CONFIG="$FAKE_HOME/.config/ringo-shell/config.jsonc"
 [ ! -L "$CONFIG" ] && cmp -s "$CONFIG" "$REPO_DIR/config.example.jsonc" || fail "config.jsonc should be a copy of the example"
 pass "config.jsonc is the user's own copy"

@@ -37,11 +37,11 @@ ColumnLayout {
   }
   Setting {
     label: "Ringo"
-    hint: "Pulls from git and links new files; log in again to run the new shell"
+    hint: "Pulls from git, links new files and names new packages; log in again to run the new shell"
     Button {
       text: "Update"
       accent: page.behind > 0
-      onClicked: page.terminal(UpdatesController.repo + ' && git pull --ff-only && stow --restow --no-folding -t "$HOME" home')
+      onClicked: page.terminal('"$HOME/.local/bin/ringo-update"')
     }
   }
 

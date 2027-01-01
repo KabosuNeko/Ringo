@@ -1,0 +1,47 @@
+#!/bin/sh
+# Ringo from its git remote: pull, name the packages it now needs, link new files, build qs when it no longer runs.
+#   ringo-update qs    only builds ~/.local/bin/qs, for install.sh
+set -eu
+
+qs="$HOME/.local/bin/qs"
+
+# dux-qt-runtime is only a library: this is the command that runs it. Moved into place, as the old one may be running.
+build_qs() {
+    echo "==> Building $qs"
+    mkdir -p "${qs%/*}"
+    printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' \
+        'int main(int argc, char **argv) { return dqr_main(argc, argv); }' |
+        cc -O2 -x c - -o "$qs.new" -ldux-qt-runtime && mv "$qs.new" "$qs" && return
+    echo "XXX [ERROR] qs was not built: install dux-qt-runtime and gcc, then run ringo-update qs." >&2
+    return 1
+}
+
+case ${1:-} in
+    "") ;;
+    qs) build_qs; exit ;;
+    *) sed -n '2,3s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac
+
+# this script is a link into the repo's home/.local/bin
+cd "$(dirname "$(readlink -f "$0")")/../../.."
+
+# Settings and qt6ct write their choices through the links into these: the pull carries them over
+set -- . ':!home/.config/gtk-3.0/settings.ini' ':!home/.config/gtk-4.0/settings.ini' ':!home/.config/qt6ct/qt6ct.conf'
+if [ -n "$(git status --porcelain --untracked-files=no -- "$@")" ]; then
+    echo "XXX [ERROR] $PWD has changes that are not committed: commit or stash them first." >&2
+    git status --short --untracked-files=no -- "$@" >&2
+    exit 1
+fi
+git pull --ff-only --autostash
+
+# shellcheck disable=SC2046
+missing=$(pacman -T $(cat pkg.txt)) || true
+# shellcheck disable=SC2086 # one package a line, printed on one
+[ -z "$missing" ] || echo "!!! Packages Ringo now uses: yay -S --needed" $missing
+
+stow --restow --no-folding -t "$HOME" home
+
+# the library's name changes with its version
+{ [ -x "$qs" ] && ! ldd "$qs" | grep -q 'not found'; } || build_qs
+
+echo "==> Ringo is up to date. Log in again to run the new shell."
