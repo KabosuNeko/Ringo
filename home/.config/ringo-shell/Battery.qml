@@ -1,32 +1,21 @@
 import QtQuick
 import QtQuick.Layouts
+
+// The battery and its level; a plug on a desktop. box is shell.qml's, resolved through the context chain
 RowLayout {
-  property string fg: Theme.fg
-  property int fontSize: Theme.fontXs * Config.s.pillScale
-  property bool hasBattery: box.hasBattery
+  property int fontSize
   spacing: 4 * Config.paddingScale
 
-  // icon: battery on laptops, plug on desktops
   Text {
     text: box.batteryIcon
     color: box.batteryIconColor
-
-    font {
-      family: Theme.nerdFontFamily
-      pixelSize: hasBattery ? fontSize : fontSize + 2
-    }
+    font { family: Theme.nerdFontFamily; pixelSize: box.hasBattery ? fontSize : fontSize + 2 }
   }
 
-  // percentage, only makes sense with a battery like laptop
   Text {
-    visible: hasBattery
+    visible: box.hasBattery
     text: box.batteryLevel + "%"
-    color: fg
-
-    font {
-      family: Theme.fontFamily
-      weight: 500
-      pixelSize: fontSize
-    }
+    color: Theme.fg
+    font { family: Theme.fontFamily; weight: 500; pixelSize: fontSize }
   }
 }

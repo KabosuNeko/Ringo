@@ -7,8 +7,6 @@ PanelWindow {
     WlrLayershell.namespace: "ringo-backdrop"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; left: true; right: true; bottom: true }
-    implicitWidth: Screen.width
-    implicitHeight: Screen.height
     color: "transparent"
 
     BlurredWallpaper { anchors.fill: parent }
@@ -16,6 +14,6 @@ PanelWindow {
     // contrast for floating workspaces in overview
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.25)
+        color: Qt.alpha("black", 0.25)
     }
 }

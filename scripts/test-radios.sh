@@ -83,9 +83,9 @@ ShellRoot {
   function airplane(name: string, wifi: bool, bluetooth: bool): void {
     WifiController.enabled = wifi
     BluetoothController.enabled = bluetooth
-    radios.toggleAirplaneMode()
+    radios.setAirplaneMode(!radios.airplaneMode)
     const off = radios.airplaneMode
-    radios.toggleAirplaneMode()
+    radios.setAirplaneMode(!radios.airplaneMode)
     console.log("AIRPLANE", name, off, WifiController.enabled, BluetoothController.enabled)
   }
   Timer {

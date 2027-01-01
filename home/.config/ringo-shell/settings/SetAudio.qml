@@ -16,19 +16,7 @@ ColumnLayout {
   Setting {
     visible: Pipewire.defaultAudioSink !== null
     label: "Volume"
-    RowLayout {
-      readonly property bool stretches: true
-      spacing: 8
-      Range {
-        Layout.fillWidth: true
-        value: Math.round((Pipewire.defaultAudioSink?.audio?.volume ?? 0) * 100)
-        from: 0
-        to: Config.s.volumeMax
-        suffix: "%"
-        onMoved: v => Pipewire.defaultAudioSink.audio.volume = v / 100
-      }
-      Toggle { checked: !(Pipewire.defaultAudioSink?.audio?.muted ?? true); onToggled: on => Pipewire.defaultAudioSink.audio.muted = !on }
-    }
+    DeviceVolume { node: Pipewire.defaultAudioSink; max: Config.s.volumeMax }
   }
   Repeater {
     model: sinks
@@ -53,19 +41,7 @@ ColumnLayout {
   Setting {
     visible: Pipewire.defaultAudioSource !== null
     label: "Volume"
-    RowLayout {
-      readonly property bool stretches: true
-      spacing: 8
-      Range {
-        Layout.fillWidth: true
-        value: Math.round((Pipewire.defaultAudioSource?.audio?.volume ?? 0) * 100)
-        from: 0
-        to: 100
-        suffix: "%"
-        onMoved: v => Pipewire.defaultAudioSource.audio.volume = v / 100
-      }
-      Toggle { checked: !(Pipewire.defaultAudioSource?.audio?.muted ?? true); onToggled: on => Pipewire.defaultAudioSource.audio.muted = !on }
-    }
+    DeviceVolume { node: Pipewire.defaultAudioSource }
   }
   Repeater {
     model: sources

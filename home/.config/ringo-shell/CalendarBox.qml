@@ -41,7 +41,7 @@ PanelWindow {
       height: 25 * dpi
       Item { Layout.fillWidth: true }
       Text {
-        text: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][month] + " " + year
+        text: Qt.formatDate(clock.date, "MMMM yyyy")
         color: Theme.fg
         font { family: Theme.fontFamily; pixelSize: 11 * textDpi; weight: 600 }
         font.letterSpacing: 0.5

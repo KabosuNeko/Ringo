@@ -1,23 +1,15 @@
 import QtQuick
 
-Item {
+Text {
   id: root
-  implicitWidth: dateLabel.implicitWidth
-  implicitHeight: dateLabel.implicitHeight
+  signal toggleCalendar()
+  text: Qt.formatDateTime(clock.date, "hh:mm a ddd, dd MMM yyyy")
+  color: Theme.fg3
+  font { family: Theme.fontFamily; weight: 500; pixelSize: Theme.fontXs; letterSpacing: -0.2 }
 
-  property string dateFg: Theme.fg4
-  signal toggleCalendar
-
-  Text {
-    id: dateLabel
-    text: Qt.formatDateTime(clock.date, "hh:mm a ddd, dd MMM yyyy")
-    color: dateFg
-    font { family: Theme.fontFamily; weight: 500; pixelSize: Theme.fontXs; letterSpacing: -0.2 }
-
-    MouseArea {
-      anchors.fill: parent
-      cursorShape: Qt.PointingHandCursor
-      onClicked: root.toggleCalendar()
-    }
+  MouseArea {
+    anchors.fill: parent
+    cursorShape: Qt.PointingHandCursor
+    onClicked: root.toggleCalendar()
   }
 }

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -18,10 +20,10 @@ Rectangle {
   border.color: Theme.cardBorder
   clip: true
   visible: count > 0 && shown
-  implicitHeight: visible ? header.height + listHeight + 4 : 0
+  implicitHeight: visible ? titleBar.height + listHeight + 4 : 0
 
   Item {
-    id: header
+    id: titleBar
     anchors { top: parent.top; left: parent.left; right: parent.right }
     height: 24
 
@@ -65,7 +67,7 @@ Rectangle {
 
   ListView {
     id: list
-    anchors { top: header.bottom; left: parent.left; right: parent.right; topMargin: 2; leftMargin: 4; rightMargin: 4 }
+    anchors { top: titleBar.bottom; left: parent.left; right: parent.right; topMargin: 2; leftMargin: 4; rightMargin: 4 }
     height: root.listHeight
     spacing: 4
     // no rows while the control center is closed

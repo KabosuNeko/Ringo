@@ -4,8 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 
 PanelWindow {
-  id: weatherWindow
-
   readonly property real dpi: Config.s.dpiScale
   readonly property real textDpi: dpi * Theme.textScale
   property real anchorY: 0
@@ -22,20 +20,6 @@ PanelWindow {
   implicitWidth: 280 * dpi
   implicitHeight: card.implicitHeight
   color: "transparent"
-
-  readonly property color tileBg: Theme.bg2
-  readonly property int tileRadius: 11
-  readonly property color dividerColor: Theme.borderBg2
-  readonly property color labelText: Theme.fg5
-  readonly property color valueText: Theme.fg
-  readonly property color secondaryText: Theme.fg3
-  readonly property color headerText: Theme.fg
-  readonly property int iconSizeMedium: 13
-  readonly property int iconSizeForecast: 16
-  readonly property int fontSizeTiny: 8
-  readonly property int fontSizeSmall: 9
-  readonly property int fontSizeBody: 9
-  readonly property int tileSpacing: 8
 
   Rectangle {
     id: card
@@ -57,7 +41,7 @@ PanelWindow {
 
         Text {
           text: Config.s.weatherLocation
-          color: weatherWindow.headerText
+          color: Theme.fg
           font.family: Theme.fontFamily
           font.pixelSize: 12 * textDpi
           font.weight: 500
@@ -116,7 +100,7 @@ PanelWindow {
             textFormat: Text.PlainText
             color: Theme.fg4
             font.family: Theme.fontFamily
-            font.pixelSize: weatherWindow.fontSizeBody * textDpi
+            font.pixelSize: 9 * textDpi
             font.weight: 400
             visible: !WeatherController.loading && WeatherController.errorMessage.length === 0
             elide: Text.ElideRight
@@ -127,7 +111,7 @@ PanelWindow {
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: weatherWindow.tileSpacing * dpi
+        spacing: 8 * dpi
         visible: !WeatherController.loading && WeatherController.errorMessage.length === 0
 
         Repeater {
@@ -139,8 +123,8 @@ PanelWindow {
           delegate: Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 62 * dpi
-            radius: weatherWindow.tileRadius * dpi
-            color: statHover.containsMouse ? Qt.lighter(weatherWindow.tileBg, 1.25) : weatherWindow.tileBg
+            radius: 11 * dpi
+            color: statHover.containsMouse ? Qt.lighter(Theme.bg2, 1.25) : Theme.bg2
             Behavior on color { ColorAnimation { duration: Theme.motionBase } }
 
             MouseArea {
@@ -157,25 +141,25 @@ PanelWindow {
                 text: modelData.icon
                 color: modelData.color
                 font.family: Theme.nerdFontFamily
-                font.pixelSize: weatherWindow.iconSizeMedium * textDpi
+                font.pixelSize: 13 * textDpi
                 Layout.alignment: Qt.AlignHCenter
               }
 
               Text {
                 text: modelData.value
-                color: weatherWindow.valueText
+                color: Theme.fg
                 font.family: Theme.fontFamily
-                font.pixelSize: weatherWindow.fontSizeBody * textDpi
+                font.pixelSize: 9 * textDpi
                 font.weight: 600
                 Layout.alignment: Qt.AlignHCenter
               }
 
               Text {
                 text: modelData.label
-                color: weatherWindow.labelText
+                color: Theme.fg5
                 font.family: Theme.fontFamily
-                font.pixelSize: weatherWindow.fontSizeTiny * textDpi
-                    font.letterSpacing: 0.5
+                font.pixelSize: 8 * textDpi
+                font.letterSpacing: 0.5
                 Layout.alignment: Qt.AlignHCenter
               }
             }
@@ -183,7 +167,7 @@ PanelWindow {
         }
       }
 
-      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1 * dpi; color: weatherWindow.dividerColor }
+      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1 * dpi; color: Theme.borderBg2 }
 
       RowLayout {
         Layout.fillWidth: true
@@ -197,16 +181,16 @@ PanelWindow {
             text: "\ue34c"
             color: Theme.warning
             font.family: Theme.nerdFontFamily
-            font.pixelSize: weatherWindow.iconSizeMedium * textDpi
+            font.pixelSize: 13 * textDpi
             Layout.leftMargin: 10 * dpi
           }
 
           Text {
             text: WeatherController.sunrise
             textFormat: Text.PlainText
-            color: weatherWindow.secondaryText
+            color: Theme.fg3
             font.family: Theme.fontFamily
-            font.pixelSize: weatherWindow.fontSizeSmall * textDpi
+            font.pixelSize: 9 * textDpi
           }
         }
 
@@ -217,25 +201,25 @@ PanelWindow {
             text: "\ue34d"
             color: Theme.warning
             font.family: Theme.nerdFontFamily
-            font.pixelSize: weatherWindow.iconSizeMedium * textDpi
+            font.pixelSize: 13 * textDpi
           }
 
           Text {
             text: WeatherController.sunset
             textFormat: Text.PlainText
-            color: weatherWindow.secondaryText
+            color: Theme.fg3
             font.family: Theme.fontFamily
-            font.pixelSize: weatherWindow.fontSizeSmall * textDpi
+            font.pixelSize: 9 * textDpi
             Layout.rightMargin: 10 * dpi
           }
         }
       }
 
-      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1 * dpi; color: weatherWindow.dividerColor }
+      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1 * dpi; color: Theme.borderBg2 }
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: weatherWindow.tileSpacing * dpi
+        spacing: 8 * dpi
 
         Repeater {
           model: WeatherController.forecast
@@ -247,8 +231,8 @@ PanelWindow {
               text: Qt.formatDate(new Date(modelData.date), "ddd")
               color: Theme.fg5
               font.family: Theme.fontFamily
-              font.pixelSize: weatherWindow.fontSizeTiny * textDpi
-                font.letterSpacing: 0.5
+              font.pixelSize: 8 * textDpi
+              font.letterSpacing: 0.5
               Layout.alignment: Qt.AlignHCenter
             }
 
@@ -256,7 +240,7 @@ PanelWindow {
               text: modelData.iconGlyph
               color: modelData.iconColor
               font.family: Theme.nerdFontFamily
-              font.pixelSize: weatherWindow.iconSizeForecast * textDpi
+              font.pixelSize: 16 * textDpi
               Layout.alignment: Qt.AlignHCenter
             }
 
@@ -264,7 +248,7 @@ PanelWindow {
               text: Math.round(modelData.maxTemp) + "°/" + Math.round(modelData.minTemp) + "°"
               color: Theme.fg3
               font.family: Theme.fontFamily
-              font.pixelSize: weatherWindow.fontSizeTiny * textDpi
+              font.pixelSize: 8 * textDpi
               Layout.alignment: Qt.AlignHCenter
             }
           }
@@ -275,7 +259,7 @@ PanelWindow {
         text: "Updated at " + Qt.formatTime(WeatherController.lastUpdated, "hh:mm")
         color: Theme.fg5
         font.family: Theme.fontFamily
-        font.pixelSize: weatherWindow.fontSizeTiny * textDpi
+        font.pixelSize: 8 * textDpi
         Layout.alignment: Qt.AlignHCenter
         Layout.topMargin: 2 * dpi
       }

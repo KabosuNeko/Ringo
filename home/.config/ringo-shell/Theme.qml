@@ -9,11 +9,6 @@ Singleton {
     // 0.8 by default, as foot's alpha; niri blurs the layer behind
     readonly property real surfaceOpacity: Math.max(0.7, Math.min(1, Config.s.surfaceOpacity))
 
-    // accepts a hex string or a color
-    function surface(c: color, alpha: real): color {
-        return Qt.rgba(c.r, c.g, c.b, alpha)
-    }
-
     // Motion tokens: one timing scale for every transition in the shell.
     readonly property bool still: Config.s.reduceMotion
     readonly property int motionInstant: still ? 0 : 60
@@ -59,12 +54,12 @@ Singleton {
     Behavior on walFg { enabled: root.paletteSettled; ColorAnimation { duration: root.motionProgress; easing.type: root.easeInOut } }
     Behavior on walAccent { enabled: root.paletteSettled; ColorAnimation { duration: root.motionProgress; easing.type: root.easeInOut } }
 
-    property color bg: surface(root.walBg, root.surfaceOpacity)
-    property color bg1: surface(Qt.lighter(root.walBg, 1.5), root.surfaceOpacity)
-    property color bg2: surface(Qt.lighter(root.walBg, 1.59), root.surfaceOpacity)
-    property color bg4: surface(Qt.lighter(root.walBg, 1.82), root.surfaceOpacity)
-    property color bg5: surface(Qt.lighter(root.walBg, 2.27), root.surfaceOpacity)
-    property color bgD: surface(Qt.darker(root.walBg, 1.1), root.surfaceOpacity)
+    property color bg: Qt.alpha(root.walBg, root.surfaceOpacity)
+    property color bg1: Qt.alpha(Qt.lighter(root.walBg, 1.5), root.surfaceOpacity)
+    property color bg2: Qt.alpha(Qt.lighter(root.walBg, 1.59), root.surfaceOpacity)
+    property color bg4: Qt.alpha(Qt.lighter(root.walBg, 1.82), root.surfaceOpacity)
+    property color bg5: Qt.alpha(Qt.lighter(root.walBg, 2.27), root.surfaceOpacity)
+    property color bgD: Qt.alpha(Qt.darker(root.walBg, 1.1), root.surfaceOpacity)
 
     // Text keeps 4.5:1 (WCAG AA) on an opaque panel and card, whatever pywal made of the wallpaper.
     // shortcut: a pale window behind the default 0.8 still lowers it; only surfaces set more see-through reckon with one.
@@ -105,8 +100,8 @@ Singleton {
     property color borderBg2: Qt.darker(root.walFg, 4.36)
     property color borderBgFocus: Qt.darker(root.walFg, 2.56)
 
-    property color focusBg1: surface(Qt.lighter(root.walBg, 2.09), root.surfaceOpacity)
-    property color focusBgL: surface(Qt.lighter(root.walBg, 2.41), root.surfaceOpacity) // L == lighter
+    property color focusBg1: Qt.alpha(Qt.lighter(root.walBg, 2.09), root.surfaceOpacity)
+    property color focusBgL: Qt.alpha(Qt.lighter(root.walBg, 2.41), root.surfaceOpacity) // L == lighter
 
     property color focusFg1: Qt.darker(root.walFg, 1.16)
 
@@ -131,13 +126,8 @@ Singleton {
         path: Quickshell.env("HOME") + "/.cache/wal/colors.json"
         watchChanges: true
         blockLoading: true
-        onFileChanged: {
-            reload()
-            // reload() is async: text() here still holds the old content, hence onLoaded below
-        }
-        onLoaded: {
-            root.applyWal()
-        }
+        onFileChanged: reload()
+        onLoaded: root.applyWal()
     }
 
     readonly property string ownAccent: /^#[0-9a-f]{6}$/i.test(Config.s.accentColor) ? Config.s.accentColor : ""
@@ -150,24 +140,17 @@ Singleton {
     onPreviewChanged: applyWal()
 
     function applyWal(): void {
+        let data = null
         try {
-            var text = walColors.text()
-            if (text !== "" || root.preview) {
-                var data = root.preview ?? JSON.parse(text)
-                if (data && data.colors) {
-                    if (data.special && data.special.background) root.walBg = data.special.background
-                    if (data.special && data.special.foreground) root.walFg = data.special.foreground
-                    root.swatches = Array.from({ length: 16 }, (_, i) => data.colors["color" + i]).filter((c, i, all) => c && all.indexOf(c) === i)
-                    if (data.colors.color1) root.walAccent = root.ownAccent || data.colors.color1
-                    return
-                }
-            }
+            data = root.preview ?? JSON.parse(walColors.text() || "null")
         } catch (e) {
             console.log("pywal colors.json parse error:", e)
         }
-        root.walBg = root.fallbackBg
-        root.walFg = root.fallbackFg
-        root.walAccent = root.fallbackAccent
+        const colors = data?.colors ?? {}
+        root.walBg = data?.special?.background ?? root.fallbackBg
+        root.walFg = data?.special?.foreground ?? root.fallbackFg
+        root.walAccent = root.ownAccent || (colors.color1 ?? root.fallbackAccent)
+        root.swatches = Array.from({ length: 16 }, (_, i) => colors["color" + i]).filter((c, i, all) => c && all.indexOf(c) === i)
     }
 
     Component.onCompleted: {
@@ -175,7 +158,7 @@ Singleton {
         Qt.callLater(() => root.paletteSettled = true)
     }
 
-    property color cardBg: surface(root.menuBg, root.surfaceOpacity * 0.95)
+    property color cardBg: Qt.alpha(root.menuBg, root.surfaceOpacity * 0.95)
     // Lists over other text: opaque. White reads at 4.5:1 up to a luminance of 0.18, black from 0.18: a panel just
     // below that must not get a card just above it.
     property color menuBg: {
@@ -189,5 +172,5 @@ Singleton {
     property color chipBg: Qt.alpha(root.walFg, 0.06)
     property color chipBgHover: Qt.alpha(root.walFg, 0.12)
     property color chipBorder: Qt.alpha(root.walFg, 0.08)
-    property color accentSoft: surface(root.walAccent, 0.18)
+    property color accentSoft: Qt.alpha(root.walAccent, 0.18)
 }

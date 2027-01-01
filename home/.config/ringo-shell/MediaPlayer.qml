@@ -4,7 +4,6 @@ import QtQuick.Layouts
 
 Rectangle {
     id: mediaCard
-    Layout.fillWidth: true
     implicitHeight: Media.hasPlayer ? 116 : 0
     radius: Theme.radiusLg
     color: Theme.cardBg
@@ -13,16 +12,28 @@ Rectangle {
     border.color: Theme.cardBorder
     border.width: 1
 
-    property real mprisProgress: Media.progress
-    property string mprisTimePlayed: formatMprisTime(Media.polledPosition)
-    property string mprisTimeTotal: formatMprisTime(Media.polledLength)
+    function time(seconds: real): string {
+        if (!(seconds > 0)) return "0:00"
+        return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0")
+    }
 
-    function formatMprisTime(val) {
-        let n = Number(val)
-        if (isNaN(n) || n <= 0) return "0:00"
-        let m = Math.floor(n / 60)
-        let s = Math.floor(n % 60)
-        return m + ":" + (s < 10 ? "0" : "") + s
+    component SkipButton: Text {
+        id: skip
+        property string name
+        signal clicked()
+        font.family: Theme.nerdFontFamily
+        font.pixelSize: Theme.fontXl
+        color: skipMouse.containsMouse ? Theme.fg : Theme.fg5
+        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+        MouseArea {
+            id: skipMouse
+            Accessible.role: Accessible.Button
+            Accessible.name: skip.name
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: skip.clicked()
+        }
     }
 
     ColumnLayout {
@@ -126,21 +137,7 @@ Rectangle {
                 spacing: 8
                 Layout.alignment: Qt.AlignVCenter
 
-                Text {
-                    text: "⏮"
-                    font.family: Theme.nerdFontFamily
-                    font.pixelSize: Theme.fontXl
-                    color: prevHover.hovered ? Theme.fg : Theme.fg5
-                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                    HoverHandler { id: prevHover }
-                    MouseArea {
-                        Accessible.role: Accessible.Button
-                        Accessible.name: "Previous track"
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Media.prev()
-                    }
-                }
+                SkipButton { text: "⏮"; name: "Previous track"; onClicked: Media.prev() }
 
                 Rectangle {
                     Layout.preferredWidth: 34
@@ -170,21 +167,7 @@ Rectangle {
                     }
                 }
 
-                Text {
-                    text: "⏭"
-                    font.family: Theme.nerdFontFamily
-                    font.pixelSize: Theme.fontXl
-                    color: nextHover.hovered ? Theme.fg : Theme.fg5
-                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                    HoverHandler { id: nextHover }
-                    MouseArea {
-                        Accessible.role: Accessible.Button
-                        Accessible.name: "Next track"
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Media.next()
-                    }
-                }
+                SkipButton { text: "⏭"; name: "Next track"; onClicked: Media.next() }
             }
         }
 
@@ -203,7 +186,7 @@ Rectangle {
                 Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easeOut } }
 
                 Rectangle {
-                    width: parent.width * mediaCard.mprisProgress
+                    width: parent.width * Media.progress
                     height: parent.height
                     radius: Theme.radiusXs
                     color: Theme.accent
@@ -215,12 +198,7 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: (mouse) => {
-                        let len = Media.polledLength
-                        if (len <= 0) return
-                        let ratio = mouse.x / width
-                        Media.seek(ratio * len)
-                    }
+                    onClicked: mouse => { if (Media.polledLength > 0) Media.seek(mouse.x / width * Media.polledLength) }
                 }
             }
 
@@ -228,7 +206,7 @@ Rectangle {
                 Layout.fillWidth: true
 
                 Text {
-                    text: mediaCard.mprisTimePlayed
+                    text: mediaCard.time(Media.polledPosition)
                     color: Theme.fg5
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
                 }
@@ -236,7 +214,7 @@ Rectangle {
                 Item { Layout.fillWidth: true }
 
                 Text {
-                    text: mediaCard.mprisTimeTotal
+                    text: mediaCard.time(Media.polledLength)
                     color: Theme.fg5
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
                 }

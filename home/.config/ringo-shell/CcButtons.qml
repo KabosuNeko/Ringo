@@ -110,10 +110,6 @@ Item {
     if (on || back.bluetooth) BluetoothController.setEnabled(!on)
   }
 
-  function toggleAirplaneMode(): void {
-    setAirplaneMode(!airplaneMode)
-  }
-
   // UPower's charge limit: it keeps the setting across boots, and polkit lets the
   // active session change it without a password
   readonly property string batteryPath: {
@@ -173,8 +169,7 @@ Item {
       page: "network"
       on: WifiController.enabled
       detail: !WifiController.enabled ? "Disabled"
-            : WifiController.currentSsid.length > 0 ? WifiController.currentSsid
-            : (WifiController.statusText.length > 0 ? WifiController.statusText : "Disconnected")
+            : WifiController.currentSsid || WifiController.statusText
       onClicked: WifiController.setEnabled(!WifiController.enabled)
     }
 
@@ -184,8 +179,7 @@ Item {
       page: "bluetooth"
       on: BluetoothController.enabled
       detail: !BluetoothController.enabled ? "Disabled"
-            : BluetoothController.currentDeviceName.length > 0 ? BluetoothController.currentDeviceName
-            : (BluetoothController.statusText.length > 0 ? BluetoothController.statusText : "Disconnected")
+            : BluetoothController.currentDeviceName || BluetoothController.statusText || "Disconnected"
       onClicked: BluetoothController.setEnabled(!BluetoothController.enabled)
     }
 

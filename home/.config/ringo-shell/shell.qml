@@ -135,7 +135,7 @@ ShellRoot {
 
   IpcHandler {
     target: "airplaneMode"
-    function toggle(): void { ccButtons.toggleAirplaneMode() }
+    function toggle(): void { ccButtons.setAirplaneMode(!ccButtons.airplaneMode) }
     function on(): void { ccButtons.setAirplaneMode(true) }
     function off(): void { ccButtons.setAirplaneMode(false) }
     function status(): string { return ccButtons.airplaneMode ? "on" : "off" }
@@ -247,6 +247,7 @@ ShellRoot {
   }
 
   IpcHandler {
+    id: calendarIpc
     target: "calendar"
     function toggle(): void { calendarPopup.shown = !calendarPopup.shown; weatherPopup.shown = false }
     function open(): void { calendarPopup.shown = true; weatherPopup.shown = false }
@@ -254,6 +255,7 @@ ShellRoot {
   }
 
   IpcHandler {
+    id: weatherIpc
     target: "weather"
     function toggle(): void { weatherPopup.shown = !weatherPopup.shown; calendarPopup.shown = false }
     function open(): void { weatherPopup.shown = true; calendarPopup.shown = false }
@@ -731,10 +733,9 @@ ShellRoot {
 
         WeatherIndicator {
           visible: Config.s.barWeather
-          weatherFg: Theme.fg4
           showUnit: false
           Layout.alignment: Qt.AlignVCenter
-          onToggleWeather: weatherPopup.shown = !weatherPopup.shown
+          onToggleWeather: weatherIpc.toggle()
         }
 
         Text {
@@ -938,9 +939,7 @@ ShellRoot {
             }
           }
 
-          MediaPlayer {
-            Layout.fillWidth: true
-          }
+          MediaPlayer { Layout.fillWidth: true }
 
           CcButtons {
             id: ccButtons
@@ -1160,16 +1159,15 @@ ShellRoot {
               spacing: 8
 
               Datetime {
-                id: datetimeItem
-                dateFg: Theme.fg3
                 Layout.alignment: Qt.AlignVCenter
+                onToggleCalendar: calendarIpc.toggle()
               }
 
               Item { Layout.fillWidth: true }
 
               WeatherIndicator {
-                id: weatherIndicatorItem
                 Layout.alignment: Qt.AlignVCenter
+                onToggleWeather: weatherIpc.toggle()
               }
             }
           }
@@ -1193,22 +1191,6 @@ ShellRoot {
     id: weatherPopup
     screen: panelWindow.screen
     anchorY: Config.s.pillTopMargin + Math.round(box.height * box.dpi) + 5 * Config.s.dpiScale
-  }
-
-  Connections {
-    target: datetimeItem
-    function onToggleCalendar() {
-      calendarPopup.shown = !calendarPopup.shown
-      weatherPopup.shown = false
-    }
-  }
-
-  Connections {
-    target: weatherIndicatorItem
-    function onToggleWeather() {
-      weatherPopup.shown = !weatherPopup.shown
-      calendarPopup.shown = false
-    }
   }
 
   NotificationServer {

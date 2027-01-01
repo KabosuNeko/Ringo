@@ -20,29 +20,13 @@ Scope {
   }
 
   function parseNetworkConnections(text): void {
-    const rows = []
-    const lines = text.split("\n")
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim()
-      if (line.length === 0) continue
-      const parts = Nm.nmFields(line)
-      if (parts.length < 2) continue
-      if (parts[1] !== "vpn" && parts[1] !== "wireguard") continue
-      rows.push({
-        name: parts[0],
-        type: parts[1],
-        active: parts.length > 2 && parts[2] !== ""
-      })
-    }
-    model.vpnConnections = rows
-    if (model.vpnIndex >= rows.length) model.vpnIndex = 0
+    model.vpnConnections = text.split("\n").map(line => Nm.nmFields(line.trim()))
+      .filter(f => f[1] === "vpn" || f[1] === "wireguard")
+      .map(f => ({ name: f[0], type: f[1], active: (f[2] ?? "") !== "" }))
+    if (model.vpnIndex >= model.vpnConnections.length) model.vpnIndex = 0
   }
 
-  function activeVpn(): var {
-    for (let i = 0; i < model.vpnConnections.length; i++)
-      if (model.vpnConnections[i].active) return model.vpnConnections[i]
-    return null
-  }
+  function activeVpn(): var { return model.vpnConnections.find(c => c.active) ?? null }
 
   function vpnLabel(): string {
     if (model.networkError.length > 0) return model.networkError
@@ -89,8 +73,8 @@ Scope {
     id: networkConnections
     command: ["nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "connection", "show"]
     environment: ({ LC_ALL: "C" })
-    stdout: StdioCollector { id: networkConnectionsOut; waitForEnd: true }
-    stderr: StdioCollector { id: networkConnectionsErr; waitForEnd: true }
+    stdout: StdioCollector { id: networkConnectionsOut }
+    stderr: StdioCollector { id: networkConnectionsErr }
 
     onExited: (code, status) => {
       networkTimeout.stop()
@@ -105,7 +89,7 @@ Scope {
   Process {
     id: networkAction
     environment: ({ LC_ALL: "C" })
-    stderr: StdioCollector { id: networkActionErr; waitForEnd: true }
+    stderr: StdioCollector { id: networkActionErr }
 
     onExited: (code, status) => {
       if (code !== 0)

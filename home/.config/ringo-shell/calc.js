@@ -41,15 +41,9 @@ function evaluateMath(text) {
 
     try {
         let res = Function('"use strict"; return (' + clean + ')')()
-        if (typeof res === 'number' && !isNaN(res) && isFinite(res)) {
-            let formatted = (Math.round(res * 1000000) / 1000000).toString()
-            return {
-                expression: expr,
-                result: formatted
-            }
+        if (Number.isFinite(res)) {
+            return { expression: expr, result: String(Math.round(res * 1000000) / 1000000) }
         }
-    } catch (e) {
-        return null
-    }
+    } catch (e) {} // not an expression yet
     return null
 }

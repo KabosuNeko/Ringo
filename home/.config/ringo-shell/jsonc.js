@@ -10,34 +10,9 @@ function stripComments(text) {
                         m => m[0] === "/" ? m.replace(/[^\n]/g, " ") : m)
 }
 
-// JSONC also permits a trailing comma; remove only commas outside strings
-// that are followed by a closing brace or bracket.
+// strings are matched first, so a comma inside one stays
 function stripTrailingCommas(text) {
-    let out = ""
-    let inString = false
-    let escaped = false
-    for (let i = 0; i < text.length; i++) {
-        const c = text.charAt(i)
-        if (inString) {
-            out += c
-            if (escaped) escaped = false
-            else if (c === "\\") escaped = true
-            else if (c === "\"") inString = false
-            continue
-        }
-        if (c === "\"") {
-            inString = true
-            out += c
-            continue
-        }
-        if (c === ",") {
-            let j = i + 1
-            while (j < text.length && /\s/.test(text.charAt(j))) j++
-            if (text.charAt(j) === "}" || text.charAt(j) === "]") continue
-        }
-        out += c
-    }
-    return out
+    return text.replace(/"(?:[^"\\]|\\.)*"|,(?=\s*[}\]])/g, m => m === "," ? "" : m)
 }
 
 // The text with these settings changed and everything else, comments included, as it

@@ -14,12 +14,10 @@ ColumnLayout {
     label: "Quiet at night"
     hint: Config.s.quietHours ? "24-hour HH:MM, applied on Enter" : "Quiet mode by itself between two times"
     RowLayout {
-      id: hours
-      readonly property var time: /^([01]\d|2[0-3]):[0-5]\d$/
       spacing: 8
-      Field { visible: Config.s.quietHours; implicitWidth: 80; text: Config.s.quietStart; onAccepted: t => { if (hours.time.test(t.trim())) Config.set("quietStart", t.trim()) } }
+      TimeField { visible: Config.s.quietHours; key: "quietStart" }
       T { visible: Config.s.quietHours; text: "to"; color: Theme.fg4 }
-      Field { visible: Config.s.quietHours; implicitWidth: 80; text: Config.s.quietEnd; onAccepted: t => { if (hours.time.test(t.trim())) Config.set("quietEnd", t.trim()) } }
+      TimeField { visible: Config.s.quietHours; key: "quietEnd" }
       Toggle { checked: Config.s.quietHours; onToggled: on => Config.set("quietHours", on) }
     }
   }

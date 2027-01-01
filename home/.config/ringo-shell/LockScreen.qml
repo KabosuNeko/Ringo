@@ -157,80 +157,52 @@ WlSessionLock {
           font.pixelSize: Theme.fontLg
         }
 
-
-
         RowLayout {
           Layout.alignment: Qt.AlignHCenter
           Layout.topMargin: 12
           spacing: 12
 
-          Rectangle {
-            implicitWidth: 110
-            implicitHeight: 32
-            radius: Theme.radiusMd
-            color: shutdownHover.containsMouse ? Theme.bg5 : Theme.bg2
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-            border.width: 1
-            border.color: Theme.bg5
+          Repeater {
+            model: [
+              { icon: "󰐥", label: "Shutdown", run: () => NiriController.powerOff() },
+              { icon: "󰜉", label: "Restart", run: () => NiriController.reboot() }
+            ]
 
-            RowLayout {
-              anchors.centerIn: parent
-              spacing: 6
-              Text {
-                text: "󰐥" // same as PowerMenu shutdown
-                color: Theme.fg
-                font.family: Theme.nerdFontFamily
-                font.pixelSize: Theme.fontMd
+            Rectangle {
+              id: button
+              required property var modelData
+              implicitWidth: 110
+              implicitHeight: 32
+              radius: Theme.radiusMd
+              color: hover.containsMouse ? Theme.bg5 : Theme.bg2
+              Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+              border.width: 1
+              border.color: Theme.bg5
+
+              RowLayout {
+                anchors.centerIn: parent
+                spacing: 6
+                Text {
+                  text: button.modelData.icon
+                  color: Theme.fg
+                  font.family: Theme.nerdFontFamily
+                  font.pixelSize: Theme.fontMd
+                }
+                Text {
+                  text: button.modelData.label
+                  color: Theme.fg
+                  font.family: Theme.fontFamily
+                  font.pixelSize: Theme.fontMd
+                }
               }
-              Text {
-                text: "Shutdown"
-                color: Theme.fg
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontMd
+
+              MouseArea {
+                id: hover
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
+                onClicked: button.modelData.run()
               }
-            }
-
-            MouseArea {
-              id: shutdownHover
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              hoverEnabled: true
-              onClicked: NiriController.powerOff()
-            }
-          }
-
-          Rectangle {
-            implicitWidth: 110
-            implicitHeight: 32
-            radius: Theme.radiusMd
-            color: rebootHover.containsMouse ? Theme.bg5 : Theme.bg2
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-            border.width: 1
-            border.color: Theme.bg5
-
-            RowLayout {
-              anchors.centerIn: parent
-              spacing: 6
-              Text {
-                text: "󰜉" // same as PowerMenu reboot
-                color: Theme.fg
-                font.family: Theme.nerdFontFamily
-                font.pixelSize: Theme.fontMd
-              }
-              Text {
-                text: "Restart"
-                color: Theme.fg
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontMd
-              }
-            }
-
-            MouseArea {
-              id: rebootHover
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              hoverEnabled: true
-              onClicked: NiriController.reboot()
             }
           }
         }

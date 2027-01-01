@@ -219,12 +219,10 @@ ColumnLayout {
     label: "From and to"
     hint: "24-hour HH:MM, applied on Enter"
     RowLayout {
-      id: hours
-      readonly property var time: /^([01]\d|2[0-3]):[0-5]\d$/
       spacing: 8
-      Field { implicitWidth: 80; text: Config.s.nightStart; onAccepted: t => { if (hours.time.test(t.trim())) Config.set("nightStart", t.trim()) } }
+      TimeField { key: "nightStart" }
       T { text: "to"; color: Theme.fg4 }
-      Field { implicitWidth: 80; text: Config.s.nightEnd; onAccepted: t => { if (hours.time.test(t.trim())) Config.set("nightEnd", t.trim()) } }
+      TimeField { key: "nightEnd" }
     }
   }
   Item { Layout.fillHeight: true }

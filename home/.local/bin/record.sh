@@ -18,7 +18,6 @@ PID_FILE="${XDG_RUNTIME_DIR:-/tmp}/ringo_recording.pid"
 # the shell passes what Settings > Capture holds
 SAVE_DIR=${RINGO_RECORD_DIR:-$HOME/Videos}
 REC_PID=""
-REC_FILE=""
 
 # A PID file can outlive a crashed recorder and its PID can be reused. Never
 # signal a process that is not actually wl-screenrec.
@@ -63,15 +62,11 @@ stop_recording() {
     # file after wait and this process reports the outcome.
     rm -f "$PID_FILE"
 
-    if [ "$PID" = "$REC_PID" ]; then
-        wait "$PID" 2>/dev/null || true
-    else
-        i=0
-        while is_recorder "$PID" && [ "$i" -lt 50 ]; do
-            sleep 0.1
-            i=$((i + 1))
-        done
-    fi
+    i=0
+    while is_recorder "$PID" && [ "$i" -lt 50 ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
 
     if [ -n "$FILE" ] && [ -s "$FILE" ]; then
         # not SAVE_DIR: the keybind that stops it does not know the folder from Settings
@@ -104,8 +99,7 @@ start_recording() {
     wl-screenrec "$@" &
 
     REC_PID=$!
-    REC_FILE="$FILEPATH"
-    printf '%s %s\n' "$REC_PID" "$REC_FILE" > "$PID_FILE"
+    printf '%s %s\n' "$REC_PID" "$FILEPATH" > "$PID_FILE"
     notify "Recording System" "$MSG - press Mod+F11 again to stop" video-display 1
 
     wait "$REC_PID"
@@ -115,14 +109,13 @@ start_recording() {
     # If it is still there, this recorder exited on its own.
     if [ -f "$PID_FILE" ]; then
         rm -f "$PID_FILE"
-        if [ "$STATUS" -eq 0 ] && [ -s "$REC_FILE" ]; then
+        if [ "$STATUS" -eq 0 ] && [ -s "$FILEPATH" ]; then
             notify "Recording System" "Saved to $SAVE_DIR" video-display 1
         else
             notify "Recording System" "Recording failed; no file was saved." dialog-error 2
         fi
     fi
     REC_PID=""
-    REC_FILE=""
 }
 
 if [ -f "$PID_FILE" ]; then
