@@ -34,8 +34,6 @@ xdg-desktop-portal-gtk
 xdg-desktop-portal-gnome
 xdg-utils
 gnome-keyring
-libsecret
-qt6-wayland
 reversal-icon-theme-git
 python-pywal16
 python-pywalfox
