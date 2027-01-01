@@ -11,34 +11,21 @@ Rectangle {
   radius: Theme.radiusXl
   signal closeRequested()
 
-  // on the wallpaper in use; every way out but choose() puts it back
+  // on the wallpaper in use
   function start(): void {
     if (wallpaperModel.status !== FolderListModel.Ready) return
     wallGrid.currentIndex = Math.max(0, wallpaperModel.indexOf(WallpaperController.fileUrl(WallpaperController.path)))
     wallGrid.positionViewAtIndex(wallGrid.currentIndex, GridView.Center)
-    wallGrid.ready = true
   }
   function choose(): void {
-    browse.stop()
     const path = count > 0 ? wallpaperModel.get(wallGrid.currentIndex, "filePath") : ""
-    if (path) {
-      WallpaperController.preview(path)
-      WallpaperController.apply(path)
-    }
+    if (path) WallpaperController.apply(path)
     if (Config.s.wsCloseOnWallpaperSet) closeRequested()
   }
-  Component.onDestruction: WallpaperController.endPreview()
 
   // for a folder that is not there the model is Null, or lists the one the shell runs in
   readonly property bool missing: wallpaperModel.status === FolderListModel.Null || wallpaperModel.folder.toString() !== Qt.url(wallpaperModel.wanted).toString()
   readonly property int count: missing ? 0 : wallpaperModel.count
-
-  // once browsing pauses: a large picture and its colours take a moment
-  Timer {
-    id: browse
-    interval: 200
-    onTriggered: WallpaperController.preview(wallpaperModel.get(wallGrid.currentIndex, "filePath"))
-  }
 
   // the host focuses this item; the grid hands Escape and Enter back (an ItemView keeps every key it gets)
   function focusGrid(): void { if (activeFocus && count > 0) wallGrid.forceActiveFocus() }
@@ -80,8 +67,6 @@ Rectangle {
 
     GridView {
       id: wallGrid
-      property bool ready: false
-      onCurrentIndexChanged: if (ready) browse.restart()
       visible: wallpaperPopup.count > 0
       Layout.fillWidth: true
       Layout.fillHeight: true
@@ -177,8 +162,10 @@ Rectangle {
           anchors.fill: parent
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
-          // the first click looks at it, a second keeps it
-          onClicked: cell.isCurrent ? wallpaperPopup.choose() : wallGrid.currentIndex = index
+          onClicked: {
+            wallGrid.currentIndex = index
+            wallpaperPopup.choose()
+          }
         }
       }
     }

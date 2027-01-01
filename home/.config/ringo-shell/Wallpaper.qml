@@ -22,6 +22,6 @@ PanelWindow {
                      Math.max(...all.map(s => s.x + s.width)) - left,
                      Math.max(...all.map(s => s.y + s.height)) - top)
     }
-    onFailed: if (WallpaperController.previewPath === "") WallpaperController.error = "cannot decode " + WallpaperController.path
+    onFailed: WallpaperController.error = "cannot decode " + WallpaperController.path
   }
 }

@@ -135,14 +135,10 @@ Singleton {
 
     function reload(): void { walColors.reload() }
 
-    // colours of a wallpaper the picker looks at, in the shape of colors.json
-    property var preview: null
-    onPreviewChanged: applyWal()
-
     function applyWal(): void {
         let data = null
         try {
-            data = root.preview ?? JSON.parse(walColors.text() || "null")
+            data = JSON.parse(walColors.text() || "null")
         } catch (e) {
             console.log("pywal colors.json parse error:", e)
         }

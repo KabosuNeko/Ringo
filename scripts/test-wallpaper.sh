@@ -1,5 +1,5 @@
 #!/bin/sh
-# The wallpaper picker's preview and a first start without a wallpaper, with a stub ringo-colors.
+# The wallpaper picker, which changes nothing before a choice, and a first start without a wallpaper, with a stub ringo-colors.
 # Needs Quickshell, not a compositor.
 set -eu
 
@@ -37,7 +37,7 @@ ShellRoot {
   function check(name: string, got: var, want: var): void {
     if (got !== want) fails.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`)
   }
-  function shade(): string { return (Theme.preview ?? { special: {} }).special.background ?? "" }
+  function shade(): string { return Theme.walBg.toString() }
 
   FloatingWindow {
     implicitWidth: 600; implicitHeight: 300
@@ -69,43 +69,38 @@ ShellRoot {
     () => { check("applied", wall.path, pics + "/a.png"); picker.active = true },
     () => {
       check("the picker starts on the wallpaper", grid(picker.item).currentIndex, 0)
-      check("opening it previews nothing", wall.previewPath, "")
-      // faster than wal: a, then four moves in one go
-      for (const p of ["b #1", "c", "d", "c"]) wall.preview(`${pics}/${p}.png`)
+      // faster than wal: a, then four choices in one go
+      for (const p of ["b #1", "d", "b #1", "c"]) wall.apply(`${pics}/${p}.png`)
+    },
+    () => {},
+    () => {
+      check("the last choice wins", wall.path, pics + "/c.png")
+      check("with its colours", shade(), "#cc0000")
+      keys.keyClick(Qt.Key_Right, Qt.NoModifier, -1)
     },
     () => {
-      check("colours follow the last one", shade(), "#cc0000")
-      check("its picture is on screen", wall.source.includes("/c.png"), true)
-      check("the wallpaper stays", wall.path + StateStore.get("wallpaper.path", ""), pics + "/a.png" + pics + "/a.png")
-      picker.active = false
-    },
-    () => {
-      check("closing puts the colours back", shade(), "")
-      check("and the picture", wall.source.includes("/a.png"), true)
-      picker.active = true
-    },
-    () => keys.keyClick(Qt.Key_Right, Qt.NoModifier, -1),
-    () => {
-      check("moving previews", shade(), "#bb0000")
+      check("moving selects", grid(picker.item).currentIndex, 1)
+      check("but changes no picture", wall.source.includes("/c.png"), true)
+      check("and no colours", shade(), "#cc0000")
       keys.keyClick(Qt.Key_Escape, Qt.NoModifier, -1)
     },
     () => {
       check("Escape closes it", picker.active, false)
-      check("and puts the wallpaper back", wall.source.includes("/a.png"), true)
+      check("and keeps the wallpaper", wall.path, pics + "/c.png")
       picker.active = true
     },
-    () => keys.keyClick(Qt.Key_Right, Qt.NoModifier, -1),
+    () => keys.keyClick(Qt.Key_Left, Qt.NoModifier, -1),
     () => keys.keyClick(Qt.Key_Return, Qt.NoModifier, -1),
     () => {
       check("Enter closes it", picker.active, false)
-      check("Enter keeps it", wall.path, pics + "/b #1.png")
-      check("the preview is over", wall.previewPath + shade(), "")
-      wall.preview(pics + "/c.png")
+      check("and sets the picture", wall.path, pics + "/b #1.png")
+      check("and its colours", shade(), "#bb0000")
+      picker.active = true
     },
-    () => { check("a second look works", shade(), "#cc0000"); wall.preview(""); wall.preview(pics + "/c.png") },
+    () => keys.mouseClick(grid(picker.item), 40, 40, Qt.LeftButton, Qt.NoModifier, -1),
     () => {
-      check("so does the same picture again", shade(), "#cc0000")
-      wall.preview("")
+      check("one click sets it", wall.path, pics + "/a.png")
+      check("and closes", picker.active, false)
       Config.s.wallpapersDir = "~/gone"
       picker.active = true
     },
@@ -118,7 +113,7 @@ ShellRoot {
     () => picker.active = true,
     () => {
       check("an empty folder is named", texts(picker.item).includes("No pictures in\n~/none"), true)
-      check("nothing was chosen there", wall.path, pics + "/b #1.png")
+      check("nothing was chosen there", wall.path, pics + "/a.png")
       console.log(fails.length ? "FAIL " + fails.join("\nFAIL ") : "wallpaper: ok")
       Qt.exit(fails.length ? 1 : 0)
     }
@@ -127,12 +122,11 @@ ShellRoot {
 }
 EOF
 
-export HOME="$TMP" XDG_STATE_HOME="$TMP/state" QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"
+export HOME="$TMP" XDG_STATE_HOME="$TMP/state" QT_QPA_PLATFORM=offscreen
 unset XDG_CACHE_HOME
 status=0
 timeout 30 "$QS" -p "$TMP/.config/ringo-shell/wallpaper-test.qml" >"$TMP/log" 2>&1 || status=$?
 grep -oE 'FAIL .*|wallpaper: ok' "$TMP/log" || cat "$TMP/log"
 [ "$status" -eq 0 ] || exit "$status"
-# a, c and b were applied or looked at; d was passed over
-! grep -q 'scan .*/d.png' "$TMP/calls" || { echo "FAIL pictures passed over were scanned"; exit 1; }
-[ "$(grep -c '^apply' "$TMP/calls")" -eq 3 ] || { echo "FAIL a preview reached the apps:"; cat "$TMP/calls"; exit 1; }
+# d was overtaken by a later choice, and looking around ran nothing
+! grep -q 'scan .*/d.png' "$TMP/calls" || { echo "FAIL a choice already replaced was scanned"; exit 1; }
