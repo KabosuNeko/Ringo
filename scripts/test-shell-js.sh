@@ -154,6 +154,8 @@ printf '#!/bin/sh\nprintf "/home/x/github.com\\0/home/x/b-github.com\\0"\n' >"$T
 printf '#!/bin/sh\nexec sleep 20\n' | tee "$TMP/bin/systemd-inhibit" >"$TMP/bin/gdbus"
 printf '#!/bin/sh\necho "cliphist $*" >>"$HOME/ran"\n' >"$TMP/bin/cliphist"
 chmod +x "$TMP/bin/"* "$TMP/.local/bin/grab.sh"
+mkdir -p "$TMP/.local/share/applications"
+printf '[Desktop Entry]\nType=Application\nName=Zebra\nExec=true\n' >"$TMP/.local/share/applications/zebra.desktop"
 # never the real PAM config: a wrong password counts towards a lockout
 printf 'auth required pam_permit.so\n' >"$TMP/permit"
 sed -i "s|config: \"system-auth\"|configDirectory: \"$TMP\"; config: \"permit\"|" "$TMP/.config/ringo-shell/LockController.qml"
@@ -166,11 +168,15 @@ ShellRoot {
   id: root
   AppLauncher { id: launcher; onSettingsRequested: page => console.log("PAGE", page) }
   Loader { id: brief; active: false; sourceComponent: AppLauncher {} }
+  // opened before the apps are read
+  Loader { id: early; sourceComponent: AppLauncher { Component.onCompleted: setMode("apps") } }
   function said(when: string): void { console.log(when, launcher.cardHint) }
   Timer {
     interval: 500
     running: true
     onTriggered: {
+      console.log("EARLY", early.item.filteredApps.some(a => a.name === "Zebra"))
+      early.active = false
       launcher.setSearchText("scan qr")
       launcher.launchSelected()
       launcher.setSearchText("wifi")
@@ -240,7 +246,7 @@ ShellRoot {
 }
 EOF
 keys=$(sed '/^## Shell Commands/,$d' "$REPO_DIR/docs/KEYBINDS.md" | grep -c '^| `')
-out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
+out=$(HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/state" XDG_DATA_HOME="$TMP/.local/share" XDG_DATA_DIRS="$TMP/none" PATH="$TMP/bin:$PATH" \
     KEYBINDS="$REPO_DIR/home/.config/niri/keybinds.kdl" timeout 12 "$QS" -p "$TMP/.config/ringo-shell/shell.qml" 2>&1) || true
 printf 'cliphist wipe\ngrab.sh qr\nxdg-open http://github.com\nxdg-open http://github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/b-github.com\nxdg-open /home/x/github.com\nxdg-open /home/x/github.com\n' | sort >"$TMP/want" # detached, so in any order
 if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\n' "$out" | grep -q 'ROWS [1-9]'; then
@@ -249,7 +255,7 @@ if [ "$(sort "$TMP/ran" 2>/dev/null)" != "$(cat "$TMP/want")" ] || ! printf '%s\
     cat "$TMP/ran"
     exit 1
 fi
-for want in "KEYS $keys .Switch Window, Windows & layout" 'PICKED 0 0' "URL file://$TMP/a%20b%23c%3F file:///x~y/z file://$TMP$" 'WIPE false true true false false' 'TOO LATE false false' 'FLASH again cleared 5 0 0' 'PAGE network' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
+for want in "KEYS $keys .Switch Window, Windows & layout" 'PICKED 0 0' "URL file://$TMP/a%20b%23c%3F file:///x~y/z file://$TMP$" 'WIPE false true true false false' 'TOO LATE false false' 'FLASH again cleared 5 0 0' 'PAGE network' 'EARLY true' 'CARD Press Enter' 'ROW Click' 'AGAIN Press Enter' 'NAMED Click' ': APP' 'LOCKED true false' 'AFTER false true'; do
     printf '%s\n' "$out" | grep -q "$want" || { printf '%s\n' "$out"; echo "FAIL expected: $want"; exit 1; }
 done
 

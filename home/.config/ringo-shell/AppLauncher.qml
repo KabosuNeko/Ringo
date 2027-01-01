@@ -165,7 +165,7 @@ FocusScope {
 
     Connections {
         target: DesktopEntries
-        function onApplicationsChanged() { root.loadApps() }
+        function onApplicationsChanged() { root.loadApps(); searchDebounce.restart() }
     }
 
     Component.onCompleted: loadApps()
