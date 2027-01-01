@@ -16,7 +16,7 @@ const config = (changes = {}, extra = {}) => niri.config({ ...s, ...changes }, c
 assert.equal(config(), "input {\n    focus-follows-mouse\n}\n")
 assert.equal(config({ focusFollowsMouse: false }), "\n")
 
-const all = config({ ...s, borderWidth: 2, defaultTerminal: "kitty", shotFormat: "jpeg" }, {
+const all = config({ ...s, borderWidth: 2, defaultTerminal: "kitty", shotFormat: "jpeg", reduceMotion: true }, {
     appOpacity: { "org.gnome.x": 80 },
     outputs: { "DP-1": { on: true, mode: "1920x1080@60.000", scale: 1.5, transform: "90", x: -1080, y: 0, vrr: true }, "DP-2": { on: false } }
 })

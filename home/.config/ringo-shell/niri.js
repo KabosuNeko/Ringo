@@ -33,6 +33,8 @@ function config(s, saved, extra) {
         // niri has no way to turn it off again once a file turned it on: only this one does
         s.focusFollowsMouse ? "focus-follows-mouse" : ""].filter(l => l)))
 
+    if (s.reduceMotion) out.push(block("animations", ["off"]))
+
     const layout = []
     if (has("gaps")) layout.push("gaps " + s.gaps)
     if (has("centerFocused")) layout.push("center-focused-column " + str(s.centerFocused))

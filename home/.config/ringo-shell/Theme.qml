@@ -6,8 +6,8 @@ import QtQuick
 Singleton {
     id: root
 
-    // surface opacity - matches foot alpha (0.8); niri blurs the layer behind
-    property real surfaceOpacity: 0.8
+    // 0.8 by default, as foot's alpha; niri blurs the layer behind
+    readonly property real surfaceOpacity: Math.max(0.7, Math.min(1, Config.s.surfaceOpacity))
 
     // accepts a hex string or a color
     function surface(c: color, alpha: real): color {
@@ -15,25 +15,27 @@ Singleton {
     }
 
     // Motion tokens: one timing scale for every transition in the shell.
-    readonly property int motionInstant: 60
-    readonly property int motionFast: 100
-    readonly property int motionBase: 140
-    readonly property int motionSlow: 220
-    readonly property int motionOverlay: 240
-    readonly property int motionProgress: 400
-    readonly property int motionBlink: 800
+    readonly property bool still: Config.s.reduceMotion
+    readonly property int motionInstant: still ? 0 : 60
+    readonly property int motionFast: still ? 0 : 100
+    readonly property int motionBase: still ? 0 : 140
+    readonly property int motionSlow: still ? 0 : 220
+    readonly property int motionOverlay: still ? 0 : 240
+    readonly property int motionProgress: still ? 0 : 400
+    readonly property int motionBlink: still ? 0 : 800
 
     readonly property int easeOut: Easing.OutCubic
     readonly property int easeInOut: Easing.InOutCubic
     readonly property int easeLinear: Easing.Linear
 
-    // Type scale. fontXs is the floor: anything smaller is unreadable at 1080p.
-    readonly property int fontXs: 10
-    readonly property int fontSm: 11
-    readonly property int fontMd: 12
-    readonly property int fontLg: 13
-    readonly property int fontXl: 16
-    readonly property int fontXxl: 20
+    // Type scale. 10 is the floor: anything smaller is unreadable at 1080p. Boxes of a fixed height hold up to 14 in fontMd.
+    readonly property int fontMd: Math.max(11, Math.min(14, Config.s.textSize))
+    readonly property int fontXs: Math.max(10, fontMd - 2)
+    readonly property int fontSm: Math.max(10, fontMd - 1)
+    readonly property int fontLg: fontMd + 1
+    readonly property int fontXl: fontMd + 4
+    readonly property int fontXxl: fontMd + 8
+    readonly property real textScale: fontMd / 12
 
     // Corner scale; circles and pills use height / 2 instead.
     readonly property int radiusXs: 3
@@ -65,7 +67,7 @@ Singleton {
     property color bgD: surface(Qt.darker(root.walBg, 1.1), root.surfaceOpacity)
 
     // Text keeps 4.5:1 (WCAG AA) on an opaque panel and card, whatever pywal made of the wallpaper.
-    // shortcut: a pale window behind the 0.8 surfaces still lowers it, raise surfaceOpacity if that matters.
+    // shortcut: a pale window behind the default 0.8 still lowers it; only surfaces set more see-through reckon with one.
     function luminance(c: color): real {
         const part = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
         return 0.2126 * part(c.r) + 0.7152 * part(c.g) + 0.0722 * part(c.b)
@@ -75,7 +77,11 @@ Singleton {
         return Math.min(...backs.map(b => (Math.max(l, b) + 0.05) / (Math.min(l, b) + 0.05)))
     }
     // luminance of a panel and a card
-    readonly property var panels: [root.walBg, root.menuBg].map(luminance)
+    readonly property var panels: {
+        const backs = [root.walBg, root.menuBg]
+        if (surfaceOpacity < 0.8) backs.push(Qt.tint(luminance(root.walBg) < 0.18 ? "white" : "black", Qt.alpha(root.walBg, surfaceOpacity)))
+        return backs.map(luminance)
+    }
     readonly property color textEnd: worstContrast("white", panels) >= worstContrast("black", panels) ? "white" : "black"
     // c, made lighter (or darker) in its own hue, then mixed with white (or black), only as far as it takes;
     // 4.6 because colours round to 8 bits

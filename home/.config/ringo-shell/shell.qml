@@ -302,9 +302,8 @@ ShellRoot {
     function step(delta: real): void { BrightnessController.step(delta) }
   }
 
-  // 0.5 let the wallpaper show through and broke pywal's bg/fg contrast
-  property real barSurfaceOpacity: 0.85
-
+  // a little more solid than the panels: its text is the smallest
+  readonly property real barSurfaceOpacity: Math.min(1, Theme.surfaceOpacity + 0.05)
 
   // needed: false means the feature that uses the tool degrades gracefully
   readonly property var doctorToolChecks: [
@@ -937,7 +936,7 @@ function doctorReport(): string {
             color: "#ff453a"  // recording dot: the one deliberate hardcoded colour (AGENTS.md)
 
             SequentialAnimation on opacity {
-              running: Recorder.active
+              running: Recorder.active && !Theme.still
               loops: Animation.Infinite
               OpacityAnimator { to: 0.35; duration: Theme.motionBlink; easing.type: Theme.easeInOut }
               OpacityAnimator { to: 1.0; duration: Theme.motionBlink; easing.type: Theme.easeInOut }

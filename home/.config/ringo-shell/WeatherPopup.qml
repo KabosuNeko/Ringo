@@ -7,6 +7,7 @@ PanelWindow {
   id: weatherWindow
 
   readonly property real dpi: Config.dpiScale
+  readonly property real textDpi: dpi * Theme.textScale
   property real anchorY: 0
   property bool shown: false
 
@@ -58,7 +59,7 @@ PanelWindow {
           text: Config.weatherLocation
           color: weatherWindow.headerText
           font.family: Theme.fontFamily
-          font.pixelSize: 12 * dpi
+          font.pixelSize: 12 * textDpi
           font.weight: 500
           font.letterSpacing: 0.5
           Layout.leftMargin: 3 * dpi
@@ -70,7 +71,7 @@ PanelWindow {
           text: "\uead2"
           color: refreshHover.containsMouse ? Theme.accent : Theme.fg5
           font.family: Config.nerdFontFamily
-          font.pixelSize: 13 * dpi
+          font.pixelSize: 13 * textDpi
           Behavior on color { ColorAnimation { duration: Theme.motionFast } }
           MouseArea {
             id: refreshHover
@@ -93,7 +94,7 @@ PanelWindow {
           text: WeatherController.iconGlyph
           color: WeatherController.iconColor
           font.family: Config.nerdFontFamily
-          font.pixelSize: 32 * dpi
+          font.pixelSize: 32 * textDpi
           Layout.preferredWidth: 45 * dpi
           horizontalAlignment: Text.AlignHCenter
         }
@@ -107,7 +108,7 @@ PanelWindow {
                 : Math.round(WeatherController.temp) + "°" + (Config.weatherUnits === "metric" ? "C" : "F")
             color: Theme.fg
             font.family: Theme.fontFamily
-            font.pixelSize: 25 * dpi
+            font.pixelSize: 25 * textDpi
             font.weight: 500
           }
           Text {
@@ -115,7 +116,7 @@ PanelWindow {
             textFormat: Text.PlainText
             color: Theme.fg4
             font.family: Theme.fontFamily
-            font.pixelSize: weatherWindow.fontSizeBody * dpi
+            font.pixelSize: weatherWindow.fontSizeBody * textDpi
             font.weight: 400
             visible: !WeatherController.loading && WeatherController.errorMessage.length === 0
             elide: Text.ElideRight
@@ -156,7 +157,7 @@ PanelWindow {
                 text: modelData.icon
                 color: modelData.color
                 font.family: Config.nerdFontFamily
-                font.pixelSize: weatherWindow.iconSizeMedium * dpi
+                font.pixelSize: weatherWindow.iconSizeMedium * textDpi
                 Layout.alignment: Qt.AlignHCenter
               }
 
@@ -164,7 +165,7 @@ PanelWindow {
                 text: modelData.value
                 color: weatherWindow.valueText
                 font.family: Theme.fontFamily
-                font.pixelSize: weatherWindow.fontSizeBody * dpi
+                font.pixelSize: weatherWindow.fontSizeBody * textDpi
                 font.weight: 600
                 Layout.alignment: Qt.AlignHCenter
               }
@@ -173,7 +174,7 @@ PanelWindow {
                 text: modelData.label
                 color: weatherWindow.labelText
                 font.family: Theme.fontFamily
-                font.pixelSize: weatherWindow.fontSizeTiny * dpi
+                font.pixelSize: weatherWindow.fontSizeTiny * textDpi
                     font.letterSpacing: 0.5
                 Layout.alignment: Qt.AlignHCenter
               }
@@ -196,7 +197,7 @@ PanelWindow {
             text: "\ue34c"
             color: Theme.warning
             font.family: Config.nerdFontFamily
-            font.pixelSize: weatherWindow.iconSizeMedium * dpi
+            font.pixelSize: weatherWindow.iconSizeMedium * textDpi
             Layout.leftMargin: 10 * dpi
           }
 
@@ -205,7 +206,7 @@ PanelWindow {
             textFormat: Text.PlainText
             color: weatherWindow.secondaryText
             font.family: Theme.fontFamily
-            font.pixelSize: weatherWindow.fontSizeSmall * dpi
+            font.pixelSize: weatherWindow.fontSizeSmall * textDpi
           }
         }
 
@@ -216,7 +217,7 @@ PanelWindow {
             text: "\ue34d"
             color: Theme.warning
             font.family: Config.nerdFontFamily
-            font.pixelSize: weatherWindow.iconSizeMedium * dpi
+            font.pixelSize: weatherWindow.iconSizeMedium * textDpi
           }
 
           Text {
@@ -224,7 +225,7 @@ PanelWindow {
             textFormat: Text.PlainText
             color: weatherWindow.secondaryText
             font.family: Theme.fontFamily
-            font.pixelSize: weatherWindow.fontSizeSmall * dpi
+            font.pixelSize: weatherWindow.fontSizeSmall * textDpi
             Layout.rightMargin: 10 * dpi
           }
         }
@@ -246,7 +247,7 @@ PanelWindow {
               text: Qt.formatDate(new Date(modelData.date), "ddd")
               color: Theme.fg5
               font.family: Theme.fontFamily
-              font.pixelSize: weatherWindow.fontSizeTiny * dpi
+              font.pixelSize: weatherWindow.fontSizeTiny * textDpi
                 font.letterSpacing: 0.5
               Layout.alignment: Qt.AlignHCenter
             }
@@ -255,7 +256,7 @@ PanelWindow {
               text: modelData.iconGlyph
               color: modelData.iconColor
               font.family: Config.nerdFontFamily
-              font.pixelSize: weatherWindow.iconSizeForecast * dpi
+              font.pixelSize: weatherWindow.iconSizeForecast * textDpi
               Layout.alignment: Qt.AlignHCenter
             }
 
@@ -263,7 +264,7 @@ PanelWindow {
               text: Math.round(modelData.maxTemp) + "°/" + Math.round(modelData.minTemp) + "°"
               color: Theme.fg3
               font.family: Theme.fontFamily
-              font.pixelSize: weatherWindow.fontSizeTiny * dpi
+              font.pixelSize: weatherWindow.fontSizeTiny * textDpi
               Layout.alignment: Qt.AlignHCenter
             }
           }
@@ -274,7 +275,7 @@ PanelWindow {
         text: "Updated at " + Qt.formatTime(WeatherController.lastUpdated, "hh:mm")
         color: Theme.fg5
         font.family: Theme.fontFamily
-        font.pixelSize: weatherWindow.fontSizeTiny * dpi
+        font.pixelSize: weatherWindow.fontSizeTiny * textDpi
         Layout.alignment: Qt.AlignHCenter
         Layout.topMargin: 2 * dpi
       }

@@ -47,6 +47,9 @@ Singleton {
     property string accentColor: "" // "" follows the wallpaper
     property string theme: "" // one of `wal --theme`; "" follows the wallpaper
     property string iconTheme: ""
+    property real surfaceOpacity: 0.8
+    property int textSize: 12
+    property bool reduceMotion: false
     property string cursorTheme: "Bibata-Modern-Amber"
     property int cursorSize: 24
     property bool barDate: true
@@ -196,7 +199,7 @@ Singleton {
 
   // whole numbers only where the property holds one
   readonly property var realKeys: ["pillScale", "dpiScale", "nightLightGamma", "nightLightLatitude", "nightLightLongitude",
-    "pointerSpeed", "touchpadSpeed", "activeOpacity", "inactiveOpacity", "columnWidth"]
+    "pointerSpeed", "touchpadSpeed", "activeOpacity", "inactiveOpacity", "columnWidth", "surfaceOpacity"]
 
   function applyConfigValue(key: string, value: var): void {
     if (key === "objectName" || !(key in values) || typeof value !== typeof values[key]) return

@@ -105,6 +105,21 @@ ColumnLayout {
     Range { value: Config.dpiScale; from: 0.8; to: 2; step: 0.1; decimals: 1; suffix: "x"; onMoved: v => Config.set("dpiScale", v) }
   }
 
+  Setting {
+    label: "Text size"
+    Range { value: page.s.textSize; from: 11; to: 14; suffix: " px"; onMoved: v => Config.set("textSize", v) }
+  }
+  Setting {
+    label: "Opacity"
+    hint: "Of the bar and the panels"
+    Range { value: page.s.surfaceOpacity * 100; from: 70; to: 100; step: 5; suffix: "%"; onMoved: v => Config.set("surfaceOpacity", v / 100) }
+  }
+  Setting {
+    label: "Reduce motion"
+    hint: "No animations in the shell or in niri"
+    Toggle { checked: page.s.reduceMotion; onToggled: on => Config.set("reduceMotion", on) }
+  }
+
   Section { text: "Applications" }
   T { Layout.fillWidth: true; text: gtk.error || "For apps started after the change"; color: gtk.error ? Theme.deleting : Theme.fg4; size: -2 }
   Setting {

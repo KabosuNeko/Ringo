@@ -6,6 +6,7 @@ import QtQuick.Layouts
 // This month. clock is shell.qml's, resolved through the context chain
 PanelWindow {
   readonly property real dpi: Config.dpiScale
+  readonly property real textDpi: dpi * Theme.textScale
   property real anchorY: 0
   property bool shown: false
   readonly property int year: clock.date.getFullYear()
@@ -42,7 +43,7 @@ PanelWindow {
       Text {
         text: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][month] + " " + year
         color: Theme.fg
-        font { family: Theme.fontFamily; pixelSize: 11 * dpi; weight: 600 }
+        font { family: Theme.fontFamily; pixelSize: 11 * textDpi; weight: 600 }
         font.letterSpacing: 0.5
       }
       Item { Layout.fillWidth: true }
@@ -59,7 +60,7 @@ PanelWindow {
         model: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
         Text {
           width: 25 * dpi; text: modelData; color: Theme.fg5
-          font { family: Theme.fontFamily; pixelSize: 8 * dpi; weight: 600 }
+          font { family: Theme.fontFamily; pixelSize: 8 * textDpi; weight: 600 }
           font.letterSpacing: 0.5
           horizontalAlignment: Text.AlignHCenter
         }
@@ -87,7 +88,7 @@ PanelWindow {
             anchors.centerIn: parent
             text: index + 1
             color: isToday ? Theme.bg : Theme.fg
-            font { family: Theme.fontFamily; pixelSize: 9 * dpi; weight: isToday ? 700 : 400 }
+            font { family: Theme.fontFamily; pixelSize: 9 * textDpi; weight: isToday ? 700 : 400 }
           }
         }
       }

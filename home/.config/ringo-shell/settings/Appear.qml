@@ -6,7 +6,7 @@ Translate {
   id: root
   required property Item target
   property real from: -8
-  property int duration: 140
+  property int duration: Theme.motionBase
   function replay() { enter.restart() }
 
   Component.onCompleted: enter.start()
