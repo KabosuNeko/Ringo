@@ -110,8 +110,8 @@ Singleton {
 
     property color focusFg1: Qt.darker(root.walFg, 1.16)
 
-    property string fontFamily: Config.textFontFamily
-    property string nerdFontFamily: Config.nerdFontFamily
+    property string fontFamily: Config.s.textFontFamily
+    property string nerdFontFamily: Config.s.nerdFontFamily
 
     // semantic colors stay fixed
     property string warning: "#f9cb41"

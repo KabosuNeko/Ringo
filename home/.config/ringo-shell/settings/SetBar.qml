@@ -5,22 +5,22 @@ import qs
 ColumnLayout {
   id: page
   readonly property var clockFormats: ["hh:mm", "hh:mm:ss", "h:mm AP", "ddd hh:mm", "dd/MM hh:mm"]
-  property bool customClock: !clockFormats.includes(Config.clockFormat)
+  property bool customClock: !clockFormats.includes(Config.s.clockFormat)
   spacing: 10
 
   Section { text: "Size" }
   Setting {
     label: "Text and icons"
-    Range { value: Config.pillScale; from: 0.8; to: 2; step: 0.1; decimals: 1; suffix: "x"; onMoved: v => Config.set("pillScale", v) }
+    Range { value: Config.s.pillScale; from: 0.8; to: 2; step: 0.1; decimals: 1; suffix: "x"; onMoved: v => Config.set("pillScale", v) }
   }
   Setting {
     label: "Space above"
-    Range { value: Config.pillTopMargin; from: 0; to: 40; suffix: " px"; onMoved: v => Config.set("pillTopMargin", v) }
+    Range { value: Config.s.pillTopMargin; from: 0; to: 40; suffix: " px"; onMoved: v => Config.set("pillTopMargin", v) }
   }
   Setting {
     label: "Room kept for it"
     hint: "Windows start this far below the island's top"
-    Range { value: Config.pillBottomMargin; from: 0; to: 80; suffix: " px"; onMoved: v => Config.set("pillBottomMargin", v) }
+    Range { value: Config.s.pillBottomMargin; from: 0; to: 80; suffix: " px"; onMoved: v => Config.set("pillBottomMargin", v) }
   }
 
   Section { text: "Clock" }
@@ -28,7 +28,7 @@ ColumnLayout {
     label: "Format"
     Select {
       options: page.clockFormats.map(f => ({ value: f, label: Qt.formatDateTime(new Date(), f) })).concat([{ value: "custom", label: "Custom" }])
-      current: page.customClock ? "custom" : Config.clockFormat
+      current: page.customClock ? "custom" : Config.s.clockFormat
       onPicked: v => { page.customClock = v === "custom"; if (v !== "custom") Config.set("clockFormat", v) }
     }
   }
@@ -36,7 +36,7 @@ ColumnLayout {
     visible: page.customClock
     label: "Custom format"
     hint: "Qt date format: dd day, MMM month, ddd weekday, hh:mm 24h, h:mm AP 12h, ss seconds; Enter saves"
-    Field { text: Config.clockFormat; placeholder: "hh:mm"; onAccepted: t => Config.set("clockFormat", t.trim() || "hh:mm") }
+    Field { text: Config.s.clockFormat; placeholder: "hh:mm"; onAccepted: t => Config.set("clockFormat", t.trim() || "hh:mm") }
   }
 
   Section { text: "Shown on the bar" }
@@ -60,19 +60,19 @@ ColumnLayout {
   Setting {
     label: "Location"
     hint: "A city; the night light follows it"
-    Field { text: Config.weatherLocation; placeholder: "Ho Chi Minh City"; onAccepted: t => { Config.set("weatherLocation", t.trim()); WeatherController.refresh() } }
+    Field { text: Config.s.weatherLocation; placeholder: "Ho Chi Minh City"; onAccepted: t => { Config.set("weatherLocation", t.trim()); WeatherController.refresh() } }
   }
   Setting {
     label: "Unit"
     Select {
       options: [{ value: "metric", label: "Celsius (°C)" }, { value: "imperial", label: "Fahrenheit (°F)" }]
-      current: Config.weatherUnits
+      current: Config.s.weatherUnits
       onPicked: v => Config.set("weatherUnits", v)
     }
   }
   Setting {
     label: "Refresh every"
-    Range { value: Config.weatherRefreshInterval / 60000; from: 10; to: 180; step: 10; suffix: " min"; onMoved: v => Config.set("weatherRefreshInterval", v * 60000) }
+    Range { value: Config.s.weatherRefreshInterval / 60000; from: 10; to: 180; step: 10; suffix: " min"; onMoved: v => Config.set("weatherRefreshInterval", v * 60000) }
   }
   Setting {
     label: "Now"

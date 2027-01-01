@@ -67,9 +67,9 @@ for (const file of fs.readdirSync(path.join(shell, "settings")))
 // text from other programs is never markup: a copied <b> has to show, an <img> must not be fetched
 for (const [file, text] of [
   ["settings/T.qml", "property int size: 0"], ["Cliphist.qml", "text: modelData.label"],
-  ["AppLauncher.qml", "text: modelData.name"], ["AppLauncher.qml", "text: modelData.comment"], ["AppLauncher.qml", "root.specialAction.title"],
+  ["AppLauncher.qml", "text: modelData.name"], ["AppLauncher.qml", "text: modelData.comment"], ["AppLauncher.qml", "root.specialAction?.title"],
   ["MediaPlayer.qml", "text: Media.track"], ["MediaPlayer.qml", "text: Media.artist"], ["LockScreen.qml", "text: Media.artist"],
-  ["NotificationPopup.qml", "text: modelData.text"], ["shell.qml", "text: modelData.text"], ["TrayModule.qml", "text: root.hoveredTitle"],
+  ["NotificationActions.qml", "modelData.text"], ["NotificationPopup.qml", "root.notif?.summary"], ["NotificationHistory.qml", "modelData.summary"], ["TrayModule.qml", "text: root.hoveredTitle"],
   ["CcButtons.qml", "text: tile.detail"],
   ["PolkitPrompt.qml", "root.flow.message"], ["PolkitPrompt.qml", "root.flow.supplementaryMessage"], ["WallpaperSwitcher.qml", "text: fileBaseName"],
   ["WeatherPopup.qml", "text: WeatherController.condition"], ["WeatherPopup.qml", "text: WeatherController.sunrise"], ["WeatherPopup.qml", "text: WeatherController.sunset"]]) {

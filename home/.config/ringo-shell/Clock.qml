@@ -3,9 +3,9 @@ import QtQuick
 Text {
   id: root
 
-  property int fontSize: Theme.fontXs * Config.pillScale
+  property int fontSize: Theme.fontXs * Config.s.pillScale
 
-  text: Qt.formatDateTime(clock.date, Config.clockFormat)
+  text: Qt.formatDateTime(clock.date, Config.s.clockFormat)
   color: Theme.fg
 
   font {

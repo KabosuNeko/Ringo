@@ -15,16 +15,16 @@ Singleton {
   readonly property bool active: temperature > 0
   property string error: ""
 
-  readonly property bool locationExplicit: Config.nightLightLatitude !== 0 || Config.nightLightLongitude !== 0
-  readonly property real latitude: locationExplicit ? Config.nightLightLatitude : WeatherController.latitude
-  readonly property real longitude: locationExplicit ? Config.nightLightLongitude : WeatherController.longitude
+  readonly property bool locationExplicit: Config.s.nightLightLatitude !== 0 || Config.s.nightLightLongitude !== 0
+  readonly property real latitude: locationExplicit ? Config.s.nightLightLatitude : WeatherController.latitude
+  readonly property real longitude: locationExplicit ? Config.s.nightLightLongitude : WeatherController.longitude
 
   // the weather has said where this is, or it does not matter; 0,0 is off the coast of Africa
   readonly property bool placed: Config.s.nightSchedule === "hours" || latitude !== 0 || longitude !== 0
   onPlacedChanged: Qt.callLater(root.restart)
 
-  readonly property string args: ["-t", Config.nightLightLowTemperature, "-T", Config.nightLightHighTemperature,
-    "-g", Config.nightLightGamma.toFixed(3), ...(Config.s.nightSchedule === "hours"
+  readonly property string args: ["-t", Config.s.nightLightLowTemperature, "-T", Config.s.nightLightHighTemperature,
+    "-g", Config.s.nightLightGamma.toFixed(3), ...(Config.s.nightSchedule === "hours"
       ? ["-S", Config.s.nightEnd, "-s", Config.s.nightStart] : ["-l", latitude.toFixed(4), "-L", longitude.toFixed(4)])].join(" ")
 
   onArgsChanged: Qt.callLater(root.restart)

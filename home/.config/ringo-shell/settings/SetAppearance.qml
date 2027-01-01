@@ -63,7 +63,7 @@ ColumnLayout {
   }
   Setting {
     label: "Folder"
-    Field { text: Config.wallpapersDir; placeholder: "~/Pictures/Wallpapers"; onAccepted: t => Config.set("wallpapersDir", t.trim() || "~/Pictures/Wallpapers") }
+    Field { text: Config.s.wallpapersDir; placeholder: "~/Pictures/Wallpapers"; onAccepted: t => Config.set("wallpapersDir", t.trim() || "~/Pictures/Wallpapers") }
   }
   Setting {
     label: "Fit"
@@ -77,7 +77,7 @@ ColumnLayout {
   Setting {
     visible: WallpaperController.slideshowEnabled
     label: "Change every"
-    Range { value: Config.slideshowIntervalMinutes; from: 5; to: 240; step: 5; suffix: " min"; onMoved: v => Config.set("slideshowIntervalMinutes", v) }
+    Range { value: Config.s.slideshowIntervalMinutes; from: 5; to: 240; step: 5; suffix: " min"; onMoved: v => Config.set("slideshowIntervalMinutes", v) }
   }
   Setting {
     label: "Colours"
@@ -97,12 +97,12 @@ ColumnLayout {
   Section { text: "Shell" }
   Setting {
     label: "Font"
-    Select { options: Qt.fontFamilies(); current: Config.textFontFamily; onPicked: v => Config.set("textFontFamily", v) }
+    Select { options: Qt.fontFamilies(); current: Theme.fontFamily; onPicked: v => Config.set("textFontFamily", v) }
   }
   Setting {
     label: "Scale"
     hint: "The island and its panels"
-    Range { value: Config.dpiScale; from: 0.8; to: 2; step: 0.1; decimals: 1; suffix: "x"; onMoved: v => Config.set("dpiScale", v) }
+    Range { value: Config.s.dpiScale; from: 0.8; to: 2; step: 0.1; decimals: 1; suffix: "x"; onMoved: v => Config.set("dpiScale", v) }
   }
 
   Setting {

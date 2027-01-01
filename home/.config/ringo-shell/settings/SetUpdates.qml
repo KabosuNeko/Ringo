@@ -12,7 +12,7 @@ ColumnLayout {
   spacing: 10
 
   function terminal(script: string): void {
-    Quickshell.execDetached([Config.defaultTerminal, "-e", "sh", "-c", script + '; printf "\\nDone (%s). Enter closes.\\n" "$?"; read -r _'])
+    Quickshell.execDetached([Config.s.defaultTerminal, "-e", "sh", "-c", script + '; printf "\\nDone (%s). Enter closes.\\n" "$?"; read -r _'])
   }
   Component.onCompleted: UpdatesController.refresh()
 

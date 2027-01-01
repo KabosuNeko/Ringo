@@ -195,15 +195,15 @@ ColumnLayout {
   }
   Setting {
     label: "Night colour"
-    Range { value: Config.nightLightLowTemperature; from: 2500; to: 5000; step: 100; suffix: " K"; onMoved: v => Config.setNightLight(v, Config.nightLightHighTemperature, Config.nightLightGamma) }
+    Range { value: Config.s.nightLightLowTemperature; from: 2500; to: 5000; step: 100; suffix: " K"; onMoved: v => Config.setNightLight(v, Config.s.nightLightHighTemperature, Config.s.nightLightGamma) }
   }
   Setting {
     label: "Day colour"
-    Range { value: Config.nightLightHighTemperature; from: 5000; to: 7000; step: 100; suffix: " K"; onMoved: v => Config.setNightLight(Config.nightLightLowTemperature, v, Config.nightLightGamma) }
+    Range { value: Config.s.nightLightHighTemperature; from: 5000; to: 7000; step: 100; suffix: " K"; onMoved: v => Config.setNightLight(Config.s.nightLightLowTemperature, v, Config.s.nightLightGamma) }
   }
   Setting {
     label: "Intensity"
-    Range { value: Config.nightLightGamma; from: 0.8; to: 1.2; step: 0.05; decimals: 2; onMoved: v => Config.setNightLight(Config.nightLightLowTemperature, Config.nightLightHighTemperature, v) }
+    Range { value: Config.s.nightLightGamma; from: 0.8; to: 1.2; step: 0.05; decimals: 2; onMoved: v => Config.setNightLight(Config.s.nightLightLowTemperature, Config.s.nightLightHighTemperature, v) }
   }
   Setting {
     label: "When"

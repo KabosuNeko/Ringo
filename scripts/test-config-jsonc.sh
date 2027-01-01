@@ -38,13 +38,13 @@ import QtQuick
 import "."
 
 ShellRoot {
-  Component.onCompleted: console.log("CONFIG_BOOT", Config.notificationDisplayTime)
+  Component.onCompleted: console.log("CONFIG_BOOT", Config.s.notificationDisplayTime)
   Timer {
     interval: 4500
     running: true
     onTriggered: {
-      console.log("CONFIG_TEST", Config.notificationDisplayTime, Config.idleLockSeconds)
-      Config.setNotificationPolicy(5000, 30, false, 1200)
+      console.log("CONFIG_TEST", Config.s.notificationDisplayTime, Config.s.idleLockSeconds)
+      Config.set("notificationDisplayTime", 5000)
       second.start()
     }
   }
@@ -60,7 +60,7 @@ ShellRoot {
     id: third
     interval: 2000
     onTriggered: {
-      console.log("CONFIG_WRITE", Config.notificationDisplayTime, Config.idleLockSeconds)
+      console.log("CONFIG_WRITE", Config.s.notificationDisplayTime, Config.s.idleLockSeconds)
       Qt.quit()
     }
   }
@@ -90,7 +90,7 @@ import "."
 ShellRoot {
   Component.onCompleted: { Config.set("osdDuration", 900) }
   Timer { interval: 700; running: true; onTriggered: console.log("WAITING", Config.configError) }
-  Timer { interval: 3000; running: true; onTriggered: { console.log("END", Config.osdDuration, Config.notificationDisplayTime, "[" + Config.configError + "]"); Qt.quit() } }
+  Timer { interval: 3000; running: true; onTriggered: { console.log("END", Config.s.osdDuration, Config.s.notificationDisplayTime, "[" + Config.configError + "]"); Qt.quit() } }
 }
 EOF
 run() { HOME="$TMP" timeout 12 "$QS" -p "$TMP/.config/ringo-shell/shell.qml" >"$TMP/out" 2>&1 || true; }
@@ -119,9 +119,9 @@ import QtQuick
 import "."
 
 ShellRoot {
-  Component.onCompleted: Config.osdDuration
-  Timer { interval: 500; running: true; onTriggered: { console.log("BEFORE", Config.osdDuration, Config.s.gaps); Config.restore(`{ "osdDuration": 1200 }`); Config.set("cursorSize", 32) } }
-  Timer { interval: 1500; running: true; onTriggered: { console.log("AFTER", Config.osdDuration, Config.s.gaps, Config.s.cursorSize, Object.keys(Config.saved)); Qt.quit() } }
+  Component.onCompleted: Config.s.osdDuration
+  Timer { interval: 500; running: true; onTriggered: { console.log("BEFORE", Config.s.osdDuration, Config.s.gaps); Config.restore(`{ "osdDuration": 1200 }`); Config.set("cursorSize", 32) } }
+  Timer { interval: 1500; running: true; onTriggered: { console.log("AFTER", Config.s.osdDuration, Config.s.gaps, Config.s.cursorSize, Object.keys(Config.saved)); Qt.quit() } }
 }
 EOF
 printf '{ "osdDuration": 1500, "gaps": 20 }\n' >"$CONFIG"

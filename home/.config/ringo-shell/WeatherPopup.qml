@@ -6,7 +6,7 @@ import QtQuick.Layouts
 PanelWindow {
   id: weatherWindow
 
-  readonly property real dpi: Config.dpiScale
+  readonly property real dpi: Config.s.dpiScale
   readonly property real textDpi: dpi * Theme.textScale
   property real anchorY: 0
   property bool shown: false
@@ -56,7 +56,7 @@ PanelWindow {
         Layout.fillWidth: true
 
         Text {
-          text: Config.weatherLocation
+          text: Config.s.weatherLocation
           color: weatherWindow.headerText
           font.family: Theme.fontFamily
           font.pixelSize: 12 * textDpi
@@ -70,7 +70,7 @@ PanelWindow {
         Text {
           text: "\uead2"
           color: refreshHover.containsMouse ? Theme.accent : Theme.fg5
-          font.family: Config.nerdFontFamily
+          font.family: Theme.nerdFontFamily
           font.pixelSize: 13 * textDpi
           Behavior on color { ColorAnimation { duration: Theme.motionFast } }
           MouseArea {
@@ -93,7 +93,7 @@ PanelWindow {
         Text {
           text: WeatherController.iconGlyph
           color: WeatherController.iconColor
-          font.family: Config.nerdFontFamily
+          font.family: Theme.nerdFontFamily
           font.pixelSize: 32 * textDpi
           Layout.preferredWidth: 45 * dpi
           horizontalAlignment: Text.AlignHCenter
@@ -105,7 +105,7 @@ PanelWindow {
           Text {
             text: WeatherController.loading ? "..."
                 : WeatherController.errorMessage.length > 0 ? "—"
-                : Math.round(WeatherController.temp) + "°" + (Config.weatherUnits === "metric" ? "C" : "F")
+                : Math.round(WeatherController.temp) + "°" + (Config.s.weatherUnits === "metric" ? "C" : "F")
             color: Theme.fg
             font.family: Theme.fontFamily
             font.pixelSize: 25 * textDpi
@@ -156,7 +156,7 @@ PanelWindow {
               Text {
                 text: modelData.icon
                 color: modelData.color
-                font.family: Config.nerdFontFamily
+                font.family: Theme.nerdFontFamily
                 font.pixelSize: weatherWindow.iconSizeMedium * textDpi
                 Layout.alignment: Qt.AlignHCenter
               }
@@ -196,7 +196,7 @@ PanelWindow {
           Text {
             text: "\ue34c"
             color: Theme.warning
-            font.family: Config.nerdFontFamily
+            font.family: Theme.nerdFontFamily
             font.pixelSize: weatherWindow.iconSizeMedium * textDpi
             Layout.leftMargin: 10 * dpi
           }
@@ -216,7 +216,7 @@ PanelWindow {
           Text {
             text: "\ue34d"
             color: Theme.warning
-            font.family: Config.nerdFontFamily
+            font.family: Theme.nerdFontFamily
             font.pixelSize: weatherWindow.iconSizeMedium * textDpi
           }
 
@@ -255,7 +255,7 @@ PanelWindow {
             Text {
               text: modelData.iconGlyph
               color: modelData.iconColor
-              font.family: Config.nerdFontFamily
+              font.family: Theme.nerdFontFamily
               font.pixelSize: weatherWindow.iconSizeForecast * textDpi
               Layout.alignment: Qt.AlignHCenter
             }

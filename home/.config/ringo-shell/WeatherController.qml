@@ -14,7 +14,7 @@ Singleton {
   property date lastUpdated: new Date()
 
   property string json: cache.text()
-  readonly property var report: Weather.parse(json, Config.weatherUnits)
+  readonly property var report: Weather.parse(json, Config.s.weatherUnits)
   readonly property real temp: report?.temp ?? 0
   readonly property real feelsLike: report?.feelsLike ?? 0
   readonly property int humidity: report?.humidity ?? 0
@@ -30,7 +30,7 @@ Singleton {
   readonly property real latitude: report?.latitude ?? 0
   readonly property real longitude: report?.longitude ?? 0
 
-  readonly property string location: Config.weatherLocation.trim()
+  readonly property string location: Config.s.weatherLocation.trim()
   onLocationChanged: refresh()
 
   function refresh(): void {
@@ -55,7 +55,7 @@ Singleton {
         Qt.callLater(root.refresh)
       } else if (code !== 0) {
         root.errorMessage = "Weather fetch failed."
-      } else if (!Weather.parse(body.text, Config.weatherUnits)) {
+      } else if (!Weather.parse(body.text, Config.s.weatherUnits)) {
         root.errorMessage = "Weather parse failed"
       } else {
         root.json = body.text
@@ -66,9 +66,9 @@ Singleton {
   }
 
   Timer {
-    interval: Config.weatherRefreshInterval
+    interval: Config.s.weatherRefreshInterval
     repeat: true
-    running: root.active && Config.weatherRefreshInterval > 0
+    running: root.active && Config.s.weatherRefreshInterval > 0
     onTriggered: root.refresh()
   }
 

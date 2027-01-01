@@ -139,7 +139,7 @@ ColumnLayout {
   Setting {
     label: "By hand"
     hint: "~/.config/ringo-shell/config.jsonc, applied as it is saved"
-    Button { text: "Edit"; onClicked: Quickshell.execDetached([Config.defaultTerminal, "-e", "sh", "-c", 'exec ${EDITOR:-nvim} "$HOME/.config/ringo-shell/config.jsonc"']) }
+    Button { text: "Edit"; onClicked: Quickshell.execDetached([Config.s.defaultTerminal, "-e", "sh", "-c", 'exec ${EDITOR:-nvim} "$HOME/.config/ringo-shell/config.jsonc"']) }
   }
 
   Section { text: "Clean up" }

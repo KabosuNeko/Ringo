@@ -8,7 +8,7 @@ import qs
 // The full name goes through pkexec: Arch's login.defs (CHFN_RESTRICT rwh) keeps users from changing their own.
 ColumnLayout {
   id: page
-  readonly property string pfp: WallpaperController.expand(Config.displayPicture)
+  readonly property string pfp: WallpaperController.expand(Config.s.displayPicture)
   property string fullName: ""
   // bumped after a new picture: the same path would come from Qt's image cache
   property int pictureVersion: 0
@@ -91,7 +91,7 @@ ColumnLayout {
   Setting {
     label: "Password"
     hint: "passwd asks for the old one and the new one in a terminal"
-    Button { text: "Change…"; onClicked: Quickshell.execDetached([Config.defaultTerminal, "-e", "sh", "-c", 'passwd; printf "\\nPress Enter to close. "; read -r _']) }
+    Button { text: "Change…"; onClicked: Quickshell.execDetached([Config.s.defaultTerminal, "-e", "sh", "-c", 'passwd; printf "\\nPress Enter to close. "; read -r _']) }
   }
   Item { Layout.fillHeight: true }
 }

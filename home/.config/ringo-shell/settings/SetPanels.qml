@@ -61,11 +61,11 @@ ColumnLayout {
   Section { text: "Wallpaper switcher" }
   Setting {
     label: "Close after picking"
-    Toggle { checked: Config.wsCloseOnWallpaperSet; onToggled: on => Config.set("wsCloseOnWallpaperSet", on) }
+    Toggle { checked: Config.s.wsCloseOnWallpaperSet; onToggled: on => Config.set("wsCloseOnWallpaperSet", on) }
   }
   Setting {
     label: "Animation"
-    Toggle { checked: Config.wsAnimation; onToggled: on => Config.set("wsAnimation", on) }
+    Toggle { checked: Config.s.wsAnimation; onToggled: on => Config.set("wsAnimation", on) }
   }
 
   Section { text: "Keybinds" }

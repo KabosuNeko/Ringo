@@ -25,7 +25,7 @@ Rectangle {
       WallpaperController.preview(path)
       WallpaperController.apply(path)
     }
-    if (Config.wsCloseOnWallpaperSet) closeRequested()
+    if (Config.s.wsCloseOnWallpaperSet) closeRequested()
   }
   Component.onDestruction: WallpaperController.endPreview()
 
@@ -50,7 +50,7 @@ Rectangle {
 
   FolderListModel {
     id: wallpaperModel
-    readonly property string wanted: WallpaperController.fileUrl(Config.wallpapersDir) + "/"
+    readonly property string wanted: WallpaperController.fileUrl(Config.s.wallpapersDir) + "/"
     folder: wanted
     nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]
     showDirs: false
@@ -73,7 +73,7 @@ Rectangle {
       verticalAlignment: Text.AlignVCenter
       wrapMode: Text.WordWrap
       color: Theme.warning
-      text: (wallpaperPopup.missing ? "No such folder:\n" : "No pictures in\n") + Config.wallpapersDir
+      text: (wallpaperPopup.missing ? "No such folder:\n" : "No pictures in\n") + Config.s.wallpapersDir
             + "\nThe folder is set in Settings > Appearance."
       font { family: Theme.fontFamily; pixelSize: Theme.fontMd }
     }
@@ -101,7 +101,7 @@ Rectangle {
         property string wallUrl: WallpaperController.fileUrl(filePath)
         property bool isCurrent: GridView.isCurrentItem
 
-        NumberAnimation on opacity { running: Config.wsAnimation; from: 0; to: 1; duration: Theme.motionFast; easing.type: Theme.easeOut }
+        NumberAnimation on opacity { running: Config.s.wsAnimation; from: 0; to: 1; duration: Theme.motionFast; easing.type: Theme.easeOut }
 
         Rectangle {
           anchors.fill: parent

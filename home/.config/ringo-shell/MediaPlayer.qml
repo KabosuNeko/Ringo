@@ -64,7 +64,7 @@ Rectangle {
                         asynchronous: true
                         // album art need not stay decoded once the control center is closed
                         cache: false
-                        sourceSize: Qt.size(108 * Config.dpiScale, 108 * Config.dpiScale)
+                        sourceSize: Qt.size(108 * Config.s.dpiScale, 108 * Config.s.dpiScale)
                     }
 
                     Text {

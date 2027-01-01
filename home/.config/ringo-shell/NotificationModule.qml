@@ -16,7 +16,7 @@ Item {
   onSlotsChanged: show(popups.concat(queue))
   // the island is busy with a popup
   readonly property bool active: onIsland && current !== null
-  property int displayTime: Config.notificationDisplayTime
+  property int displayTime: Config.s.notificationDisplayTime
   // on the island a popup hides an open overlay, so a critical one stays only while there is none
   property bool overlayOpen: false
   onOverlayOpenChanged: if (current?.critical) { start(current); armTimer() }
@@ -24,8 +24,8 @@ Item {
   property int _idCounter: 0
   property var notifications: []
   readonly property var notificationsReversed: notifications.slice().reverse()
-  property int maxStored: Config.maxNotificationsInStack
-  property bool avoidDuplicateNotifications: Config.avoidDuplicateNotifications
+  property int maxStored: Config.s.maxNotificationsInStack
+  property bool avoidDuplicateNotifications: Config.s.avoidDuplicateNotifications
 
   function fields(notif, count: int): var {
     return {

@@ -5,7 +5,7 @@ import QtQuick.Layouts
 
 // This month. clock is shell.qml's, resolved through the context chain
 PanelWindow {
-  readonly property real dpi: Config.dpiScale
+  readonly property real dpi: Config.s.dpiScale
   readonly property real textDpi: dpi * Theme.textScale
   property real anchorY: 0
   property bool shown: false

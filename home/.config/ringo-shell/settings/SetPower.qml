@@ -74,7 +74,7 @@ ColumnLayout {
       required property var modelData
       label: modelData.name
       hint: modelData.hint ?? ""
-      Range { value: Config[idle.modelData.value] / 60; from: idle.modelData.from; to: 120; suffix: " min"; onMoved: v => Config.setIdleTimer(idle.modelData.key, v * 60) }
+      Range { value: Config.s[idle.modelData.value] / 60; from: idle.modelData.from; to: 120; suffix: " min"; onMoved: v => Config.setIdleTimer(idle.modelData.key, v * 60) }
     }
   }
   Setting {

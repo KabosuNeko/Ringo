@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 RowLayout {
   property string fg: Theme.fg
-  property int fontSize: Theme.fontXs * Config.pillScale
+  property int fontSize: Theme.fontXs * Config.s.pillScale
   property bool hasBattery: box.hasBattery
   spacing: 4 * Config.paddingScale
 

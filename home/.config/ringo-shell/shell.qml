@@ -108,13 +108,13 @@ ShellRoot {
     function off(): void { NightLightController.enabled = false }
     function force(mode: string): void { NightLightController.setForce(mode) }
     function low(kelvin: int): void {
-      Config.setNightLight(kelvin, Config.nightLightHighTemperature, Config.nightLightGamma)
+      Config.setNightLight(kelvin, Config.s.nightLightHighTemperature, Config.s.nightLightGamma)
     }
     function high(kelvin: int): void {
-      Config.setNightLight(Config.nightLightLowTemperature, kelvin, Config.nightLightGamma)
+      Config.setNightLight(Config.s.nightLightLowTemperature, kelvin, Config.s.nightLightGamma)
     }
     function gamma(value: real): void {
-      Config.setNightLight(Config.nightLightLowTemperature, Config.nightLightHighTemperature, value)
+      Config.setNightLight(Config.s.nightLightLowTemperature, Config.s.nightLightHighTemperature, value)
     }
     function status(): string {
       const where = `${NightLightController.locationExplicit ? "pinned" : "auto"} `
@@ -355,7 +355,7 @@ ShellRoot {
       `[night light] ${nl.enabled ? "enabled" : "disabled"}` + (nl.force !== "off" ? " · forced " + nl.force : ""),
       "  wlsunset: " + (nl.active ? `active, ${nl.temperature}K` : nl.error !== "" ? "unavailable" : "stopped"),
       `  location: ${nl.locationExplicit ? "pinned" : "auto"} ${nl.latitude.toFixed(2)},${nl.longitude.toFixed(2)}`
-        + ` · ${Config.nightLightLowTemperature}K night / ${Config.nightLightHighTemperature}K day · gamma ${Config.nightLightGamma.toFixed(2)}`,
+        + ` · ${Config.s.nightLightLowTemperature}K night / ${Config.s.nightLightHighTemperature}K day · gamma ${Config.s.nightLightGamma.toFixed(2)}`,
       nl.error !== "" ? "  error: " + nl.error : null,
       "",
       "[files]",
@@ -534,8 +534,8 @@ ShellRoot {
       top: true
     }
 
-    margins.top: Config.pillTopMargin
-    exclusiveZone: Config.pillBottomMargin
+    margins.top: Config.s.pillTopMargin
+    exclusiveZone: Config.s.pillBottomMargin
     color: "transparent"
 
     mask: Region {
@@ -605,12 +605,12 @@ ShellRoot {
 
       Timer {
         id: osdHideTimer
-        interval: Config.osdDuration
+        interval: Config.s.osdDuration
         onTriggered: box.activeOsd = ""
       }
 
       // 1080p is the reference: 1440p is 1.33x, a 4K logical desktop 2x, smaller stays 1x
-      readonly property real dpi: Config.dpiScale * Math.max(1, (panelWindow.screen ? panelWindow.screen.height : 1080) / 1080)
+      readonly property real dpi: Config.s.dpiScale * Math.max(1, (panelWindow.screen ? panelWindow.screen.height : 1080) / 1080)
 
       // A password prompt outranks everything on the island: it takes it over and
       // closes the rest (OverlaySlot, toasts and OSDs stay hidden until it is done).
@@ -644,11 +644,11 @@ ShellRoot {
       readonly property real baseWidth: surfaceSize ? surfaceSize.width
           : barRow.implicitWidth + (boxHover.hovered && !popoverActive ? 68 : 58) * Config.paddingScale
       readonly property real baseHeight: surfaceSize ? surfaceSize.height
-          : Math.max(barRow.implicitHeight, centerClock.implicitHeight) * Config.pillScale + 10
+          : Math.max(barRow.implicitHeight, centerClock.implicitHeight) * Config.s.pillScale + 10
 
       implicitWidth: baseWidth
       implicitHeight: baseHeight
-      radius: 20 * Config.pillScale
+      radius: 20 * Config.s.pillScale
       scale: dpi
       transformOrigin: Item.Top
 
@@ -708,7 +708,7 @@ ShellRoot {
 
         Clock {
           id: centerClock
-          fontSize: Theme.fontSm * Config.pillScale
+          fontSize: Theme.fontSm * Config.s.pillScale
           Layout.alignment: Qt.AlignVCenter
         }
 
@@ -725,7 +725,7 @@ ShellRoot {
           visible: Config.s.barDate
           text: Qt.formatDateTime(clock.date, "ddd MMM d")
           color: Theme.fg4
-          font { family: Theme.fontFamily; pixelSize: Theme.fontXs * Config.pillScale; weight: 500 }
+          font { family: Theme.fontFamily; pixelSize: Theme.fontXs * Config.s.pillScale; weight: 500 }
           Layout.alignment: Qt.AlignVCenter
         }
 
@@ -741,7 +741,7 @@ ShellRoot {
           visible: box.hasBattery && (Config.s.barBatteryAlways || !box.charging && box.batteryLevel <= 20)
           text: box.batteryIcon + " " + box.batteryLevel + "%"
           color: box.batteryIconColor
-          font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.pillScale; weight: 600 }
+          font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.s.pillScale; weight: 600 }
           Layout.alignment: Qt.AlignVCenter
         }
 
@@ -749,7 +749,7 @@ ShellRoot {
           visible: Config.s.barUpdates && UpdatesController.count > 0
           text: "\udb81\udeb0 " + UpdatesController.count
           color: updatesHover.hovered ? Theme.accent : Theme.fg4
-          font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.pillScale; weight: 600 }
+          font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.s.pillScale; weight: 600 }
           Layout.alignment: Qt.AlignVCenter
           HoverHandler { id: updatesHover; cursorShape: Qt.PointingHandCursor }
           TapHandler { onTapped: root.openSettings("updates") }
@@ -769,7 +769,7 @@ ShellRoot {
             Text {
               text: "\uf0f3"
               color: bellHover.hovered ? Theme.accent : Theme.fg4
-              font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.pillScale }
+              font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.s.pillScale }
               Behavior on color { ColorAnimation { duration: Theme.motionBase } }
             }
 
@@ -777,7 +777,7 @@ ShellRoot {
               visible: notificationModule.notifications.length > 0
               text: notificationModule.notifications.length
               color: Theme.fg
-              font { family: Theme.fontFamily; pixelSize: Theme.fontXs * Config.pillScale; weight: 600 }
+              font { family: Theme.fontFamily; pixelSize: Theme.fontXs * Config.s.pillScale; weight: 600 }
             }
           }
 
@@ -1036,7 +1036,7 @@ ShellRoot {
               Layout.preferredWidth: 34
               Layout.preferredHeight: 34
               radius: Theme.radiusMd
-              property string imgPath: Config.displayPicture ? WallpaperController.fileUrl(Config.displayPicture) : ""
+              property string imgPath: Config.s.displayPicture ? WallpaperController.fileUrl(Config.s.displayPicture) : ""
               color: (imgPath === "" || avatarImg.status !== Image.Ready) ? Theme.cardBg : "transparent"
               border.width: 1
               border.color: Theme.cardBorder
@@ -1177,7 +1177,7 @@ ShellRoot {
       }
       SystemClock {
         id: clock
-        precision: Config.clockFormat.includes("s") ? SystemClock.Seconds : SystemClock.Minutes
+        precision: Config.s.clockFormat.includes("s") ? SystemClock.Seconds : SystemClock.Minutes
       }
     }
 
@@ -1186,13 +1186,13 @@ ShellRoot {
   CalendarBox {
     id: calendarPopup
     screen: panelWindow.screen
-    anchorY: Config.pillTopMargin + Math.round(box.height * box.dpi) + 5 * Config.dpiScale
+    anchorY: Config.s.pillTopMargin + Math.round(box.height * box.dpi) + 5 * Config.s.dpiScale
   }
 
   WeatherPopup {
     id: weatherPopup
     screen: panelWindow.screen
-    anchorY: Config.pillTopMargin + Math.round(box.height * box.dpi) + 5 * Config.dpiScale
+    anchorY: Config.s.pillTopMargin + Math.round(box.height * box.dpi) + 5 * Config.s.dpiScale
   }
 
   Connections {
@@ -1240,7 +1240,7 @@ ShellRoot {
   IdleMonitor {
     // Config.setIdleTimer keeps these ordered; the clamps also protect a
     // hand-edited config from dimming or sleeping in the wrong order.
-    timeout: Math.max(30, Math.min(Config.idleDimSeconds, Config.idleLockSeconds - 1))
+    timeout: Math.max(30, Math.min(Config.s.idleDimSeconds, Config.s.idleLockSeconds - 1))
     enabled: !KeepAwake.on
     respectInhibitors: true
     onIsIdleChanged: {
@@ -1250,7 +1250,7 @@ ShellRoot {
   }
 
   IdleMonitor {
-    timeout: Math.max(60, Config.idleLockSeconds)
+    timeout: Math.max(60, Config.s.idleLockSeconds)
     enabled: !KeepAwake.on
     respectInhibitors: true
     onIsIdleChanged: {
@@ -1259,7 +1259,7 @@ ShellRoot {
   }
 
   IdleMonitor {
-    timeout: Math.max(Config.idleLockSeconds + 1, Config.idleScreenOffSeconds)
+    timeout: Math.max(Config.s.idleLockSeconds + 1, Config.s.idleScreenOffSeconds)
     enabled: !KeepAwake.on
     respectInhibitors: true
     onIsIdleChanged: {
@@ -1273,8 +1273,8 @@ ShellRoot {
   }
 
   IdleMonitor {
-    timeout: Math.max(Config.idleScreenOffSeconds + 1, Config.idleSuspendSeconds)
-    enabled: !KeepAwake.on && Config.idleSuspendSeconds > 0
+    timeout: Math.max(Config.s.idleScreenOffSeconds + 1, Config.s.idleSuspendSeconds)
+    enabled: !KeepAwake.on && Config.s.idleSuspendSeconds > 0
     // a playing video holds an idle inhibitor; it must keep the laptop awake too
     respectInhibitors: true
     onIsIdleChanged: {

@@ -331,9 +331,9 @@ ShellRoot {
     onTriggered: [
       () => root.palettes(), // slow: a step of its own
       () => { root.fields(); account.removePicture(); account.choosePicture() },
-      () => { console.log("CHOSEN", Config.displayPicture, account.ownShown); Quickshell.execDetached(["cp", account.ownPicture, Quickshell.env("HOME") + "/chosen"]) },
+      () => { console.log("CHOSEN", Config.s.displayPicture, account.ownShown); Quickshell.execDetached(["cp", account.ownPicture, Quickshell.env("HOME") + "/chosen"]) },
       () => account.removePicture(),
-      () => { console.log("REMOVED", Config.displayPicture); Qt.quit() }
+      () => { console.log("REMOVED", Config.s.displayPicture); Qt.quit() }
     ][step++]()
   }
 }

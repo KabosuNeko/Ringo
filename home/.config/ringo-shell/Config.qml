@@ -43,7 +43,6 @@ Singleton {
     property int idleScreenOffSeconds: 360
     property int idleSuspendSeconds: 600
 
-    // read as Config.s.<key>; saved to config.jsonc once changed in Settings
     property string accentColor: "" // "" follows the wallpaper
     property string theme: "" // one of `wal --theme`; "" follows the wallpaper
     property string iconTheme: ""
@@ -139,7 +138,7 @@ Singleton {
     onSaved: { root.missing = false; root.finishLoad() }
     onSaveFailed: error => {
       root.configWriting = false
-      root.pendingValues = root.mergeValues(root.writingValues, root.pendingValues)
+      root.pendingValues = Object.assign({}, root.writingValues, root.pendingValues)
       root.writingValues = ({})
       root.configError = "Could not save config: " + error
       console.warn(root.configError)
@@ -155,47 +154,12 @@ Singleton {
   property bool broken: false // not JSONC: never written to, the user is still fixing it
   property bool missing: false
 
+  // every setting: read as Config.s.<key>, written with set()
   readonly property alias s: values
   // the keys config.jsonc itself holds: NiriSettings leaves the others to niri's own files
   property var saved: ({})
 
-  readonly property alias displayPicture: values.displayPicture
-  readonly property alias clockFormat: values.clockFormat
-  readonly property alias pillTopMargin: values.pillTopMargin
-  readonly property alias pillBottomMargin: values.pillBottomMargin
-  readonly property alias textFontFamily: values.textFontFamily
-  readonly property alias nerdFontFamily: values.nerdFontFamily
-  readonly property alias notificationDisplayTime: values.notificationDisplayTime
-  readonly property alias maxNotificationsInStack: values.maxNotificationsInStack
-  readonly property alias osdDuration: values.osdDuration
-  readonly property alias weatherUnits: values.weatherUnits
-  readonly property alias weatherLocation: values.weatherLocation
-  readonly property alias weatherRefreshInterval: values.weatherRefreshInterval
-  readonly property alias avoidDuplicateNotifications: values.avoidDuplicateNotifications
-  readonly property alias defaultTerminal: values.defaultTerminal
-  readonly property alias pillScale: values.pillScale
-  readonly property alias dpiScale: values.dpiScale
-  readonly property real paddingScale: 1 + (pillScale - 1) * 0.6  // sub linear, keep padding sane
-  readonly property alias wallpapersDir: values.wallpapersDir
-  readonly property alias wsCloseOnWallpaperSet: values.wsCloseOnWallpaperSet
-  readonly property alias wsAnimation: values.wsAnimation
-  readonly property alias nightLightLowTemperature: values.nightLightLowTemperature
-  readonly property alias nightLightHighTemperature: values.nightLightHighTemperature
-  readonly property alias nightLightGamma: values.nightLightGamma
-  readonly property alias nightLightLatitude: values.nightLightLatitude
-  readonly property alias nightLightLongitude: values.nightLightLongitude
-  readonly property alias slideshowIntervalMinutes: values.slideshowIntervalMinutes
-  readonly property alias idleDimSeconds: values.idleDimSeconds
-  readonly property alias idleLockSeconds: values.idleLockSeconds
-  readonly property alias idleScreenOffSeconds: values.idleScreenOffSeconds
-  readonly property alias idleSuspendSeconds: values.idleSuspendSeconds
-
-  function mergeValues(first: var, second: var): var {
-    const out = {}
-    for (const key in first) out[key] = first[key]
-    for (const key in second) out[key] = second[key]
-    return out
-  }
+  readonly property real paddingScale: 1 + (values.pillScale - 1) * 0.6  // sub linear, keep padding sane
 
   // whole numbers only where the property holds one
   readonly property var realKeys: ["pillScale", "dpiScale", "nightLightGamma", "nightLightLatitude", "nightLightLongitude",
@@ -222,8 +186,8 @@ Singleton {
   function set(key: string, value: var): void {
     if (!(key in values)) { console.warn("no such setting:", key); return }
     applyConfigValue(key, value)
-    pendingValues = mergeValues(pendingValues, { [key]: values[key] })
-    saved = mergeValues(saved, { [key]: values[key] })
+    pendingValues = Object.assign({}, pendingValues, { [key]: values[key] })
+    saved = Object.assign({}, saved, { [key]: values[key] })
     settle.restart()
   }
   Timer { id: settle; interval: 300; onTriggered: root.flushConfig() }
@@ -265,7 +229,7 @@ Singleton {
     }
     root.broken = false
     // a change not written yet is newer than the file
-    data = mergeValues(data, mergeValues(writingValues, pendingValues))
+    data = Object.assign({}, data, writingValues, pendingValues)
     for (const key in defaults) applyConfigValue(key, key in data ? data[key] : defaults[key])
     saved = data
   }
@@ -293,23 +257,9 @@ Singleton {
 
   function writeConfigKeys(changes: var): bool {
     for (const key in changes) values[key] = changes[key]
-    root.pendingValues = root.mergeValues(root.pendingValues, changes)
+    root.pendingValues = Object.assign({}, root.pendingValues, changes)
     if (root.configWriting) return true
     return root.flushConfig()
-  }
-
-  function setNotificationPolicy(displayTime: int, maxStored: int,
-                                 avoidDuplicate: bool, osdDuration: int): void {
-    const display = Math.max(1000, Math.min(15000, Math.round(displayTime)))
-    const stored = Math.max(1, Math.min(100, Math.round(maxStored)))
-    const osd = Math.max(200, Math.min(5000, Math.round(osdDuration)))
-
-    writeConfigKeys({
-      notificationDisplayTime: display,
-      maxNotificationsInStack: stored,
-      avoidDuplicateNotifications: avoidDuplicate,
-      osdDuration: osd
-    })
   }
 
   // Keep dim < lock < screen-off < suspend, 30 s apart. Changing an earlier timer pushes

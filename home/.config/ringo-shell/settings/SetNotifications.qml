@@ -4,10 +4,6 @@ import qs
 
 ColumnLayout {
   spacing: 10
-  function policy(change: var): void {
-    const p = Object.assign({ time: Config.notificationDisplayTime, max: Config.maxNotificationsInStack, once: Config.avoidDuplicateNotifications, osd: Config.osdDuration }, change)
-    Config.setNotificationPolicy(p.time, p.max, p.once, p.osd)
-  }
 
   Setting {
     label: "Quiet mode"
@@ -59,21 +55,21 @@ ColumnLayout {
   }
   Setting {
     label: "Popup time"
-    Range { value: Config.notificationDisplayTime / 1000; from: 1; to: 15; suffix: " s"; onMoved: v => policy({ time: v * 1000 }) }
+    Range { value: Config.s.notificationDisplayTime / 1000; from: 1; to: 15; suffix: " s"; onMoved: v => Config.set("notificationDisplayTime", v * 1000) }
   }
   Setting {
     label: "Kept in the history"
-    Range { value: Config.maxNotificationsInStack; from: 5; to: 100; step: 5; onMoved: v => policy({ max: v }) }
+    Range { value: Config.s.maxNotificationsInStack; from: 5; to: 100; step: 5; onMoved: v => Config.set("maxNotificationsInStack", v) }
   }
   Setting {
     label: "Collapse repeats"
     hint: "The same notification again counts up instead of adding a row"
-    Toggle { checked: Config.avoidDuplicateNotifications; onToggled: on => policy({ once: on }) }
+    Toggle { checked: Config.s.avoidDuplicateNotifications; onToggled: on => Config.set("avoidDuplicateNotifications", on) }
   }
   Setting {
     label: "Volume and brightness"
     hint: "How long the island shows a change"
-    Range { value: Config.osdDuration / 1000; from: 0.2; to: 5; step: 0.1; decimals: 1; suffix: " s"; onMoved: v => policy({ osd: v * 1000 }) }
+    Range { value: Config.s.osdDuration / 1000; from: 0.2; to: 5; step: 0.1; decimals: 1; suffix: " s"; onMoved: v => Config.set("osdDuration", v * 1000) }
   }
   Setting {
     label: "Try it"

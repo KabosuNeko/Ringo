@@ -22,8 +22,8 @@ ColumnLayout {
     Select {
       id: terms
       property var found: []
-      options: [...new Set(found.concat([Config.defaultTerminal]))]
-      current: Config.defaultTerminal
+      options: [...new Set(found.concat([Config.s.defaultTerminal]))]
+      current: Config.s.defaultTerminal
       onPicked: v => Config.set("defaultTerminal", v)
     }
   }

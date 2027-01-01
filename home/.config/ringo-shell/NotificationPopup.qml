@@ -32,8 +32,8 @@ Item {
 
     Image {
       id: notifIcon
-      Layout.preferredWidth: 23 * Config.dpiScale
-      Layout.preferredHeight: 23 * Config.dpiScale
+      Layout.preferredWidth: 23 * Config.s.dpiScale
+      Layout.preferredHeight: 23 * Config.s.dpiScale
       fillMode: Image.PreserveAspectCrop
       source: root.notif?.icon ?? ""
       sourceSize: Qt.size(64, 64)

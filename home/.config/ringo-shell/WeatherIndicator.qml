@@ -8,7 +8,7 @@ Item {
   implicitHeight: row.implicitHeight
 
   property string weatherFg: Theme.fg4
-  property int fontSize: Theme.fontXs * Config.pillScale
+  property int fontSize: Theme.fontXs * Config.s.pillScale
   property bool showUnit: true
 
   Row {
@@ -19,13 +19,13 @@ Item {
     Text {
       text: WeatherController.iconGlyph
       color: weatherFg
-      font { family: Config.nerdFontFamily; pixelSize: root.fontSize }
+      font { family: Theme.nerdFontFamily; pixelSize: root.fontSize }
       anchors.verticalCenter: parent.verticalCenter
     }
     Text {
       text: WeatherController.loading
             ? "--"
-            : Math.round(WeatherController.temp) + "°" + (root.showUnit ? (Config.weatherUnits === "metric" ? "C" : "F") : "")
+            : Math.round(WeatherController.temp) + "°" + (root.showUnit ? (Config.s.weatherUnits === "metric" ? "C" : "F") : "")
       color: weatherFg
       font { family: Theme.fontFamily; pixelSize: root.fontSize; weight: 500 }
       anchors.verticalCenter: parent.verticalCenter

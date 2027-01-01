@@ -225,10 +225,10 @@ FocusScope {
         if (mode === "windows")
             Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(row.windowId)])
         else if (mode === "projects")
-            Quickshell.execDetached([Config.defaultTerminal, "-e", "tmux", "new-session", "-As", row.name,
+            Quickshell.execDetached([Config.s.defaultTerminal, "-e", "tmux", "new-session", "-As", row.name,
                                      "-c", Quickshell.env("HOME") + "/Projects/" + row.name])
         else
-            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/tmux-session.sh", row.name, Config.defaultTerminal])
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/tmux-session.sh", row.name, Config.s.defaultTerminal])
     }
 
     function setSearchText(t) { searchInput.text = t }
@@ -325,7 +325,7 @@ FocusScope {
 
     function launchEntry(app) {
       // command is a QML sequence, which concat would not spread
-      if (app.runInTerminal) Quickshell.execDetached([Config.defaultTerminal, "-e", ...app.command])
+      if (app.runInTerminal) Quickshell.execDetached([Config.s.defaultTerminal, "-e", ...app.command])
       else app.execute()
     }
 
