@@ -171,17 +171,7 @@ else
     echo ":: Skipping package installation."
 fi
 
-for folder in \
-    "$HOME/Pictures/Screenshots" \
-    "$HOME/Pictures/Wallpapers"
-do
-    if [ ! -d "$folder" ]; then
-        run mkdir -p "$folder"
-        report ":: Created directory: $folder"
-    else
-        echo ":: Directory already exists: $folder"
-    fi
-done
+run mkdir -p "$HOME/Pictures/Screenshots"
 
 if ask "===> Deploy dotfiles via GNU Stow (symlinks)?"; then
     echo ":: Deploying configs and scripts to \$HOME..."
