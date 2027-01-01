@@ -4,7 +4,7 @@ import QtQuick.Layouts
 // Polkit's password prompt (pkexec, systemctl, NetworkManager, ...) inside the
 // island, styled like the Wi-Fi password prompt. shell.qml owns the agent and
 // hosts this in its polkit slot.
-Item {
+FocusScope {
   id: root
 
   property var flow: null
@@ -24,8 +24,6 @@ Item {
   function cancel(): void {
     if (root.flow && !root.flow.isCompleted) root.flow.cancelAuthenticationRequest()
   }
-
-  function focusField(): void { field.forceActiveFocus() }
 
   Connections {
     target: root.flow
@@ -81,6 +79,7 @@ Item {
 
       TextInput {
         id: field
+        focus: true
         anchors.fill: parent
         enabled: !root.waiting && root.flow !== null && root.flow.isResponseRequired
         leftPadding: 12

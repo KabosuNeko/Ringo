@@ -4,7 +4,6 @@ import QtQuick.Layouts
 Rectangle {
   id: strip
 
-  property bool shown: false
   property var items: []
   property int selectedIndex: 0
   signal closeRequested
@@ -12,8 +11,6 @@ Rectangle {
   anchors.fill: parent
   color: Theme.bg
   radius: Theme.radiusPanel
-  visible: opacity > 0
-  opacity: shown ? 1 : 0
 
   function activate(index: int): void {
     if (index >= 0 && index < items.length) {

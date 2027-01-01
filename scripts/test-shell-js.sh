@@ -164,8 +164,8 @@ import QtQuick
 
 ShellRoot {
   id: root
-  AppLauncher { id: launcher; shown: true; onSettingsRequested: page => console.log("PAGE", page) }
-  Loader { id: brief; active: false; sourceComponent: AppLauncher { shown: true } }
+  AppLauncher { id: launcher; onSettingsRequested: page => console.log("PAGE", page) }
+  Loader { id: brief; active: false; sourceComponent: AppLauncher {} }
   function said(when: string): void { console.log(when, launcher.cardHint) }
   Timer {
     interval: 500
@@ -278,7 +278,7 @@ ShellRoot {
     visible: true
     property string saved: "old"
     Item { id: elsewhere }
-    KeybindViewer { id: viewer; shown: true }
+    KeybindViewer { id: viewer }
     Field { id: careful; enterOnly: true; text: win.saved; onAccepted: t => console.log("CAREFUL", t) }
     Field { id: plain; text: "old"; onAccepted: t => console.log("PLAIN", t) }
   }

@@ -5,15 +5,10 @@ import Qt.labs.folderlistmodel
 
 Rectangle {
   id: wallpaperPopup
-  property bool shown: false
   anchors.fill: parent
-
-  onShownChanged: if (shown) start()
 
   color: Theme.bg
   radius: Theme.radiusXl
-  visible: opacity > 0
-  opacity: shown ? 1 : 0
   signal closeRequested()
 
   // on the wallpaper in use; every way out but choose() puts it back
@@ -62,7 +57,7 @@ Rectangle {
     caseSensitive: false
     sortField: FolderListModel.Name
 
-    onStatusChanged: if (wallpaperPopup.shown) wallpaperPopup.start()
+    onStatusChanged: wallpaperPopup.start()
   }
 
   ColumnLayout {

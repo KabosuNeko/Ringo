@@ -20,22 +20,15 @@ ShellRoot {
   id: root
 
 
-  function closeOverlays(): void {
-    box.controlCenter = false
-    box.miniDashboard = false
-    box.cliphistOpen = false
-    box.appLauncher = false
-    box.wallpaperSwitcherOpen = false
-    box.powerMenuOpen = false
-    box.recordMenuOpen = false
-    box.keybindViewer = false
-  }
+  function closeOverlays(): void { box.panel = "" }
+  function toggle(name: string): void { box.panel = box.panel === name ? "" : name }
+  function hide(name: string): void { if (box.panel === name) box.panel = "" }
 
   IpcHandler {
     target: "cliphist"
-    function toggle(): void { const next = !box.cliphistOpen; root.closeOverlays(); box.cliphistOpen = next }
-    function open(): void { root.closeOverlays(); box.cliphistOpen = true }
-    function hide(): void { box.cliphistOpen = false }
+    function toggle(): void { root.toggle("cliphist") }
+    function open(): void { box.panel = "cliphist" }
+    function hide(): void { root.hide("cliphist") }
     function pause(): void { CliphistModel.setPaused(!CliphistModel.paused) }
     function wipe(): void {
       notificationModule.flash("Clipboard", CliphistModel.wipe() ? "Clipboard cleared" : "Press again to clear the history")
@@ -49,57 +42,47 @@ ShellRoot {
 
   IpcHandler {
     target: "controlCenter"
-    function toggle(): void { const next = !box.controlCenter; root.closeOverlays(); box.controlCenter = next }
-    function open(): void { root.closeOverlays(); box.controlCenter = true }
-    function hide(): void { box.controlCenter = false }
+    function toggle(): void { root.toggle("controlCenter") }
+    function open(): void { box.panel = "controlCenter" }
+    function hide(): void { root.hide("controlCenter") }
   }
 
   IpcHandler {
     target: "miniDashboard"
-    function toggle(): void { const next = !box.miniDashboard; root.closeOverlays(); box.miniDashboard = next }
-    function open(): void { root.closeOverlays(); box.miniDashboard = true }
-    function hide(): void { box.miniDashboard = false }
+    function toggle(): void { root.toggle("miniDashboard") }
+    function open(): void { box.panel = "miniDashboard" }
+    function hide(): void { root.hide("miniDashboard") }
   }
 
   function openLauncher(mode: string): void {
-    root.closeOverlays()
-    box.pendingLauncherMode = mode
-    box.appLauncher = true
-    // an open launcher switches in place; a new one reads pendingLauncherMode
-    if (appLauncherLoader.item) appLauncherLoader.item.setMode(mode)
+    box.panel = "appLauncher"
+    appLauncherSlot.item.setMode(mode)
   }
 
   IpcHandler {
     target: "appLauncher"
-    function toggle(): void { box.appLauncher ? root.closeOverlays() : root.openLauncher(Config.s.launcherMode) }
+    function toggle(): void { box.panel === "appLauncher" ? hide() : open() }
     function open(): void { root.openLauncher(Config.s.launcherMode) }
-    function hide(): void { box.appLauncher = false }
+    function hide(): void { root.hide("appLauncher") }
     // apps, files, windows, projects or tmux; the mode already in view closes
     function mode(name: string): void {
-      if (box.appLauncher && appLauncherLoader.item?.view === name) root.closeOverlays()
+      if (box.panel === "appLauncher" && appLauncherSlot.item.view === name) hide()
       else if (["apps", "files", "windows", "projects", "tmux"].includes(name)) root.openLauncher(name)
     }
     function search(text: string): void {
-      root.closeOverlays()
-      box.pendingLauncherQuery = text
-      box.pendingLauncherMode = "apps"
-      box.appLauncher = true
-      // an open launcher takes the text now; a new one reads pendingLauncherQuery
-      if (appLauncherLoader.item) {
-        appLauncherLoader.item.setMode("apps")
-        appLauncherLoader.item.setSearchText(text)
-      }
+      root.openLauncher("apps")
+      appLauncherSlot.item.setSearchText(text)
     }
     function launch(): void {
-      if (appLauncherLoader.item) appLauncherLoader.item.launchSelected()
+      if (appLauncherSlot.item) appLauncherSlot.item.launchSelected()
     }
   }
 
   IpcHandler {
     target: "wallpaperSwitcher"
-    function toggle(): void { const next = !box.wallpaperSwitcherOpen; root.closeOverlays(); box.wallpaperSwitcherOpen = next }
-    function open(): void { root.closeOverlays(); box.wallpaperSwitcherOpen = true }
-    function hide(): void { box.wallpaperSwitcherOpen = false }
+    function toggle(): void { root.toggle("wallpaperSwitcher") }
+    function open(): void { box.panel = "wallpaperSwitcher" }
+    function hide(): void { root.hide("wallpaperSwitcher") }
   }
 
   IpcHandler {
@@ -163,13 +146,12 @@ ShellRoot {
 
   IpcHandler {
     target: "keybinds"
-    function toggle(): void { const next = !box.keybindViewer; root.closeOverlays(); box.keybindViewer = next }
-    function open(): void { root.closeOverlays(); box.keybindViewer = true }
-    function hide(): void { box.keybindViewer = false }
+    function toggle(): void { root.toggle("keybinds") }
+    function open(): void { box.panel = "keybinds" }
+    function hide(): void { root.hide("keybinds") }
     function search(query: string): void {
-      root.closeOverlays()
-      box.keybindViewer = true
-      if (keybindViewerLoader.item) keybindViewerLoader.item.searchQuery = query
+      box.panel = "keybinds"
+      keybindSlot.item.searchQuery = query
     }
   }
 
@@ -191,9 +173,9 @@ ShellRoot {
 
   IpcHandler {
     target: "powerMenu"
-    function toggle(): void { const next = !box.powerMenuOpen; root.closeOverlays(); box.powerMenuOpen = next }
-    function open(): void { root.closeOverlays(); box.powerMenuOpen = true }
-    function hide(): void { box.powerMenuOpen = false }
+    function toggle(): void { root.toggle("powerMenu") }
+    function open(): void { box.panel = "powerMenu" }
+    function hide(): void { root.hide("powerMenu") }
   }
 
   IpcHandler {
@@ -262,9 +244,9 @@ ShellRoot {
 
   IpcHandler {
     target: "recordMenu"
-    function toggle(): void { const next = !box.recordMenuOpen; root.closeOverlays(); box.recordMenuOpen = next }
-    function open(): void { root.closeOverlays(); box.recordMenuOpen = true }
-    function hide(): void { box.recordMenuOpen = false }
+    function toggle(): void { root.toggle("recordMenu") }
+    function open(): void { box.panel = "recordMenu" }
+    function hide(): void { root.hide("recordMenu") }
   }
 
   IpcHandler {
@@ -301,9 +283,6 @@ ShellRoot {
     function down(): void { BrightnessController.step(-2) }
     function step(delta: real): void { BrightnessController.step(delta) }
   }
-
-  // a little more solid than the panels: its text is the smallest
-  readonly property real barSurfaceOpacity: Math.min(1, Theme.surfaceOpacity + 0.05)
 
   // needed: false means the feature that uses the tool degrades gracefully
   readonly property var doctorToolChecks: [
@@ -520,12 +499,12 @@ function doctorReport(): string {
   }
 
   // refresh timer only runs while the weather UI is on screen
-  readonly property bool weatherUiVisible: weatherPopup.shown || box.miniDashboard
+  readonly property bool weatherUiVisible: weatherPopup.shown || miniDashboardPanel.open
   // playback timer stays off while the control center is closed
   Binding {
     target: Media
     property: "active"
-    value: box.controlCenter
+    value: controlCenterPanel.open
   }
 
   Binding {
@@ -567,12 +546,11 @@ function doctorReport(): string {
     id: panelWindow
     screen: root.barScreen
     visible: !LockController.locked
-    readonly property bool overlayActive: box.slotOpenActive || box.controlCenter || box.miniDashboard
+    readonly property bool overlayActive: box.polkitOpen || box.panel !== ""
     WlrLayershell.layer: overlayActive ? WlrLayershell.Overlay : WlrLayershell.Top
     WlrLayershell.namespace: "ringo-shell"
-    WlrLayershell.keyboardFocus: box.slotOpenActive
-                                 ? WlrKeyboardFocus.Exclusive
-                                 : (box.controlCenter || box.miniDashboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+    WlrLayershell.keyboardFocus: !overlayActive ? WlrKeyboardFocus.None
+      : !box.polkitOpen && (controlCenterPanel.open || miniDashboardPanel.open) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
     // one fixed surface: the island morphs inside it, so Wayland never resizes
     readonly property real surfaceWidth: 640
     readonly property real surfaceHeight: 640
@@ -625,17 +603,9 @@ function doctorReport(): string {
         event.accepted = true
       }
 
-      property bool appLauncher: false
-      property bool keybindViewer: false
-      property string pendingLauncherQuery: ""
-      property string pendingLauncherMode: "apps"
+      // the panel in view: "" or the name of its IPC target
+      property string panel: ""
       HoverHandler { id: boxHover }
-      property bool miniDashboard: false
-      property bool controlCenter: false
-      property bool cliphistOpen: false
-      property bool wallpaperSwitcherOpen: false
-      property bool powerMenuOpen: false
-      property bool recordMenuOpen: false
 
       readonly property var batteryDevice: UPower.displayDevice
       readonly property bool hasBattery: batteryDevice.ready && batteryDevice.isLaptopBattery
@@ -656,7 +626,7 @@ function doctorReport(): string {
       property string activeOsd: "" // volume, brightness, battery
       // the control center shows the change itself
       function showOsd(name: string): void {
-        if (!controlCenter) activeOsd = name
+        if (panel !== "controlCenter") activeOsd = name
         osdHideTimer.restart()
       }
 
@@ -669,49 +639,33 @@ function doctorReport(): string {
       // 1080p is the reference: 1440p is 1.33x, a 4K logical desktop 2x, smaller stays 1x
       readonly property real dpi: Config.dpiScale * Math.max(1, (panelWindow.screen ? panelWindow.screen.height : 1080) / 1080)
 
-      property bool cliphistPreviewing: false
       // A password prompt outranks everything on the island: it takes it over and
       // closes the rest (OverlaySlot, toasts and OSDs stay hidden until it is done).
       readonly property bool polkitOpen: polkitAgent.isActive && polkitAgent.flow !== null
       onPolkitOpenChanged: if (polkitOpen) root.closeOverlays()
 
-      // both overlays are Loader-hosted: reset what outlives a closed instance
-      onCliphistOpenChanged: if (!cliphistOpen) cliphistPreviewing = false
-      onAppLauncherChanged: if (!appLauncher) pendingLauncherQuery = ""
-
-      readonly property bool slotOpenActive: polkitOpen || cliphistOpen || appLauncher
-          || wallpaperSwitcherOpen || powerMenuOpen || recordMenuOpen
-          || keybindViewer
-      readonly property bool slotOverlayActive: slotOpenActive
-          || cliphistSlot.closing || appLauncherSlot.closing
-          || wallpaperSlot.closing || powerSlot.closing
-          || recordSlot.closing || keybindSlot.closing
-          || polkitSlot.closing
-      readonly property bool popoverClosing: (!controlCenter && controlCenterPanel.opacity > 0)
-          || (!miniDashboard && miniDashboardPanel.opacity > 0)
-      readonly property bool popoverActive: slotOverlayActive || controlCenter || miniDashboard || popoverClosing
+      readonly property bool popoverActive: panelWindow.overlayActive
+          || [cliphistSlot, appLauncherSlot, wallpaperSlot, powerSlot, recordSlot, keybindSlot, polkitSlot].some(slot => slot.closing)
+          || controlCenterPanel.opacity > 0 || miniDashboardPanel.opacity > 0
 
       readonly property real barContentOpacity: !popoverActive && !notificationModule.active && box.activeOsd === "" ? 1 : 0
 
-      // Island size per surface, highest priority first: [shown, width, height].
-      // The first shown entry wins; with none, the island hugs the bar row.
+      // null: the island hugs the bar row
       readonly property var surfaceSize: {
-        const sizes = [
-          [polkitOpen, 420, polkitSlot.openHeight + 28],
-          [activeOsd !== "", 220, 40],
-          [notificationModule.active, Config.s.notificationWidth, notificationModule.currentHasActions ? 78 : 52],
-          [controlCenter, 410, ccColumn.implicitHeight + 20],
-          [cliphistOpen && cliphistPreviewing, 400, 380],
-          [cliphistOpen, 460, 270],
-          [miniDashboard, 460, 188],
-          [appLauncher, 420, 410],
-          [keybindViewer, 560, 400],
-          [wallpaperSwitcherOpen, 600, 308],
-          [powerMenuOpen, 400, 90],
-          [recordMenuOpen, 360, 90]
-        ]
-        const hit = sizes.find(entry => entry[0])
-        return hit ? { width: hit[1], height: hit[2] } : null
+        if (polkitOpen) return Qt.size(420, polkitSlot.openHeight + 28)
+        if (activeOsd !== "") return Qt.size(220, 40)
+        if (notificationModule.active) return Qt.size(Config.s.notificationWidth, notificationModule.currentHasActions ? 78 : 52)
+        switch (panel) {
+        case "controlCenter": return Qt.size(410, ccColumn.implicitHeight + 20)
+        case "cliphist": return cliphistSlot.item?.imgFullPreview ? Qt.size(400, 380) : Qt.size(460, 270)
+        case "miniDashboard": return Qt.size(460, 188)
+        case "appLauncher": return Qt.size(420, 410)
+        case "keybinds": return Qt.size(560, 400)
+        case "wallpaperSwitcher": return Qt.size(600, 308)
+        case "powerMenu": return Qt.size(400, 90)
+        case "recordMenu": return Qt.size(360, 90)
+        default: return null
+        }
       }
 
       readonly property real baseWidth: surfaceSize ? surfaceSize.width
@@ -719,25 +673,17 @@ function doctorReport(): string {
       readonly property real baseHeight: surfaceSize ? surfaceSize.height
           : Math.max(barRow.implicitHeight, centerClock.implicitHeight) * Config.pillScale + 10
 
-      readonly property real baseRadius: 20 * Config.pillScale
-
       implicitWidth: baseWidth
       implicitHeight: baseHeight
-      radius: baseRadius
+      radius: 20 * Config.pillScale
       scale: dpi
       transformOrigin: Item.Top
 
       border.width: 1
       border.color: Theme.chipBorder
 
-      color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, root.barSurfaceOpacity)
-
-      onMiniDashboardChanged: {
-          if (!box.miniDashboard) {
-              calendarPopup.shown = false
-              weatherPopup.shown = false
-          }
-      }
+      // a little more solid than the panels: its text is the smallest
+      color: Qt.alpha(Theme.bg, Math.min(1, Theme.surfaceOpacity + 0.05))
 
       // one length for every island resize; bar-only changes (hover padding,
       // a wider clock) glide in-out instead of snapping in 70 ms
@@ -762,62 +708,12 @@ function doctorReport(): string {
 
         onClicked: (mouse) => {
           if (box.polkitOpen) return
-
-          if (box.controlCenter) {
-            if (mouse.button === Qt.LeftButton)
-                box.controlCenter = false
+          if (box.panel === "") {
+            box.panel = mouse.button === Qt.LeftButton ? "controlCenter" : mouse.button === Qt.MiddleButton ? "cliphist" : "miniDashboard"
             return
           }
-
-          if (box.cliphistOpen) {
-            if (mouse.button === Qt.MiddleButton) {
-              box.cliphistOpen = false
-            }
-            return
-          }
-
-          if (box.miniDashboard) {
-            if (mouse.button === Qt.RightButton) {
-              box.miniDashboard = false
-            }
-            return
-          }
-
-          if (box.powerMenuOpen) {
-            if (mouse.button === Qt.LeftButton) box.powerMenuOpen = false
-            return
-          }
-          if (box.recordMenuOpen) {
-            if (mouse.button === Qt.LeftButton) box.recordMenuOpen = false
-            return
-          }
-          if (box.wallpaperSwitcherOpen) {
-            if (mouse.button === Qt.LeftButton) box.wallpaperSwitcherOpen = false
-            return
-          }
-          if (box.appLauncher) {
-            box.appLauncher = false
-            return
-          }
-          if (box.keybindViewer) {
-            if (mouse.button === Qt.LeftButton) box.keybindViewer = false
-            return
-          }
-
-          if (mouse.button === Qt.LeftButton) {
-            box.controlCenter = !box.controlCenter
-            box.appLauncher = false
-          }
-
-          if (mouse.button === Qt.MiddleButton) {
-            box.appLauncher = false
-            box.cliphistOpen = !box.cliphistOpen
-          }
-
-          if (mouse.button === Qt.RightButton) {
-              box.appLauncher = false
-              box.miniDashboard = !box.miniDashboard
-          }
+          const closes = { cliphist: Qt.MiddleButton, miniDashboard: Qt.RightButton, appLauncher: mouse.button }[box.panel] ?? Qt.LeftButton
+          if (mouse.button === closes) box.panel = ""
         }
       }
 
@@ -917,7 +813,7 @@ function doctorReport(): string {
           MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: box.controlCenter = !box.controlCenter
+            onClicked: root.toggle("controlCenter")
           }
         }
 
@@ -987,224 +883,69 @@ function doctorReport(): string {
         }
       }
 
-      // cliphist opens on middle click
       OverlaySlot {
         id: cliphistSlot
-        open: box.cliphistOpen
+        open: box.panel === "cliphist"
         openHeight: box.baseHeight - 26
         widthInset: 26
-        blocked: notificationModule.active
-                 || box.activeOsd !== ""
-                 || box.controlCenter
-
-        Loader {
-          anchors.fill: parent
-          active: box.cliphistOpen || cliphistSlot.closing
-
-          sourceComponent: Cliphist {
-            shown: box.cliphistOpen || cliphistSlot.closing
-            onCloseRequested: box.cliphistOpen = false
-            onPreviewToggled: (active) => box.cliphistPreviewing = active
-          }
-          onLoaded: item.forceActiveFocus()
-        }
+        sourceComponent: Cliphist { onCloseRequested: root.closeOverlays() }
       }
 
-      // wallpaper switcher opens through IPC
       OverlaySlot {
         id: wallpaperSlot
-        open: box.wallpaperSwitcherOpen
+        open: box.panel === "wallpaperSwitcher"
         openHeight: 280
-        blocked: notificationModule.active
-                 || box.activeOsd !== ""
-                 || box.controlCenter
-                 || box.miniDashboard
-                 || box.cliphistOpen
-                 || box.appLauncher
-
-        Loader {
-          id: wallpaperLoader
-          anchors.fill: parent
-          active: box.wallpaperSwitcherOpen || wallpaperSlot.closing
-
-          sourceComponent: WallpaperSwitcher {
-            shown: box.wallpaperSwitcherOpen || wallpaperSlot.closing
-            onCloseRequested: box.wallpaperSwitcherOpen = false
-          }
-          onLoaded: item.forceActiveFocus()
-        }
-
-        Connections {
-          target: box
-          function onWallpaperSwitcherOpenChanged() {
-            if (box.wallpaperSwitcherOpen && wallpaperLoader.item)
-              wallpaperLoader.item.forceActiveFocus()
-          }
-        }
+        sourceComponent: WallpaperSwitcher { onCloseRequested: root.closeOverlays() }
       }
 
-      // polkit's password prompt (see polkitOpen)
       OverlaySlot {
         id: polkitSlot
         open: box.polkitOpen
-        yieldsToPolkit: false
-        openHeight: polkitLoader.item ? polkitLoader.item.implicitHeight : 0
-
-        Loader {
-          id: polkitLoader
-          anchors.fill: parent
-          active: box.polkitOpen || polkitSlot.closing
-
-          sourceComponent: PolkitPrompt { flow: polkitAgent.flow }
-          onLoaded: item.focusField()
-        }
+        onTop: true
+        openHeight: item ? item.implicitHeight : 0
+        sourceComponent: PolkitPrompt { flow: polkitAgent.flow }
       }
 
-      // power menu opens through IPC
       OverlaySlot {
         id: powerSlot
-        open: box.powerMenuOpen
+        open: box.panel === "powerMenu"
         openHeight: 70
-        blocked: notificationModule.active
-                 || box.activeOsd !== ""
-                 || box.controlCenter
-                 || box.miniDashboard
-                 || box.cliphistOpen
-                 || box.appLauncher
-                 || box.wallpaperSwitcherOpen
-
-        Loader {
-          id: powerMenuLoader
-          anchors.fill: parent
-          active: box.powerMenuOpen || powerSlot.closing
-
-          sourceComponent: PowerMenu {
-            shown: box.powerMenuOpen || powerSlot.closing
-            onCloseRequested: box.powerMenuOpen = false
-          }
-          onLoaded: item.forceActiveFocus()
-        }
-
-        Connections {
-          target: box
-          function onPowerMenuOpenChanged() {
-            if (box.powerMenuOpen && powerMenuLoader.item)
-              powerMenuLoader.item.forceActiveFocus()
-          }
-        }
+        sourceComponent: PowerMenu { onCloseRequested: root.closeOverlays() }
       }
 
-      // record menu opens through IPC (Mod+F11)
       OverlaySlot {
         id: recordSlot
-        open: box.recordMenuOpen
+        open: box.panel === "recordMenu"
         openHeight: 70
-        blocked: notificationModule.active
-                 || box.activeOsd !== ""
-                 || box.controlCenter
-                 || box.miniDashboard
-                 || box.cliphistOpen
-                 || box.appLauncher
-                 || box.wallpaperSwitcherOpen
-                 || box.powerMenuOpen
-
-        Loader {
-          id: recordMenuLoader
-          anchors.fill: parent
-          active: box.recordMenuOpen || recordSlot.closing
-
-          sourceComponent: RecordMenu {
-            output: root.focusedOutput
-            shown: box.recordMenuOpen || recordSlot.closing
-            onCloseRequested: box.recordMenuOpen = false
-          }
-          onLoaded: item.forceActiveFocus()
-        }
-
-        Connections {
-          target: box
-          function onRecordMenuOpenChanged() {
-            if (box.recordMenuOpen && recordMenuLoader.item)
-              recordMenuLoader.item.forceActiveFocus()
-          }
-        }
+        sourceComponent: RecordMenu { output: root.focusedOutput; onCloseRequested: root.closeOverlays() }
       }
 
-      // app launcher opens through IPC
       OverlaySlot {
         id: appLauncherSlot
-        open: box.appLauncher
+        open: box.panel === "appLauncher"
         openHeight: 386
         widthInset: 24
-        blocked: notificationModule.active
-                 || box.activeOsd !== ""
-                 || box.controlCenter
-                 || box.miniDashboard
-                 || box.cliphistOpen
-
-        Loader {
-          id: appLauncherLoader
-          anchors.fill: parent
-          active: box.appLauncher || appLauncherSlot.closing
-
-          sourceComponent: AppLauncher {
-            shown: box.appLauncher || appLauncherSlot.closing
-            initialQuery: box.pendingLauncherQuery
-            initialMode: box.pendingLauncherMode
-            onCloseRequested: box.appLauncher = false
-            onSettingsRequested: page => root.openSettings(page)
-          }
-          onLoaded: item.forceActiveFocus()
+        sourceComponent: AppLauncher {
+          onCloseRequested: root.closeOverlays()
+          onSettingsRequested: page => root.openSettings(page)
         }
       }
 
-      // searchable keybind list opens through IPC (Mod+/)
       OverlaySlot {
         id: keybindSlot
-        open: box.keybindViewer
+        open: box.panel === "keybinds"
         openHeight: box.baseHeight - 40
         widthInset: 24
-        blocked: notificationModule.active
-                 || box.activeOsd !== ""
-                 || box.controlCenter
-                 || box.miniDashboard
-                 || box.cliphistOpen
-                 || box.appLauncher
-
-        Loader {
-          id: keybindViewerLoader
-          anchors.fill: parent
-          active: box.keybindViewer || keybindSlot.closing
-
-          sourceComponent: KeybindViewer {
-            shown: box.keybindViewer || keybindSlot.closing
-            onCloseRequested: box.keybindViewer = false
-          }
-          onLoaded: item.forceActiveFocus()
-        }
-
-        Connections {
-          target: box
-          function onKeybindViewerChanged() {
-            if (box.keybindViewer && keybindViewerLoader.item)
-              keybindViewerLoader.item.forceActiveFocus()
-          }
-        }
+        sourceComponent: KeybindViewer { onCloseRequested: root.closeOverlays() }
       }
 
       // control center opens on left click
       Item {
         id: controlCenterPanel
         anchors.fill: parent
-        focus: true
-        Keys.onEscapePressed: (event) => { box.controlCenter = false; event.accepted = true }
-        Connections {
-          target: box
-          function onControlCenterChanged() {
-            if (box.controlCenter) controlCenterPanel.forceActiveFocus()
-          }
-        }
-        opacity: box.controlCenter && box.activeOsd === "" && !notificationModule.active && !box.polkitOpen ? 1 : 0
+        readonly property bool open: box.panel === "controlCenter"
+        onOpenChanged: if (open) forceActiveFocus()
+        opacity: open && box.activeOsd === "" && !notificationModule.active && !box.polkitOpen ? 1 : 0
         visible: opacity > 0
 
         Behavior on opacity {
@@ -1218,7 +959,7 @@ function doctorReport(): string {
           anchors.top: parent.top
           anchors.margins: 10
           spacing: 6
-          opacity: box.controlCenter ? 1 : 0
+          opacity: controlCenterPanel.open ? 1 : 0
           // content follows the island's morph instead of fading in mid-resize
           Behavior on opacity {
             SequentialAnimation {
@@ -1236,7 +977,7 @@ function doctorReport(): string {
           CcButtons {
             id: ccButtons
             Layout.fillWidth: true
-            controlCenterOpen: box.controlCenter
+            controlCenterOpen: controlCenterPanel.open
             onSettingsRequested: page => root.openSettings(page)
           }
 
@@ -1289,7 +1030,7 @@ function doctorReport(): string {
             border.width: 1
             border.color: Theme.cardBorder
             clip: true
-            visible: notificationModule.notifications.length > 0 && box.controlCenter
+            visible: notificationModule.notifications.length > 0 && controlCenterPanel.open
             readonly property real notifContentH: notifList.contentHeight > 0 ? notifList.contentHeight : (notificationModule.notifications.length * 48)
             implicitHeight: visible ? (headerBar.height + Math.min(notifContentH, notifMaxHeight) + 4) : 0
 
@@ -1359,7 +1100,7 @@ function doctorReport(): string {
               spacing: 4
               // The ListView is always alive; don't churn its model while the
               // control center is closed, where no delegate is needed.
-              model: box.controlCenter ? notificationModule.notificationsReversed : null
+              model: controlCenterPanel.open ? notificationModule.notificationsReversed : null
               clip: true
               interactive: contentHeight > height
               flickDeceleration: 3000
@@ -1573,36 +1314,21 @@ function doctorReport(): string {
       Item {
         id: miniDashboardPanel
         anchors.fill: parent
-        focus: true
-        Keys.onEscapePressed: (event) => { box.miniDashboard = false; event.accepted = true }
+        readonly property bool open: box.panel === "miniDashboard"
+        onOpenChanged: {
+          if (open) forceActiveFocus()
+          else { calendarPopup.shown = false; weatherPopup.shown = false }
+        }
         Binding {
           target: SystemMonitor
           property: "telemetryActive"
-          value: box.miniDashboard
+          value: miniDashboardPanel.open
         }
-        Connections {
-          target: box
-          function onMiniDashboardChanged() {
-            if (box.miniDashboard) miniDashboardPanel.forceActiveFocus()
-          }
-        }
-        opacity: !box.polkitOpen && box.miniDashboard
-                 && !notificationModule.active
-                 && box.activeOsd === ""
-                 && !box.cliphistOpen ? 1 : 0
+        opacity: open && box.activeOsd === "" && !notificationModule.active && !box.polkitOpen ? 1 : 0
         visible: opacity > 0
 
         Behavior on opacity {
           NumberAnimation { duration: Theme.motionFast; easing.type: Theme.easeOut }
-        }
-
-        MouseArea {
-          anchors.fill: parent
-          acceptedButtons: Qt.LeftButton | Qt.RightButton
-          onClicked: (mouse) => {
-            if (mouse.button === Qt.RightButton)
-              box.miniDashboard = !box.miniDashboard
-          }
         }
 
         ColumnLayout {
@@ -1612,7 +1338,7 @@ function doctorReport(): string {
           anchors.topMargin: 10
           anchors.bottomMargin: 10
           spacing: 8
-          opacity: box.miniDashboard ? 1 : 0
+          opacity: miniDashboardPanel.open ? 1 : 0
           // content follows the island's morph instead of fading in mid-resize
           Behavior on opacity {
             SequentialAnimation {

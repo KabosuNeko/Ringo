@@ -6,7 +6,6 @@ FocusScope {
     id: root
     clip: true
 
-    property bool shown: false
     property int selectedIndex: 0
     property string searchQuery: ""
     property string deletingId: ""
@@ -15,19 +14,10 @@ FocusScope {
     property int previewSlideDir: 1  // 1 = down/next, -1 = up/prev
 
     signal closeRequested()
-    signal previewToggled(bool active)
 
-    visible: opacity > 0
-    opacity: shown ? 1 : 0
-
-    Component.onCompleted: if (shown) opened()
-    onShownChanged: if (shown) root.opened()
-
-    function opened(): void {
+    Component.onCompleted: {
+        CliphistModel.searchQuery = ""
         CliphistModel.refresh()
-        searchQuery = ""
-        searchInput.text = ""
-        selectedIndex = 0
     }
 
     onSearchQueryChanged: {
@@ -54,7 +44,6 @@ FocusScope {
         if (!entry || !entry.isImage) return
 
         imgFullPreview = !imgFullPreview
-        root.previewToggled(imgFullPreview)
     }
 
     function findAdjacentImageIndex(direction) {
@@ -227,7 +216,6 @@ FocusScope {
                         event.accepted = true
                         if (imgFullPreview) {
                             imgFullPreview = false
-                            previewToggled(false)
                         } else {
                             root.closeRequested()
                         }

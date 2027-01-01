@@ -46,7 +46,7 @@ ShellRoot {
       id: picker
       anchors.fill: parent
       active: false
-      sourceComponent: WallpaperSwitcher { shown: true; onCloseRequested: picker.active = false }
+      sourceComponent: WallpaperSwitcher { onCloseRequested: picker.active = false }
       onLoaded: item.forceActiveFocus()
     }
   }

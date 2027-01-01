@@ -11,11 +11,8 @@ FocusScope {
     id: root
     clip: true
 
-    property bool shown: false
     property int selectedIndex: 0
     property string searchQuery: ""
-    property string initialQuery: ""
-    property string initialMode: "apps"
     property string mode: "apps"
     // rows of the windows, projects and tmux modes, before the search text filters them
     property var listRows: []
@@ -73,11 +70,6 @@ FocusScope {
         }
         Text { text: hint.action; color: Theme.fg5; font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 } }
     }
-
-    width: 420
-    height: 384
-    visible: opacity > 0
-    opacity: shown ? 1 : 0
 
     property var webApps: [
         { key: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/" },
@@ -233,30 +225,7 @@ FocusScope {
         }
     }
 
-    Component.onCompleted: if (shown) opened()
-
-    function opened(): void {
-        loadApps()
-        mode = initialMode === "files" ? "apps" : initialMode
-        fetchList()
-        searchQuery = initialQuery
-        activeCategory = "All"
-        searchInput.text = initialQuery
-        resultType = initialMode === "files" ? "Files" : "All"
-        searchDebounce.triggered()
-    }
-
-    onShownChanged: {
-        if (shown) {
-            root.opened()
-        } else {
-            // A file search can outlive the launcher; stop it so a broad fd
-            // scan does not keep consuming CPU/IO after the UI is gone.
-            searchDebounce.stop()
-            fileSearch.running = false
-            root.fileSearchSeq++
-        }
-    }
+    Component.onCompleted: loadApps()
 
     function setMode(name: string): void {
         mode = name === "files" ? "apps" : name
@@ -267,7 +236,8 @@ FocusScope {
         searchInput.text = ""
         resultType = name === "files" ? "Files" : "All"
         fetchList()
-        searchDebounce.restart()
+        searchDebounce.stop()
+        searchDebounce.triggered()
     }
 
     function stepMode(delta: int): void {
@@ -777,8 +747,7 @@ FocusScope {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            // don't incubate delegates while the launcher is hidden
-            model: root.shown ? root.filteredApps : null
+            model: root.filteredApps
             currentIndex: root.selectedIndex
             highlightFollowsCurrentItem: false
             highlightMoveDuration: Theme.motionFast

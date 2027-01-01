@@ -10,7 +10,6 @@ FocusScope {
   id: root
   clip: true
 
-  property bool shown: false
   property string searchQuery: ""
   property int selectedIndex: 0
   // [{ keys, action, section, name, comment }]; FuzzySearch scores name/comment
@@ -178,7 +177,7 @@ FocusScope {
           selectedTextColor: Theme.bg
           font { family: Theme.fontFamily; pixelSize: Theme.fontXs }
           clip: true
-          focus: root.shown
+          focus: true
 
           onTextChanged: root.searchQuery = text
 
