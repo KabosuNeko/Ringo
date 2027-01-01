@@ -6,19 +6,16 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import Quickshell.Services.Polkit
 import Quickshell.Services.UPower
-import "markup.js" as Markup
 import "battery.js" as Battery
 import "outputs.js" as Outputs
 import qs.settings
 
 ShellRoot {
   id: root
-
 
   function closeOverlays(): void { box.panel = "" }
   function toggle(name: string): void { box.panel = box.panel === name ? "" : name }
@@ -327,68 +324,51 @@ ShellRoot {
     root.checkBattery() // a shell started on a low battery warns now, not at the next 1% drop
     root.reportConfigError() // a file broken before the start
     WeatherController.refresh()
-    WallpaperController.slideshowDir = Config.wallpapersDir
-    WallpaperController.slideshowIntervalMinutes = Config.slideshowIntervalMinutes
     WallpaperController.start()
     NightLightController.start()
     NiriSettings.outputs // created here: it writes what niri includes
   }
 
-function doctorReport(): string {
-  const out = []
-  out.push("Ringo")
+  function doctorReport(): string {
+    const wall = WallpaperController
+    const nl = NightLightController
+    const missing = doctorLookup.missing
+    const absent = needed => doctorToolChecks.filter(t => t.needed === needed && missing.includes(t.name)).map(t => `${t.name} (${t.why})`)
+    const required = absent(true)
 
-  const wall = WallpaperController
-  out.push("")
-  out.push("[wallpaper] " + wall.mode + " · " + (wall.path.length > 0 ? wall.path : "(no image)"))
-  if (wall.slideshowEnabled) out.push("  slideshow every " + wall.slideshowIntervalMinutes + "m")
-  if (wall.error.length > 0) out.push("  error: " + wall.error)
+    const problems = []
+    if (required.length > 0) problems.push(required.length + " required tool(s) missing")
+    if (wall.error !== "") problems.push("wallpaper: " + wall.error)
+    if (nl.enabled && nl.error !== "") problems.push("night light: " + nl.error)
+    else if (nl.enabled && !nl.active) problems.push("night light: enabled but wlsunset is not running")
+    if (Config.configError !== "") problems.push("settings: " + Config.configError)
+    if (BrightnessController.error !== "") problems.push("brightness: " + BrightnessController.error)
 
-  const nl = NightLightController
-  out.push("")
-  out.push("[night light] " + (nl.enabled ? "enabled" : "disabled")
-           + (nl.force !== "off" ? " · forced " + nl.force : ""))
-  out.push("  wlsunset: " + (nl.active ? "active, " + nl.temperature + "K"
-                                     : nl.error.length > 0 ? "unavailable" : "stopped"))
-  out.push("  location: " + (nl.locationExplicit ? "pinned" : "auto") + " "
-           + nl.latitude.toFixed(2) + "," + nl.longitude.toFixed(2)
-           + " · " + Config.nightLightLowTemperature + "K night / " + Config.nightLightHighTemperature + "K day"
-           + " · gamma " + Config.nightLightGamma.toFixed(2))
-  if (nl.error.length > 0) out.push("  error: " + nl.error)
-
-  const wal = WallpaperController.colorsPath
-  const missing = doctorLookup.missing
-  out.push("")
-  out.push("[files]")
-  out.push("  palette: " + (missing.includes(wal) ? "missing" : "ok") + "  " + wal)
-  out.push("  state:   " + (missing.includes(StateStore.path) ? "absent" : "ok") + "  " + StateStore.path)
-
-  const missingRequired = []
-  const missingOptional = []
-  for (const tool of doctorToolChecks) {
-    if (!missing.includes(tool.name)) continue
-    if (tool.needed) missingRequired.push(tool.name + " (" + tool.why + ")")
-    else missingOptional.push(tool.name + " (" + tool.why + ")")
+    doctorLookup.running = true
+    return [
+      "Ringo",
+      "",
+      `[wallpaper] ${wall.mode} · ${wall.path || "(no image)"}`,
+      wall.slideshowEnabled ? `  slideshow every ${wall.slideshowIntervalMinutes}m` : null,
+      wall.error !== "" ? "  error: " + wall.error : null,
+      "",
+      `[night light] ${nl.enabled ? "enabled" : "disabled"}` + (nl.force !== "off" ? " · forced " + nl.force : ""),
+      "  wlsunset: " + (nl.active ? `active, ${nl.temperature}K` : nl.error !== "" ? "unavailable" : "stopped"),
+      `  location: ${nl.locationExplicit ? "pinned" : "auto"} ${nl.latitude.toFixed(2)},${nl.longitude.toFixed(2)}`
+        + ` · ${Config.nightLightLowTemperature}K night / ${Config.nightLightHighTemperature}K day · gamma ${Config.nightLightGamma.toFixed(2)}`,
+      nl.error !== "" ? "  error: " + nl.error : null,
+      "",
+      "[files]",
+      `  palette: ${missing.includes(wall.colorsPath) ? "missing" : "ok"}  ${wall.colorsPath}`,
+      `  state:   ${missing.includes(StateStore.path) ? "absent" : "ok"}  ${StateStore.path}`,
+      "",
+      `[tools] ${doctorToolChecks.length} checked`,
+      "  missing required: " + (required.join(", ") || "none"),
+      "  missing optional: " + (absent(false).join(", ") || "none"),
+      "",
+      "verdict: " + (problems.join(" | ") || "ok")
+    ].filter(line => line !== null).join("\n")
   }
-  out.push("")
-  out.push("[tools] " + doctorToolChecks.length + " checked")
-  out.push("  missing required: " + (missingRequired.length > 0 ? missingRequired.join(", ") : "none"))
-  out.push("  missing optional: " + (missingOptional.length > 0 ? missingOptional.join(", ") : "none"))
-
-  const problems = []
-  if (missingRequired.length > 0) problems.push(missingRequired.length + " required tool(s) missing")
-  if (wall.error.length > 0) problems.push("wallpaper: " + wall.error)
-  if (nl.enabled && !nl.active && nl.error === "")
-    problems.push("night light: enabled but wlsunset is not running")
-  else if (nl.enabled && nl.error.length > 0) problems.push("night light: " + nl.error)
-  if (Config.configError !== "") problems.push("settings: " + Config.configError)
-  if (BrightnessController.error !== "") problems.push("brightness: " + BrightnessController.error)
-  doctorLookup.running = true
-  out.push("")
-  out.push(problems.length === 0 ? "verdict: ok" : "verdict: " + problems.join(" | "))
-  return out.join("\n")
-  }
-
 
   function reportConfigError(): void {
     if (Config.configError.length > 0)
@@ -403,8 +383,6 @@ function doctorReport(): string {
   Connections {
     target: Config
     function onConfigErrorChanged() { root.reportConfigError() }
-    function onSlideshowIntervalMinutesChanged() { WallpaperController.slideshowIntervalMinutes = Config.slideshowIntervalMinutes }
-    function onWallpapersDirChanged() { WallpaperController.slideshowDir = Config.wallpapersDir }
   }
 
   // Warn once per discharge as the battery crosses the low and then the critical level; plugging in
@@ -513,12 +491,7 @@ function doctorReport(): string {
     value: root.weatherUiVisible
   }
   // Opening the weather UI fetches immediately so it never shows stale data.
-  onWeatherUiVisibleChanged: {
-    if (weatherUiVisible) WeatherController.refresh()
-  }
-
-
-  readonly property int notifMaxHeight: 97
+  onWeatherUiVisibleChanged: if (weatherUiVisible) WeatherController.refresh()
 
   // the island lives on the output that has keyboard focus
   property string focusedOutput: ""
@@ -654,7 +627,7 @@ function doctorReport(): string {
       readonly property var surfaceSize: {
         if (polkitOpen) return Qt.size(420, polkitSlot.openHeight + 28)
         if (activeOsd !== "") return Qt.size(220, 40)
-        if (notificationModule.active) return Qt.size(Config.s.notificationWidth, notificationModule.currentHasActions ? 78 : 52)
+        if (notificationModule.active) return Qt.size(Config.s.notificationWidth, notificationModule.current.actions.length > 0 ? 78 : 52)
         switch (panel) {
         case "controlCenter": return Qt.size(410, ccColumn.implicitHeight + 20)
         case "cliphist": return cliphistSlot.item?.imgFullPreview ? Qt.size(400, 380) : Qt.size(460, 270)
@@ -721,7 +694,6 @@ function doctorReport(): string {
           target: BrightnessController
           function onAdjusted(): void { box.showOsd("brightness") }
       }
-
 
       RowLayout {
         id: barRow
@@ -878,9 +850,7 @@ function doctorReport(): string {
                 && box.activeOsd === ""
                 && !box.polkitOpen
         notif: notificationModule.current
-        onDismissRequested: {
-          notificationModule.dismiss(notificationModule.current._id)
-        }
+        onDismissRequested: notificationModule.dismiss(notificationModule.current._id)
       }
 
       OverlaySlot {
@@ -968,11 +938,9 @@ function doctorReport(): string {
             }
           }
 
-
           MediaPlayer {
             Layout.fillWidth: true
           }
-
 
           CcButtons {
             id: ccButtons
@@ -980,7 +948,6 @@ function doctorReport(): string {
             controlCenterOpen: controlCenterPanel.open
             onSettingsRequested: page => root.openSettings(page)
           }
-
 
           Rectangle {
             Layout.fillWidth: true
@@ -1016,297 +983,13 @@ function doctorReport(): string {
             }
           }
 
-
           TrayModule {
             parentWindow: panelWindow
             Layout.fillWidth: true
             onSettingsRequested: page => root.openSettings(page)
           }
 
-          Rectangle {
-            Layout.fillWidth: true
-            radius: Theme.radiusLg
-            color: Theme.cardBg
-            border.width: 1
-            border.color: Theme.cardBorder
-            clip: true
-            visible: notificationModule.notifications.length > 0 && controlCenterPanel.open
-            readonly property real notifContentH: notifList.contentHeight > 0 ? notifList.contentHeight : (notificationModule.notifications.length * 48)
-            implicitHeight: visible ? (headerBar.height + Math.min(notifContentH, notifMaxHeight) + 4) : 0
-
-            Rectangle {
-              id: headerBar
-              anchors.top: parent.top
-              anchors.left: parent.left
-              anchors.right: parent.right
-              height: 24
-              color: "transparent"
-
-              Text {
-                text: "Notifications (" + notificationModule.notifications.length + ")"
-                color: Theme.fg
-                font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
-                    font.letterSpacing: 0.5
-                anchors.left: parent.left
-                anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-              }
-
-              Rectangle {
-                width: 54
-                height: 16
-                radius: Theme.radiusMd
-                color: clearAllHover.containsMouse ? Theme.focusBgL : Theme.bg1
-                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                anchors.right: parent.right
-                anchors.rightMargin: 8
-                anchors.verticalCenter: parent.verticalCenter
-
-                Text {
-                  text: "Clear all"
-                  color: clearAllHover.containsMouse ? Theme.focusFg1 : Theme.fg3
-                  font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 400 }
-                  anchors.centerIn: parent
-                }
-
-                MouseArea {
-                  id: clearAllHover
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: notificationModule.clearAll()
-                }
-              }
-
-              Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 1
-                color: Theme.cardBorder
-              }
-            }
-
-            ListView {
-              id: notifList
-              anchors.top: headerBar.bottom
-              anchors.left: parent.left
-              anchors.right: parent.right
-              anchors.topMargin: 2
-              anchors.leftMargin: 4
-              anchors.rightMargin: 4
-              anchors.bottomMargin: 2
-              height: Math.min(contentHeight > 0 ? contentHeight : (notificationModule.notifications.length * 48), notifMaxHeight)
-              spacing: 4
-              // The ListView is always alive; don't churn its model while the
-              // control center is closed, where no delegate is needed.
-              model: controlCenterPanel.open ? notificationModule.notificationsReversed : null
-              clip: true
-              interactive: contentHeight > height
-              flickDeceleration: 3000
-              maximumFlickVelocity: 2500
-              boundsBehavior: Flickable.StopAtBounds
-
-              cacheBuffer: 0
-              reuseItems: false
-
-              ScrollBar.vertical: ScrollBar {
-                id: notifScrollBar
-                policy: ScrollBar.AlwaysOff
-                visible: notifList.contentHeight > notifList.height
-                width: 6
-                anchors.rightMargin: 4
-                z: 20
-                contentItem: Rectangle {
-                  implicitWidth: 6
-                  radius: Theme.radiusXs
-                  color: notifScrollBar.pressed ? Theme.fg4
-                       : scrollHover.hovered ? Theme.fg5
-                       : Theme.borderBg2
-                  Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                  HoverHandler { id: scrollHover }
-                }
-              }
-
-              delegate: Item {
-                readonly property var entry: modelData
-                width: ListView.view.width
-                height: contentColumn.implicitHeight + 7
-
-                Text {
-                  text: String.fromCodePoint(0xf0f3)
-                  color: Theme.fg
-                  font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXl }
-                  visible: notifIcon.status !== Image.Ready
-                  anchors.left: parent.left
-                  anchors.top: parent.top
-                  anchors.topMargin: 10
-                  anchors.leftMargin: 12
-                }
-
-                Image {
-                  id: notifIcon
-                  width: 22
-                  height: 22
-                  fillMode: Image.PreserveAspectFit
-                  asynchronous: true
-                  source: {
-                    if (modelData.appIcon) {
-                      if (modelData.appIcon.startsWith("/")) return "file://" + modelData.appIcon
-                      return Quickshell.iconPath(modelData.appIcon, true)
-                    }
-                    return ""
-                  }
-                  sourceSize: Qt.size(64, 64)
-                  visible: status === Image.Ready
-                  onStatusChanged: if (status === Image.Error) visible = false
-                  anchors.top: parent.top
-                  anchors.left: parent.left
-                  anchors.topMargin: 10
-                  anchors.leftMargin: 12
-                }
-
-                ColumnLayout {
-                  id: contentColumn
-                  anchors.fill: parent
-                  anchors.leftMargin: 44
-                  anchors.rightMargin: 3
-                  anchors.bottomMargin: 16
-                  spacing: 1
-
-                  Item {
-                    Layout.fillHeight: true
-                    Layout.topMargin: 8
-                    visible: !bodyText.visible
-                  }
-
-                  RowLayout {
-                    Layout.fillWidth: true
-
-                    Text {
-                      text: modelData.summary
-                      textFormat: Text.PlainText
-                      color: Theme.fg
-                      font { family: Theme.fontFamily; pixelSize: Theme.fontSm; weight: 600 }
-                      elide: Text.ElideRight
-                      Layout.fillWidth: true
-                    }
-
-                    Text {
-                      text: modelData.receivedTime ? Qt.formatTime(modelData.receivedTime, "hh:mm") : ""
-                      color: Theme.fg5
-                      font { family: Theme.fontFamily; pixelSize: Theme.fontXs }
-                      Layout.bottomMargin: 5
-                    }
-
-                    Rectangle {
-                      Layout.preferredWidth: 22
-                      Layout.preferredHeight: 22
-                      radius: height / 2
-                      color: dismissHover.containsMouse ? Theme.focusBgL : "transparent"
-                      Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-
-                      Text {
-                        // nf-fa-times (U+F00D): a private-use glyph, so it needs the
-                        // nerd font family or it renders as nothing next to the icon
-                        text: "\uf00d"
-                        color: dismissHover.containsMouse ? Theme.focusFg1 : Theme.fg5
-                        anchors.centerIn: parent
-                        font { family: Theme.nerdFontFamily; pixelSize: Theme.fontSm }
-                        Behavior on color { ColorAnimation { duration: Theme.motionBase } }
-                      }
-
-                      MouseArea {
-                        id: dismissHover
-                        Accessible.role: Accessible.Button
-                        Accessible.name: "Dismiss notification"
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: notificationModule.dismiss(modelData._id)
-                      }
-                    }
-                  }
-
-                  Text {
-                    id: bodyText
-                    text: Markup.notificationBody(modelData.body)
-                    textFormat: Text.StyledText
-                    linkColor: Theme.accent
-                    color: Theme.fg4
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 300 }
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                    Layout.bottomMargin: 2
-                    visible: text !== ""
-                    onLinkActivated: (link) => {
-                      Qt.openUrlExternally(link)
-                      notificationModule.dismiss(modelData._id)
-                    }
-                  }
-
-                  RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 2
-                    spacing: 4
-                    visible: modelData && modelData.notif
-                             && notificationModule.actionList(modelData.notif).length > 0
-
-                    Repeater {
-                      model: modelData && modelData.notif
-                             ? notificationModule.actionList(modelData.notif) : []
-
-                      Rectangle {
-                        implicitHeight: 20
-                        implicitWidth: actionText.implicitWidth + 12
-                        radius: Theme.radiusSm
-                        color: actionHover.containsMouse ? Theme.chipBgHover : Theme.chipBg
-                        border.width: 1
-                        border.color: Theme.chipBorder
-
-                        Text {
-                          id: actionText
-                          anchors.centerIn: parent
-                          text: modelData.text
-                          textFormat: Text.PlainText
-                          color: Theme.fg
-                          font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
-                        }
-
-                        MouseArea {
-                          id: actionHover
-                          anchors.fill: parent
-                          hoverEnabled: true
-                          cursorShape: Qt.PointingHandCursor
-                          onClicked: {
-                            modelData.invoke()
-                            notificationModule.dismiss(entry._id)
-                          }
-                        }
-                      }
-                    }
-                  }
-
-                  Item {
-                    Layout.fillHeight: true
-                    Layout.bottomMargin: 6
-                    visible: !bodyText.visible
-                  }
-                }
-
-                Rectangle {
-                  anchors.bottom: parent.bottom
-                  anchors.left: parent.left
-                  anchors.right: parent.right
-                  anchors.leftMargin: 8
-                  anchors.rightMargin: 8
-                  height: 1
-                  color: Theme.cardBorder
-                  visible: index < notificationModule.notifications.length - 1
-                }
-              }
-            }
-          }
+          NotificationHistory { Layout.fillWidth: true; source: notificationModule; shown: controlCenterPanel.open }
         }
       }
 
@@ -1333,10 +1016,7 @@ function doctorReport(): string {
 
         ColumnLayout {
           anchors.fill: parent
-          anchors.leftMargin: 10
-          anchors.rightMargin: 10
-          anchors.topMargin: 10
-          anchors.bottomMargin: 10
+          anchors.margins: 10
           spacing: 8
           opacity: miniDashboardPanel.open ? 1 : 0
           // content follows the island's morph instead of fading in mid-resize
@@ -1346,7 +1026,6 @@ function doctorReport(): string {
               NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easeOut }
             }
           }
-
 
           RowLayout {
             Layout.fillWidth: true
@@ -1367,8 +1046,6 @@ function doctorReport(): string {
                 anchors.fill: parent
                 source: avatarClip.imgPath
                 fillMode: Image.PreserveAspectCrop
-                asynchronous: false
-                smooth: true
                 mipmap: true
                 sourceSize: Qt.size(34, 34)
               }

@@ -27,19 +27,13 @@ Item {
   property int maxStored: Config.maxNotificationsInStack
   property bool avoidDuplicateNotifications: Config.avoidDuplicateNotifications
 
-  readonly property bool currentHasActions: actionList(current ? current.notif : null).length > 0
-
-  function actionList(notif): var {
-    if (!notif || !notif.actions) return []
-    return notif.actions.filter(a => a && a.text && a.text.length > 0)
-  }
-
   function fields(notif, count: int): var {
     return {
       notif: notif,
-      appIcon: notif.appIcon,
+      // only the app's icon: a 16:9 attachment cropped to a tiny square is a black box
+      icon: notif.appIcon.startsWith("/") ? "file://" + notif.appIcon : notif.appIcon ? Quickshell.iconPath(notif.appIcon, true) : "",
       body: notif.body,
-      actions: notif.actions,
+      actions: notif.actions.filter(a => a.text),
       critical: notif.urgency === NotificationUrgency.Critical,
       baseSummary: notif.summary,
       summary: Logic.title(notif.summary, count),
@@ -148,7 +142,7 @@ Item {
   // The answer to a key, shown at once: Quiet mode does not hold it back, it waits for no other popup and leaves no
   // row in the history. What it covers comes back after it.
   function flash(summary: string, body: string): void {
-    const entry = { _id: -1, summary: summary, body: body, appIcon: "", actions: [], critical: false, notif: null }
+    const entry = { _id: -1, summary: summary, body: body, icon: "", actions: [], critical: false, notif: null }
     show([entry].concat(popups.filter(e => e._id !== -1), queue))
   }
   function endFlash(): void { if (current?._id === -1) advance() }

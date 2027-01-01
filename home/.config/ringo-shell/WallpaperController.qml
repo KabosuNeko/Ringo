@@ -22,8 +22,13 @@ Singleton {
   readonly property bool busy: scan.running || hand.running
 
   property bool slideshowEnabled: StateStore.get("wallpaper.slideshow", false) === true
-  property int slideshowIntervalMinutes: 30
-  property string slideshowDir: ""
+  // from the config, until IPC sets another one
+  property int slideshowIntervalMinutes: Config.s.slideshowIntervalMinutes
+  Connections {
+    target: Config.s
+    function onSlideshowIntervalMinutesChanged() { root.slideshowIntervalMinutes = Config.s.slideshowIntervalMinutes }
+  }
+  readonly property string slideshowDir: Config.s.wallpapersDir
 
   // the query only defeats the image cache: a reload shows a file edited in place
   property int revision: 0
