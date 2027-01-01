@@ -11,6 +11,7 @@ import Quickshell.Services.Notifications
 import Quickshell.Services.Polkit
 import Quickshell.Services.UPower
 import "battery.js" as Battery
+import "system.js" as System
 import "outputs.js" as Outputs
 import qs.settings
 
@@ -583,6 +584,12 @@ ShellRoot {
       readonly property bool charging: batteryDevice.state === UPowerDeviceState.Charging
                                        || batteryDevice.state === UPowerDeviceState.FullyCharged
       readonly property int batteryLevel: Math.round(batteryDevice.percentage * 100)
+      // "" while UPower has no estimate yet, or the battery rests at its charge limit
+      readonly property string batteryTime: {
+        const fills = batteryDevice.state === UPowerDeviceState.Charging
+        const left = fills ? batteryDevice.timeToFull : batteryDevice.state === UPowerDeviceState.Discharging ? batteryDevice.timeToEmpty : 0
+        return left >= 60 ? System.uptime(left) + (fills ? " to full" : " left") : ""
+      }
       readonly property string batteryIconColor: !hasBattery || charging || batteryLevel >= 40
         ? Theme.batteryGood
         : batteryLevel >= 20 ? Theme.batteryWarn : Theme.batteryCritical
@@ -735,7 +742,7 @@ ShellRoot {
 
         Text {
           visible: box.hasBattery && (Config.s.barBatteryAlways || !box.charging && box.batteryLevel <= 20)
-          text: box.batteryIcon + " " + box.batteryLevel + "%"
+          text: box.batteryIcon + " " + box.batteryLevel + "%" + (box.batteryTime && " " + box.batteryTime)
           color: box.batteryIconColor
           font { family: Theme.nerdFontFamily; pixelSize: Theme.fontXs * Config.s.pillScale; weight: 600 }
           Layout.alignment: Qt.AlignVCenter

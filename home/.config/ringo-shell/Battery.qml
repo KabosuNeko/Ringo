@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// The battery and its level; a plug on a desktop. box is shell.qml's, resolved through the context chain
+// The battery, its level and the time left; a plug on a desktop. box is shell.qml's, resolved through the context chain
 RowLayout {
   property int fontSize
   spacing: 4 * Config.paddingScale
@@ -17,5 +17,12 @@ RowLayout {
     text: box.batteryLevel + "%"
     color: Theme.fg
     font { family: Theme.fontFamily; weight: 500; pixelSize: fontSize }
+  }
+
+  Text {
+    visible: box.hasBattery && box.batteryTime !== ""
+    text: box.batteryTime
+    color: Theme.fg4
+    font { family: Theme.fontFamily; pixelSize: fontSize }
   }
 }
