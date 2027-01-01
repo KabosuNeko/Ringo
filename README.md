@@ -1,66 +1,147 @@
 <div align="center">
-  <img src="https://github.com/user-attachments/assets/ac1d9feb-5fda-4bac-ae40-bacb5d0beb46" alt="Ringo Logo" width="160" />
-  <h1>Ringo</h1>
-  <p><b>A clean, distraction-free Niri desktop driven by a Quickshell island.</b></p>
-  <p>
-    <a href="https://github.com/YaLTeR/niri"><img src="https://img.shields.io/badge/Compositor-Niri-5e81ac?style=flat-square" alt="Niri" /></a>
-    <a href="https://github.com/duxlabs-dev/dux-qt-runtime"><img src="https://img.shields.io/badge/Shell-dux--qt--runtime-b48ead?style=flat-square" alt="dux-qt-runtime" /></a>
-    <a href="https://archlinux.org"><img src="https://img.shields.io/badge/OS-Arch_Linux-1793d1?style=flat-square" alt="Arch Linux" /></a>
-    <a href="https://github.com/KabosuNeko/Ringo/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-a3be8c?style=flat-square" alt="License" /></a>
-  </p>
+
+<img src="https://github.com/user-attachments/assets/ac1d9feb-5fda-4bac-ae40-bacb5d0beb46" alt="Ringo logo" width="160" />
+
+# Ringo
+
+### *One bar, and everything grows out of it.*
+
+<p>
+  <img src="https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&logo=archlinux&logoColor=white" alt="Arch Linux" />
+  <img src="https://img.shields.io/badge/niri-26.04-5e81ac?style=for-the-badge&logo=wayland&logoColor=white" alt="niri 26.04" />
+  <img src="https://img.shields.io/badge/dux--qt--runtime-QML-41cd52?style=for-the-badge&logo=qt&logoColor=white" alt="dux-qt-runtime" />
+  <img src="https://img.shields.io/badge/pywal16-colours-e06c9f?style=for-the-badge&logo=python&logoColor=white" alt="pywal16" />
+</p>
+<p>
+  <a href="https://github.com/KabosuNeko/Ringo/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/KabosuNeko/Ringo/build.yml?style=flat-square&label=checks&color=41cd52" alt="checks" /></a>
+  <img src="https://img.shields.io/github/last-commit/KabosuNeko/Ringo?style=flat-square&color=5ec8e5" alt="last commit" />
+  <img src="https://img.shields.io/github/stars/KabosuNeko/Ringo?style=flat-square&color=f2b134" alt="stars" />
+</p>
+
+An Arch Linux desktop on Wayland: **niri** for scrollable tiling, and **ringo-shell**, one QML process that draws the bar,
+control center, launcher, notifications, clipboard, wallpaper, lock screen and Settings.<br/>
+**Every colour follows the wallpaper.**
+
+<img src="assets/preview/hero.webp" alt="Ringo desktop: terminals tiled under the bar, scrolling between columns, then the overview" width="100%" />
+
+[Features](#features) - [Install](#install) - [Good to know](#good-to-know) - [Keys](#keys) - [Configuration](#configuration) - [Commands](#commands) - [Credits](#credits) - [Hacking](#hacking)
+
 </div>
 
----
+## Features
 
-## Preview
+<table>
+<tr>
+<td width="50%" valign="top">
 
-| <img width="1920" height="1080" alt="screenshot_1" src="https://github.com/user-attachments/assets/411d7fcc-ba95-4d1c-bc0a-e42f19b012fa" /> | <img width="1920" height="1080" alt="screenshot_2" src="https://github.com/user-attachments/assets/58102f54-8fd8-4645-b7ca-5b0641c3dca7" /> |
-|---|---|
-| <img width="1920" height="1080" alt="screenshot_3" src="https://github.com/user-attachments/assets/bf5fb964-78ee-4985-b227-f2e4bb78b2af" /> | <img width="1920" height="1080" alt="screenshot_4" src="https://github.com/user-attachments/assets/48dc4ba1-277a-4523-a57c-6d3d8731fe35" /> |
+#### Control center
+<img src="assets/preview/control-center.webp" alt="Control center opening out of the bar" width="100%" />
 
----
+<kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>C</kbd>: media, Wi-Fi, Bluetooth, power profile, quiet mode, keep awake, night light, volume, brightness and notifications.
 
-One Quickshell process is the whole shell: bar, launcher, notification daemon, clipboard history, control center, mini dashboard, OSDs, lock screen, polkit agent and wallpaper. It is plain QML and JavaScript; the night light is [`wlsunset`](https://git.sr.ht/~kennylevinsen/wlsunset), started and watched by the shell.
+</td>
+<td width="50%" valign="top">
 
-## Core Components
+#### Settings
+<img src="assets/preview/settings.webp" alt="Settings window going through its pages" width="100%" />
 
-- **Compositor** — [Niri](https://github.com/YaLTeR/niri), scrollable tiling.
-- **Shell** — `ringo-shell`, QML on [dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime), a [Quickshell](https://quickshell.org) fork that takes the same QML and uses much less memory. The package is only a library, so the installer compiles a two-line `~/.local/bin/qs` to run it.
-- **Wallpaper** — `fill`, `fit`, `stretch`, `tile` or `spread`; drawn by the shell on the background layer.
-- **Night light** — sun-following colour temperature, applied by `wlsunset` through `wlr-gamma-control`.
-- **Terminal** — [foot](https://codeberg.org/dnkl/foot). **Login** — [ly](https://github.com/fairyglade/ly).
-- **Palette** — [pywal16](https://github.com/eylles/pywal16) generates `colors.json`, foot colours and the GTK 3, GTK 4/libadwaita and qt6ct colours from the wallpaper (`home/.config/wal/templates/`).
-- **Audio** — WirePlumber makes a newly connected headset or output the default sink instead of keeping the last remembered one (`home/.config/wireplumber/`).
-- **Themes** — Gruvbox GTK/icon themes, Adwaita cursors (see `pkg.txt`).
-- Everything else the shell drives (`cliphist`, `wl-clipboard`, `wl-screenrec`, `power-profiles-daemon`, …) is in `pkg.txt`; `ringo-shell call doctor check` reports what is missing.
+<kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>S</kbd>: 16 pages, from networks and screens to window gaps and updates. A floating window you can move and resize.
 
-## Installation
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-```sh
+#### Launcher
+<img src="assets/preview/launcher.webp" alt="Launcher finding Firefox, calculating, listing windows and projects" width="100%" />
+
+<kbd>Super</kbd> <kbd>D</kbd>: apps, files, tools and a calculator; <kbd>Tab</kbd> goes to open windows, projects and tmux sessions.
+
+</td>
+<td width="50%" valign="top">
+
+#### Wallpaper picker
+<img src="assets/preview/wallpaper.webp" alt="Picking wallpapers; the terminal and the bar take each one's colours" width="100%" />
+
+<kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>W</kbd>: pick a picture and the shell, the terminal, GTK and Qt take its colours.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+#### Scrollable tiling
+<img src="assets/preview/tiling.webp" alt="Columns resized, stacked, maximized and floated" width="100%" />
+
+niri's columns on an endless strip: <kbd>Super</kbd> <kbd>R</kbd> changes the width, <kbd>Super</kbd> <kbd>[</kbd> stacks, <kbd>Super</kbd> <kbd>F</kbd> maximizes, <kbd>Super</kbd> <kbd>O</kbd> shows everything.
+
+</td>
+<td width="50%" valign="top">
+
+#### Notifications and OSD
+<img src="assets/preview/notifications.webp" alt="Two notifications and the volume display in the bar" width="100%" />
+
+Both grow out of the bar and shrink back into it. Quiet mode holds popups, by hand, at night or while recording.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+#### Clipboard history
+<img src="assets/preview/clipboard.webp" alt="Clipboard history with text and an image" width="100%" />
+
+<kbd>Super</kbd> <kbd>V</kbd>: text and images, with search. It can be paused; <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>C</kbd> twice clears it.
+
+</td>
+<td width="50%" valign="top">
+
+#### Lock screen
+<img src="assets/preview/lock.webp" alt="Lock screen with a password being typed" width="100%" />
+
+<kbd>Super</kbd> <kbd>Alt</kbd> <kbd>L</kbd>: the wallpaper blurred, time, media and a notification count. Password, or a finger too with <code>fprintd</code>.
+
+</td>
+</tr>
+</table>
+
+- **Launcher**: fuzzy matching, and apps you use often come first. Type `12*7` to calculate, an address to open it, or
+  start with `?` to search the web (offered too when nothing matches). Tools: text or a QR code from the screen, the
+  clipboard as a QR code, video or audio from a copied link, files to another computer with croc, window opacity.
+  A project opens as a tmux session of its name, in the terminal that already shows tmux if there is one.
+- **Settings**: network (DNS, IP, VPN, saved networks), Bluetooth, audio, displays (scale, position, refresh rate, night
+  light), input, power (lid, idle times, charge limit), appearance, bar, panels, windows, notifications, apps, capture,
+  account, updates and system (backup, clean up, health).
+- **Palette**: pywal16 reads the wallpaper and colours the shell, niri, foot, fish, GTK 3, GTK 4 and Qt. Preset themes too.
+- **Capture**: niri's own screenshots on <kbd>Print</kbd>; <kbd>Super</kbd> <kbd>F11</kbd> records with wl-screenrec, a
+  screen or a region.
+- **More panels**: calendar, weather, a mini dashboard, a power menu, a searchable list of keys, and polkit's password prompt.
+
+## Install
+
+Needs Arch Linux or an Arch-based distro. niri 26.04 for the window and screen settings.
+
+```bash
 git clone https://github.com/KabosuNeko/Ringo.git ~/Ringo
-cd ~/Ringo
-./install.sh
+cd ~/Ringo && ./install.sh
 ```
 
-The installer asks before each step. Flags:
+`install.sh` asks before each step: yay, the packages in [`pkg.txt`](pkg.txt), the dotfiles via GNU Stow, the GTK theme,
+Maple Mono NF, system services (NetworkManager, Bluetooth, the [ly](https://github.com/fairyglade/ly) login screen) and
+building `~/.local/bin/qs`, the command that runs the shell. If a file of yours is in the way, it names every conflict and
+stops before linking anything.
 
-```sh
+```bash
 ./install.sh --dry-run --non-interactive --profile core   # print the plan, change nothing
-./install.sh --profile core|full                          # core skips the optional extras
-./install.sh --yes                                        # answer yes to every prompt
+./install.sh --profile core                               # skip the optional extras
+./install.sh --yes                                        # yes to every question
 ```
 
-It installs `yay` and the `pkg.txt` packages, deploys the dotfiles with GNU Stow and builds `~/.local/bin/qs`.
+> [!TIP]
+> Update later with `cd ~/Ringo && git pull && stow --restow --no-folding -t ~ home`, or from the Updates page in Settings.
 
-Stow refuses to replace files it does not own, so the deploy is simulated with `stow -n` first: if you already have a hand-written `~/.config/niri/config.kdl`, the installer stops, names every conflicting file and changes nothing. Move them aside (or copy in only what you want) and run it again.
-
-## Maintenance
-
-```sh
-cd ~/Ringo && git pull && stow --restow --no-folding -t ~ home   # update + re-link
-cd ~/Ringo && stow -n -t ~ home                                  # preview
-cd ~/Ringo && stow -D -t ~ home                                  # unlink (your files stay)
-```
+<details>
+<summary><b>Updating from an old version</b></summary>
 
 Coming from a version whose `config.jsonc` was a link into the repo: turn it into your own file before the `git pull`, or the pull takes your settings away.
 
@@ -77,9 +158,83 @@ printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, c
   cc -O2 -x c - -o ~/.local/bin/qs -ldux-qt-runtime
 ```
 
+</details>
+
+<details>
+<summary><b>Uninstall</b></summary>
+
+```bash
+cd ~/Ringo && stow -D -t ~ home   # removes the links; your own files stay
+rm ~/.local/bin/qs
+```
+
+Packages and enabled services stay as they are.
+
+</details>
+
+## Good to know
+
+1. **Your settings are yours**: `~/.config/ringo-shell/config.jsonc` is a copy git ignores, so pulling updates never conflicts with it.
+2. **Saving applies**: the shell and niri both watch their files. Settings writes the same file and keeps your comments.
+3. **niri's files are never written by the shell.** What Settings changes goes to `~/.local/state/quickshell/ringo-shell/niri.kdl`,
+   checked with `niri validate` first. An `output` block of your own wins over the Display page.
+4. **The lock holds**: niri keeps the session locked even if the shell crashes, and `ringo-shell` comes back, still locked,
+   within a second. If it ever gives up, <kbd>Super</kbd> <kbd>Alt</kbd> <kbd>L</kbd> starts it again from the locked screen.
+5. **Something off?** `ringo-shell call doctor check` lists missing tools and files.
+
+<details>
+<summary><b>Bluetooth keyboards and other devices that ask for a PIN</b></summary>
+
+Bluetooth devices that ask for a PIN or passkey (most keyboards) cannot be paired from Settings. Pair them once in a terminal; after that they connect from Settings like any other:
+
+```sh
+bluetoothctl
+[bluetoothctl]> scan on
+[bluetoothctl]> pair AA:BB:CC:DD:EE:FF     # type the code it asks for
+[bluetoothctl]> trust AA:BB:CC:DD:EE:FF
+```
+
+</details>
+
+## What's in the box
+
+| Part | Job |
+|---|---|
+| **[niri](https://github.com/YaLTeR/niri)** | Compositor: scrollable tiling, blur, shadows, overview, screenshots |
+| **ringo-shell** | Everything you see around the windows, in plain QML and JavaScript on [dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime) |
+| **[pywal16](https://github.com/eylles/pywal16)** | Palette from the wallpaper, with templates for niri, GTK and Qt |
+| **[wlsunset](https://git.sr.ht/~kennylevinsen/wlsunset)** | Night light that follows the sun, started and watched by the shell |
+| **[foot](https://codeberg.org/dnkl/foot), fish, tmux** | Terminal, shell, sessions |
+| **cliphist, wl-screenrec** | Clipboard history, screen recording |
+| **WirePlumber** | A headset you plug in becomes the output |
+| **fcitx5** | Input methods |
+
+## Keys
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| <kbd>Super</kbd> <kbd>Enter</kbd> | foot | <kbd>Super</kbd> <kbd>O</kbd> | Overview |
+| <kbd>Super</kbd> <kbd>B</kbd> / <kbd>E</kbd> | Firefox / Thunar | <kbd>Super</kbd> <kbd>H</kbd> / <kbd>L</kbd> | Column left / right |
+| <kbd>Super</kbd> <kbd>D</kbd> | Launcher | <kbd>Super</kbd> <kbd>J</kbd> / <kbd>K</kbd> | Window down / up |
+| <kbd>Super</kbd> <kbd>V</kbd> | Clipboard history | <kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>H</kbd> / <kbd>L</kbd> | Move the column |
+| <kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>C</kbd> | Control center | <kbd>Super</kbd> <kbd>R</kbd> | Next column width |
+| <kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>S</kbd> | Settings | <kbd>Super</kbd> <kbd>F</kbd> | Maximize the column |
+| <kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>W</kbd> | Wallpaper picker | <kbd>Super</kbd> <kbd>Space</kbd> | Float / tile |
+| <kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>B</kbd> | Mini dashboard | <kbd>Super</kbd> <kbd>W</kbd> | Column as tabs |
+| <kbd>Super</kbd> <kbd>`</kbd> | Scratchpad terminal | <kbd>Super</kbd> <kbd>Q</kbd> | Close |
+| <kbd>Super</kbd> <kbd>Alt</kbd> <kbd>R</kbd> / <kbd>O</kbd> | Projects in tmux / sessions | <kbd>Super</kbd> <kbd>1</kbd> ... <kbd>9</kbd> | Workspace |
+| <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>T</kbd> | Copy text from the screen (OCR) | <kbd>Print</kbd> | Screenshot |
+| <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | Power menu | <kbd>Super</kbd> <kbd>F11</kbd> | Start / stop recording |
+| <kbd>Super</kbd> <kbd>Alt</kbd> <kbd>L</kbd> | Lock | <kbd>Super</kbd> <kbd>/</kbd> | Every key, searchable |
+
+The full list, generated from `keybinds.kdl`, is in [`docs/KEYBINDS.md`](docs/KEYBINDS.md).
+
 ## Configuration
 
-`~/.config/ringo-shell/config.jsonc` is the shell's configuration, your own copy of `config.example.jsonc`. It is watched, so saving applies immediately; so is everything under `~/.config/niri/`. JSONC line/block comments and trailing commas are supported, and Settings preserves them when writing.
+Settings covers all of it; `~/.config/ringo-shell/config.jsonc` is the same thing by hand. Comments and trailing commas are fine.
+
+<details>
+<summary><b>The keys most people want</b></summary>
 
 | Key | Default | What it does |
 | :--- | :--- | :--- |
@@ -87,7 +242,7 @@ printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, c
 | `clockFormat` | `hh:mm` | Clock format on the bar |
 | `pillTopMargin` / `pillBottomMargin` | `9` / `26` | Vertical margins of the island |
 | `textFontFamily` / `nerdFontFamily` | `Maple Mono NF` | Text and icon fonts |
-| `pillScale` / `dpiScale` | `1.0` / `1.4` | Island scale and global DPI multiplier |
+| `pillScale` / `dpiScale` | `1.0` / `1.0` | Island scale and global DPI multiplier |
 | `notificationDisplayTime` | `3000` | Toast duration, ms |
 | `maxNotificationsInStack` | `20` | Notification history depth |
 | `avoidDuplicateNotifications` | `true` | Collapse repeats into `(n)` |
@@ -104,26 +259,17 @@ printf '%s\n' '#include <dux-qt-runtime/dux_qt_runtime.h>' 'int main(int argc, c
 | `nightLightGamma` | `1.0` | wlsunset gamma / colour intensity (`1.0` is neutral) |
 | `nightLightLatitude` / `nightLightLongitude` | `0` / `0` | Pin the location; `0` follows `weatherLocation` |
 | `slideshowIntervalMinutes` | `30` | How often the slideshow rotates the wallpaper |
-| `idleDimSeconds` / `idleLockSeconds` | `300` / `330` | When the screen dims and the lock screen appears |
-| `idleScreenOffSeconds` / `idleSuspendSeconds` | `360` / `600` | When monitors power off; `0` disables auto-suspend |
+| `idleDimSeconds` / `idleLockSeconds` | `600` / `900` | When the screen dims and the lock screen appears |
+| `idleScreenOffSeconds` / `idleSuspendSeconds` | `1800` / `3600` | When monitors power off; `0` disables auto-suspend |
 | `lockFingerprint` | `false` | Unlock with a finger next to the password; needs `fprintd` and `fprintd-enroll` |
 
-The Settings window (`Super+Ctrl+S`) edits all of this and more: network, sound, screens, input, power, looks, the bar, windows, notifications, default apps, capture, updates and the system. A key it changes is added to this file; the full list with defaults is at the top of `Config.qml`. Runtime toggles (night light on/off and force, wallpaper mode, slideshow on/off, muted apps) live in the XDG state directory.
+Every key is at the top of [`Config.qml`](home/.config/ringo-shell/Config.qml).
 
-What Settings changes about niri goes to `~/.local/state/quickshell/ringo-shell/niri.kdl`, checked with `niri validate` and included last by `config.kdl`; your own files under `~/.config/niri/` are never written. An `output` block of your own wins over the Display page. Window or screen settings need niri 26.04.
-
-Bluetooth devices that ask for a PIN or passkey (most keyboards) cannot be paired from Settings. Pair them once in a terminal; after that they connect from Settings like any other:
-
-```sh
-bluetoothctl
-[bluetoothctl]> scan on
-[bluetoothctl]> pair AA:BB:CC:DD:EE:FF     # type the code it asks for
-[bluetoothctl]> trust AA:BB:CC:DD:EE:FF
-```
+</details>
 
 ## Commands
 
-Every panel and every action is reachable from a keybind or a script through `ringo-shell call`:
+Every panel and action can be called from a script or a keybind:
 
 ```sh
 ringo-shell call doctor check                      # health report
@@ -149,32 +295,28 @@ ringo-shell call lock lock
 
 `controlCenter`, `miniDashboard`, `appLauncher`, `wallpaperSwitcher`, `powerMenu`, `recordMenu`, `keybinds`, `settings`, `calendar` and `weather` each take `toggle`, `open` or `hide` (`settings page <name>` opens one page); `airplaneMode` takes `on`, `off`, `toggle` or `status`.
 
-The lock screen is an `ext-session-lock` surface: `Super+Alt+L` locks. niri keeps the session locked even if the shell crashes or reloads; `ringo-shell` starts it again within a second and it comes back locked. Should it ever give up (five failed starts in a row), `Super+Alt+L` starts it from the locked screen. The state file keeps which boot and login session is locked, so a fresh login after a reboot is not. After repeated wrong passwords the lock screen shows PAM's own message, such as a `pam_faillock` lockout. PAM is the only way to dismiss it.
+## Credits
 
-## Launcher
+[niri](https://github.com/YaLTeR/niri); [Quickshell](https://quickshell.org) and its fork
+[dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime), which takes the same QML and uses much less memory;
+[pywal16](https://github.com/eylles/pywal16) for the colours; Gruvbox for the GTK and icon themes. On X11 instead?
+[Loom](https://github.com/KabosuNeko/Loom) is the same idea on dwm.
 
-Tab goes from apps to open windows (Ctrl+W closes one), projects (each folder in `~/Projects` opens as a tmux session of its name) and running tmux sessions. A session opens in the terminal that already shows tmux, else in a new one. Apps you use often come first. The apps list also holds tools: copy text from the screen (OCR), scan or show a QR code, download a copied link, send files with croc.
+## Hacking
 
-## Keybinds
-
-[`docs/KEYBINDS.md`](docs/KEYBINDS.md) lists every binding in `~/.config/niri/keybinds.kdl` next to the shell command it runs. It is generated by `scripts/gen-keybinds-doc.sh`, which has a `--check` mode (also run by CI) that fails when the document goes stale.
-
-## Layout
-
-| Path | What lives there |
-| :--- | :--- |
-| `home/` | GNU Stow package: `~/.config/{niri,ringo-shell,foot,tmux,fish,gtk-3.0,…}` and `~/.local/bin` |
-| `home/.local/bin/ringo-shell` | Launcher and IPC client |
-| `scripts/`, `docs/` | Documentation generator and its output |
-| `install.sh`, `pkg.txt` | Installer and package manifest |
-| `AGENTS.md` | Repository guidelines (architecture, conventions, how to verify) |
-
-## Related Configurations
-
-Other configurations from the same setup: [mpv](https://github.com/KabosuNeko/mpv) ·
-[Firefox](https://github.com/KabosuNeko/YuzuFox) ·
-[neovim](https://github.com/KabosuNeko/nvim)
+Read [AGENTS.md](AGENTS.md) first: architecture, conventions, and how to check a change. The tests in `scripts/` run on every
+push and pull request.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)
+
+<div align="center">
+
+<br/>
+
+<a href="https://github.com/KabosuNeko/mpv"><img src="https://img.shields.io/badge/mpv-config-691f69?style=for-the-badge&logo=mpv&logoColor=white" alt="mpv" /></a>
+<a href="https://github.com/KabosuNeko/YuzuFox"><img src="https://img.shields.io/badge/YuzuFox-Firefox-ff7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="YuzuFox" /></a>
+<a href="https://github.com/KabosuNeko/nvim"><img src="https://img.shields.io/badge/Neovim-config-57a143?style=for-the-badge&logo=neovim&logoColor=white" alt="Neovim" /></a>
+
+</div>
