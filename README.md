@@ -22,7 +22,7 @@ An Arch Linux desktop on Wayland: **niri** for scrollable tiling, and **ringo-sh
 control center, launcher, notifications, clipboard, wallpaper, lock screen and Settings.<br/>
 **Every colour follows the wallpaper.**
 
-<img src="assets/preview/hero.webp" alt="Ringo desktop: terminals tiled under the bar, scrolling between columns, then the overview" width="100%" />
+<img src="https://github.com/user-attachments/assets/9674b95c-a828-4a0b-b75c-f33eb45afe86" alt="Ringo desktop: terminals tiled under the bar, scrolling between columns, then the overview" width="100%" />
 
 [Features](#features) - [Install](#install) - [Good to know](#good-to-know) - [Keys](#keys) - [Configuration](#configuration) - [Commands](#commands) - [Credits](#credits) - [Hacking](#hacking)
 
@@ -35,7 +35,7 @@ control center, launcher, notifications, clipboard, wallpaper, lock screen and S
 <td width="50%" valign="top">
 
 #### Control center
-<img src="assets/preview/control-center.webp" alt="Control center opening out of the bar" width="100%" />
+<img src="https://github.com/user-attachments/assets/ffd3e6fe-b7fc-412f-b1aa-1c007f569dea" alt="Control center opening out of the bar" width="100%" />
 
 <kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>C</kbd>: media, Wi-Fi, Bluetooth, power profile, quiet mode, keep awake, night light, volume, brightness and notifications.
 
@@ -43,7 +43,7 @@ control center, launcher, notifications, clipboard, wallpaper, lock screen and S
 <td width="50%" valign="top">
 
 #### Settings
-<img src="assets/preview/settings.webp" alt="Settings window going through its pages" width="100%" />
+<img src="https://github.com/user-attachments/assets/d85fd332-c2e1-4e7b-b6c3-5215edb3a450" alt="Settings window going through its pages" width="100%" />
 
 <kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>S</kbd>: 16 pages, from networks and screens to window gaps and updates. A floating window you can move and resize.
 
@@ -53,7 +53,7 @@ control center, launcher, notifications, clipboard, wallpaper, lock screen and S
 <td width="50%" valign="top">
 
 #### Launcher
-<img src="assets/preview/launcher.webp" alt="Launcher finding Firefox, calculating, listing windows and projects" width="100%" />
+<img src="https://github.com/user-attachments/assets/86a2643e-90c0-46b5-b509-fa36902f3c2f" alt="Launcher finding Firefox, calculating, listing windows and projects" width="100%" />
 
 <kbd>Super</kbd> <kbd>D</kbd>: apps, files, tools and a calculator; <kbd>Tab</kbd> goes to open windows, projects and tmux sessions.
 
@@ -61,7 +61,7 @@ control center, launcher, notifications, clipboard, wallpaper, lock screen and S
 <td width="50%" valign="top">
 
 #### Wallpaper picker
-<img src="assets/preview/wallpaper.webp" alt="Picking wallpapers; the terminal and the bar take each one's colours" width="100%" />
+<img src="https://github.com/user-attachments/assets/96656055-70fc-4f78-a759-f61220903f3d" alt="Picking wallpapers; the terminal and the bar take each one's colours" width="100%" />
 
 <kbd>Super</kbd> <kbd>Ctrl</kbd> <kbd>W</kbd>: pick a picture and the shell, the terminal, GTK and Qt take its colours.
 
@@ -71,7 +71,7 @@ control center, launcher, notifications, clipboard, wallpaper, lock screen and S
 <td width="50%" valign="top">
 
 #### Scrollable tiling
-<img src="assets/preview/tiling.webp" alt="Columns resized, stacked, maximized and floated" width="100%" />
+<img src="https://github.com/user-attachments/assets/266f41eb-2873-4abc-af70-102186896019" alt="Columns resized, stacked, maximized and floated" width="100%" />
 
 niri's columns on an endless strip: <kbd>Super</kbd> <kbd>R</kbd> changes the width, <kbd>Super</kbd> <kbd>[</kbd> stacks, <kbd>Super</kbd> <kbd>F</kbd> maximizes, <kbd>Super</kbd> <kbd>O</kbd> shows everything.
 
@@ -79,7 +79,7 @@ niri's columns on an endless strip: <kbd>Super</kbd> <kbd>R</kbd> changes the wi
 <td width="50%" valign="top">
 
 #### Notifications and OSD
-<img src="assets/preview/notifications.webp" alt="Two notifications and the volume display in the bar" width="100%" />
+<img src="https://github.com/user-attachments/assets/eac5c5dc-3fc5-4e7e-b981-6dcbf6a940ef" alt="Two notifications and the volume display in the bar" width="100%" />
 
 Both grow out of the bar and shrink back into it. Quiet mode holds popups, by hand, at night or while recording.
 
@@ -89,7 +89,7 @@ Both grow out of the bar and shrink back into it. Quiet mode holds popups, by ha
 <td width="50%" valign="top">
 
 #### Clipboard history
-<img src="assets/preview/clipboard.webp" alt="Clipboard history with text and an image" width="100%" />
+<img src="https://github.com/user-attachments/assets/0f2bb2cd-cba8-4204-94cf-258cb7b3d58d" alt="Clipboard history with text and an image" width="100%" />
 
 <kbd>Super</kbd> <kbd>V</kbd>: text and images, with search. It can be paused; <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>C</kbd> twice clears it.
 
@@ -97,7 +97,7 @@ Both grow out of the bar and shrink back into it. Quiet mode holds popups, by ha
 <td width="50%" valign="top">
 
 #### Lock screen
-<img src="assets/preview/lock.webp" alt="Lock screen with a password being typed" width="100%" />
+<img src="https://github.com/user-attachments/assets/7a060c67-e51f-4ab6-90a8-acf5918a1226" alt="Lock screen with a password being typed" width="100%" />
 
 <kbd>Super</kbd> <kbd>Alt</kbd> <kbd>L</kbd>: the wallpaper blurred, time, media and a notification count. Password, or a finger too with <code>fprintd</code>.
 
