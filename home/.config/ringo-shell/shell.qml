@@ -422,6 +422,12 @@ ShellRoot {
     function onChargingChanged(): void { root.checkBattery() }
   }
 
+  // the content of a panel, once the island has begun to grow
+  component LateFade: SequentialAnimation {
+    PauseAnimation { duration: Theme.motionInstant }
+    NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easeOut }
+  }
+
   component SliderRow: RowLayout {
     id: slider
     property string icon
@@ -932,13 +938,7 @@ ShellRoot {
           anchors.margins: 10
           spacing: 6
           opacity: controlCenterPanel.open ? 1 : 0
-          // after the island has begun to grow
-          Behavior on opacity {
-            SequentialAnimation {
-              PauseAnimation { duration: Theme.motionInstant }
-              NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easeOut }
-            }
-          }
+          Behavior on opacity { LateFade {} }
 
           MediaPlayer { Layout.fillWidth: true }
 
@@ -1017,13 +1017,7 @@ ShellRoot {
           anchors.margins: 10
           spacing: 8
           opacity: miniDashboardPanel.open ? 1 : 0
-          // after the island has begun to grow
-          Behavior on opacity {
-            SequentialAnimation {
-              PauseAnimation { duration: Theme.motionInstant }
-              NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easeOut }
-            }
-          }
+          Behavior on opacity { LateFade {} }
 
           RowLayout {
             Layout.fillWidth: true
