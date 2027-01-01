@@ -328,6 +328,7 @@ ShellRoot {
     { name: "croc",              needed: false, why: "sending files" },
     { name: "checkupdates",      needed: false, why: "update count" },
     { name: "nmcli",             needed: false, why: "Ethernet/VPN controls" },
+    { name: "pywalfox",          needed: false, why: "Firefox colours" },
     { name: "fcitx5",            needed: false, why: "input method" },
     { name: "canberra-gtk-play", needed: false, why: "sound events" }
   ]

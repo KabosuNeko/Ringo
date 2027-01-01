@@ -25,6 +25,7 @@ cat > "$TMP/bin/gsettings" <<'SH'
 #!/bin/sh
 case $1 in get) echo "'$(cat "$HOME/$3")'" ;; set) echo "$4" > "$HOME/$3" ;; esac
 SH
+printf '#!/bin/sh\n[ -s "$HOME/.cache/wal/colors.json" ] && echo "$*" > "$HOME/pywalfox"\nexec sleep 30\n' > "$TMP/bin/pywalfox"
 chmod +x "$TMP/bin/"*
 
 : > "$HOME/a b.png"; : > "$HOME/bad.png"
@@ -39,7 +40,11 @@ status=0; sh "$COLORS" scan "$HOME/gone.png" 2> /dev/null || status=$?
 echo Ringo > "$HOME/gtk-theme"; echo Papirus > "$HOME/icon-theme"
 echo '<path fill="#F5AA1E"/>' > "$RINGO_FOLDER_ICONS/folder.svg"
 json='{"special":{"background":"#000000","accent":"#abcdef"}}'
+started=$(date +%s)
 sh "$COLORS" apply "$json" "#f5aa1e" "#123456"
+[ $(($(date +%s) - started)) -lt 4 ] || fail "a stuck pywalfox held the colours up"
+i=0; while [ ! -s "$HOME/pywalfox" ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i + 1)); done
+[ "$(cat "$HOME/pywalfox")" = update ] || fail "Firefox did not hear of new colours"
 [ "$(cat "$HOME/.cache/ringo-shell/colors.json")" = "$json" ] || fail "wal got other colours"
 grep -q "^-f $HOME/.cache/ringo-shell/colors.json " "$HOME/wal" || fail "wal did not render the colours"
 grep -q 'set -U' "$HOME/fish" || fail "open fish shells did not get the colours"

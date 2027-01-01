@@ -1,0 +1,12 @@
+/* Transparent about:home / about:newtab, so the surface tint (and the compositor
+   blur, when the window itself is translucent) shows behind the new tab page. */
+
+@-moz-document url("about:home"), url("about:newtab") {
+    body,
+    #root,
+    #root > div,
+    .outer-wrapper {
+        background: transparent !important;
+        background-color: transparent !important;
+    }
+}

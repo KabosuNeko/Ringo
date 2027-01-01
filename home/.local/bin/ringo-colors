@@ -87,6 +87,9 @@ apply() {
     folders "$@"
     switch_gtk gtk-theme themes Ringo
     switch_gtk icon-theme icons Reversal-Ringo
+
+    # last, as Firefox takes its accent from GTK; KILL, as the trap above makes it deaf to TERM
+    ! command -v pywalfox >/dev/null || timeout -s KILL 5 pywalfox update >/dev/null 2>&1 &
 }
 
 case ${1:-} in

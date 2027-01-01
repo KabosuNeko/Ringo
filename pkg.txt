@@ -35,6 +35,7 @@ xdg-utils
 qt6-wayland
 reversal-icon-theme-git
 python-pywal16
+python-pywalfox
 niri
 xwayland-satellite
 wl-screenrec-git

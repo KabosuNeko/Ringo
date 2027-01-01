@@ -11,7 +11,8 @@ Ringo installer for Arch Linux (Niri + Wayland only).
 Without flags it asks before every step: installs the yay AUR helper, the
 packages listed in pkg.txt, deploys the dotfiles with GNU Stow, downloads the
 Maple Mono NF font and the Bibata cursor, applies GTK and Thunar settings,
-enables the system services and builds qs, the command that runs the shell.
+sets up Firefox, enables the system services and builds qs, the command that
+runs the shell.
 
 Flags:
   --help                Print this help and exit.
@@ -25,7 +26,7 @@ Flags:
                         already be installed. Combined with --yes the optional
                         prompts are answered yes instead.
   --profile core|full   core installs the dependencies and deploys the
-                        dotfiles, skipping the optional/extra package steps (yay, fish).
+                        dotfiles, skipping the optional steps (yay, fish, Firefox).
                         full (default) is the complete install.
 EOF
 }
@@ -336,6 +337,63 @@ if ask "===> Install the Maple Mono NF font (~20 MB download)?"; then
     fi
 else
     echo ":: Skipping Maple Mono NF installation."
+fi
+
+if [ "$PROFILE" = full ]; then
+    if ask "===> Install YuzuFox (Firefox settings for every profile on this machine, from the AUR)?"; then
+        run yay -S --needed --noconfirm yuzufox-git || echo "XXX [ERROR] YuzuFox was not installed; the rest goes on." >&2
+    fi
+
+    if { [ "$DRY_RUN" -eq 1 ] || command -v pywalfox > /dev/null 2>&1; } &&
+        ask "===> Let pywalfox recolour Firefox with the wallpaper (registers its native host)?"; then
+        # it registers under ~/.mozilla only; a Firefox with XDG folders reads ~/.config/mozilla
+        if run pywalfox install && run mkdir -p "$HOME/.config/mozilla/native-messaging-hosts" &&
+            run ln -sfn "$HOME/.mozilla/native-messaging-hosts/pywalfox.json" "$HOME/.config/mozilla/native-messaging-hosts/pywalfox.json"; then
+            report ":: pywalfox registered: install the Pywalfox add-on in Firefox, then restart Firefox once."
+        else
+            echo "XXX [ERROR] pywalfox was not registered; the rest goes on." >&2
+        fi
+    fi
+
+    # a link this installer or Loom's made can be replaced; anything else is the user's
+    made_by_us() {
+        case "$(readlink "$1")" in
+            "$RINGO_DIR"/firefox/* | */Ringo/firefox/* | */Loom/firefox/*) return 0 ;;
+        esac
+        return 1
+    }
+
+    if ask "===> Link Ringo's Firefox theme into every Firefox profile?"; then
+        linked=0
+        for base in "$HOME/.mozilla/firefox" "$HOME/.config/mozilla/firefox"; do
+            [ -f "$base/profiles.ini" ] || continue
+            while IFS= read -r profile; do
+                case "$profile" in /*) ;; *) profile="$base/$profile" ;; esac
+                [ -d "$profile" ] || continue
+                linked=$((linked + 1))
+                for file in chrome/userChrome.css chrome/userContent.css user.js; do
+                    target="$profile/$file"
+                    if { [ -e "$target" ] || [ -L "$target" ]; } && ! made_by_us "$target"; then
+                        if [ "$file" = user.js ]; then
+                            echo ":: $target is your own: add the prefs of $RINGO_DIR/firefox/user.js to it."
+                            continue
+                        fi
+                        # numbered: an older .bak is kept too
+                        run mv --backup=numbered "$target" "$target.bak" || continue
+                    fi
+                    run mkdir -p "${target%/*}" && run ln -sfn "$RINGO_DIR/firefox/$file" "$target" ||
+                        echo "XXX [ERROR] $target was not linked; the rest goes on." >&2
+                done
+            done <<EOF
+$(sed -n 's/^Path=//p' "$base/profiles.ini")
+EOF
+        done
+        if [ "$linked" -gt 0 ]; then
+            report ":: Firefox theme linked into $linked profile(s): restart Firefox."
+        else
+            echo ":: No Firefox profile yet: start Firefox once, then run this installer again."
+        fi
+    fi
 fi
 
 if ask "===> Enable system services (NetworkManager, bluetooth, ly)?"; then

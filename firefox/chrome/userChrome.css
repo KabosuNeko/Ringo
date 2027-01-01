@@ -1,0 +1,686 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* From Loom (https://github.com/KabosuNeko/Loom), names kept so that the two stay comparable: vertical tabs in a sidebar
+   that also holds the buttons and the address box, the page beside it, and Ctrl+L as a launcher. pywalfox's theme gives
+   the background (--lwt-accent-color) and the text; the accent is the Ringo GTK theme's (AccentColor). The window is
+   translucent and niri blurs behind it. Needs user.js. */
+
+:root {
+    --loom-bg: var(--lwt-accent-color, #161616);
+    --loom-fg: var(--lwt-text-color, #dadada);
+    --loom-accent: AccentColor;
+    --loom-edge: color-mix(in srgb, var(--loom-accent) 50%, transparent);
+    --loom-line: color-mix(in srgb, currentColor 10%, transparent);
+    --loom-hover: color-mix(in srgb, currentColor 12%, transparent);
+    --loom-press: color-mix(in srgb, currentColor 17%, transparent);
+    --loom-font: "Maple Mono NF", monospace;
+
+    --loom-gap: 8px;
+    --loom-sidebar: 240px;
+    --loom-button: 32px;
+    --loom-row: 46px;  /* the sidebar's first row: the buttons and 7px above and below */
+    --loom-box: 36px;  /* the address box, and a tab */
+    --loom-slide: 0.25s cubic-bezier(0.125, 1.125, 0.25, 1.0125) 35ms;
+
+    --toolbox-background-color: color-mix(in srgb, var(--loom-bg) 80%, transparent) !important;
+    --toolbox-background-color-inactive: var(--toolbox-background-color) !important;
+    --toolbox-background-image: none !important;
+    --toolbox-background-gradient: none !important;
+    --toolbarbutton-icon-fill: var(--loom-fg) !important;
+    --panel-background-color: var(--loom-bg) !important;
+    --panel-border-color: var(--loom-edge) !important;
+    --arrowpanel-background: var(--loom-bg) !important;
+    --arrowpanel-border-color: var(--loom-edge) !important;
+    --toolbar-field-background-color-focus: var(--loom-bg) !important;
+    --urlbar-background-color-focus: var(--loom-bg) !important;
+    --toolbarbutton-background-color-hover: var(--loom-hover) !important;
+    --toolbarbutton-background-color-active: var(--loom-press) !important;
+    --button-background-color-hover: var(--loom-hover) !important;
+    --button-background-color-active: var(--loom-press) !important;
+    --button-background-color-ghost-hover: var(--loom-hover) !important;
+    --button-background-color-ghost-active: var(--loom-press) !important;
+    --urlbar-box-background-color-hover: var(--loom-hover) !important;
+    --urlbar-box-background-color-active: var(--loom-press) !important;
+    --urlbarview-background-color-hover: var(--loom-hover) !important;
+
+    /* square corners, for the shadow trees the rule below does not reach */
+    --border-radius-small: 0 !important;
+    --border-radius-medium: 0 !important;
+    --border-radius-large: 0 !important;
+    --border-radius-xlarge: 0 !important;
+    --button-border-radius: 0 !important;
+    --panel-menuitem-border-radius: 0 !important;
+}
+
+*, ::before, ::after { border-radius: 0 !important; }
+panel, menupopup { --panel-border-radius: 0 !important; --arrowpanel-border-radius: 0 !important; }
+:root, #urlbar-input, panel, menupopup, tooltip { font-family: var(--loom-font) !important; }
+panel, menupopup, tooltip, #urlbar-input { font-size: 13px !important; }
+
+:root, body { background-color: transparent !important; }
+body { background-color: var(--toolbox-background-color) !important; }
+#navigator-toolbox, #nav-bar, #browser {
+    --toolbar-background-color: transparent !important;
+    --toolbar-bgcolor: transparent !important;
+}
+#nav-bar, #browser { background: none !important; }
+#navigator-toolbox { border-bottom: none !important; }
+
+/* 8px of the window around the page; an empty page is the window's own glass */
+.browserContainer {
+    --tabpanel-background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    -moz-window-dragging: no-drag;
+}
+
+:root:not([inDOMFullscreen], [popup-window], [mini-window], [taskbartab]) {
+    #tabbrowser-tabbox { margin-inline-end: var(--loom-gap) !important; }
+    :is(#tabbrowser-tabbox, #sidebar-box, #sidebar-splitter) { margin-block-end: var(--loom-gap) !important; }
+    #navigator-toolbox:not([tabs-hidden]) ~ #browser > #sidebar-container[hidden] ~ #tabbrowser-tabbox { margin-inline: var(--loom-gap) !important; }
+
+    #tabbrowser-tabpanels[splitview] {
+        .split-view-splitter { min-width: 10px !important; margin: 0 !important; background-color: transparent !important; }
+        .split-view-splitter:hover { background: linear-gradient(var(--loom-edge)) no-repeat center / 1px 96px !important; }
+        .split-view-panel { margin: 0 !important; overflow: unset !important; }
+        .split-view-panel::after { content: none !important; }
+        .split-view-panel.deck-selected > .browserContainer { outline: 1px solid var(--loom-accent) !important; }
+        address-footer { display: none !important; }
+    }
+}
+
+toolbar .toolbarbutton-1:not(#PlacesChevron, .toolbarbutton-combined-buttons-dropmarker) {
+    min-width: var(--loom-button);
+    max-width: var(--loom-button);
+    min-height: var(--loom-button);
+    max-height: var(--loom-button);
+    padding: 0 !important;
+    :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) { background-color: transparent !important; outline: none !important; }
+    &:not([disabled]):is(:hover, [checked]) { background-color: var(--loom-hover); }
+    &:not([disabled]):is(:active, [open]) { background-color: var(--loom-press); }
+}
+#navigator-toolbox[tabs-hidden] #sidebar-button[checked]:not(:hover) { background-color: transparent !important; }
+
+#reload-button { list-style-image: var(--loom-icon-reload) !important; }
+#sidebar-button { list-style-image: var(--loom-icon-sidebar) !important; }
+#PanelUI-menu-button { list-style-image: url("chrome://global/skin/icons/more.svg") !important; margin: 0 !important; }
+
+/* the sidebar's first two rows: these are the toolbar's own buttons, set over the sidebar
+   shortcut: three pinned extensions fit in the address box, more go unpinned into the extensions panel */
+
+:root:not([customizing], [popup-window], [mini-window], [taskbartab]) {
+    --loom-inset: 0px;  /* how far the hidden sidebar floats from the window's edge */
+    --loom-step: calc(var(--loom-button) + 2px);
+    --loom-pinned: 0;
+
+    #nav-bar { min-height: var(--loom-row) !important; align-items: center; border-top: none !important; padding-inline-start: var(--loom-gap) !important; will-change: unset !important; }
+    #nav-bar-customization-target { align-items: center; gap: 2px; }
+    #nav-bar-customization-target > :is(toolbarbutton, toolbaritem) { z-index: 2; }
+    #navigator-toolbox { margin-top: 0 !important; }
+    #navigator-toolbox:not(.fullscreen-floating-toolbox) { z-index: unset !important; }
+    /* a button without a place here would sit behind the page and show through an empty one */
+    #nav-bar-customization-target > :not(#sidebar-button, #back-button, #forward-button, #stop-reload-button, #vertical-spacer, #urlbar-container, #downloads-button, #unified-extensions-button, .unified-extensions-item, toolbarspring) { display: none !important; }
+    #fxa-toolbar-menu-button { display: none !important; }
+
+    /* the page and the side panel reach up beside the buttons */
+    &:not([inDOMFullscreen]) :is(#tabbrowser-tabbox, #sidebar-box, #sidebar-splitter) { margin-top: calc(var(--loom-gap) - var(--loom-row)) !important; }
+
+    /* the first row drags the window */
+    #vertical-spacer {
+        min-width: 0 !important;
+        max-width: 0 !important;
+        margin-inline-end: -2px;
+        &::before { content: ""; position: fixed; inset: 0 auto auto 0; z-index: 1; width: var(--loom-sidebar); height: var(--loom-row); }
+    }
+    #nav-bar-customization-target > #sidebar-button:first-child { margin-inline-end: calc(var(--loom-sidebar) - 2 * var(--loom-gap) - 4 * var(--loom-button) - 6px) !important; }
+
+    #PanelUI-button, #unified-extensions-button,
+    #nav-bar-customization-target > :is(.unified-extensions-item, #downloads-button) {
+        position: fixed !important;
+        top: calc(var(--loom-inset) + 7px) !important;
+        left: calc(var(--loom-inset) + var(--loom-gap) + var(--loom-step)) !important;
+        z-index: 5 !important;
+        margin: 0 !important;
+    }
+    #nav-bar-customization-target > #downloads-button { left: calc(var(--loom-inset) + var(--loom-gap) + 2 * var(--loom-step)) !important; }
+
+    /* in the address box, from its right end */
+    #unified-extensions-button,
+    #nav-bar #nav-bar-customization-target > .unified-extensions-item {
+        --toolbarbutton-inner-padding: 6px !important;
+        --loom-slot: 0;
+        top: calc(var(--loom-inset) + var(--loom-row) + 4px) !important;
+        left: calc(var(--loom-inset) + var(--loom-sidebar) - var(--loom-gap) - 32px - 28px * var(--loom-slot)) !important;
+        width: 28px !important;
+        height: 28px !important;
+        padding: 0 !important;
+        .toolbarbutton-icon, .toolbarbutton-badge-stack { box-sizing: border-box !important; width: 28px !important; height: 28px !important; padding: 6px !important; }
+        .toolbarbutton-badge-stack .toolbarbutton-icon { width: 16px !important; height: 16px !important; padding: 0 !important; }
+    }
+    #nav-bar #nav-bar-customization-target > .unified-extensions-item {
+        visibility: hidden;
+        &:nth-child(1 of .unified-extensions-item) { --loom-slot: 1; }
+        &:nth-child(2 of .unified-extensions-item) { --loom-slot: 2; }
+        &:nth-child(3 of .unified-extensions-item) { --loom-slot: 3; }
+        &:nth-child(n + 4 of .unified-extensions-item) { display: none !important; }
+    }
+    /* pinned extensions show while the pointer is on the sidebar, and the address makes room for them */
+    &:has(:is(#nav-bar, #sidebar-container):hover, .unified-extensions-item [open], #sidebar-container:not([sidebar-launcher-expanded])) {
+        #nav-bar #nav-bar-customization-target > .unified-extensions-item { visibility: visible; }
+        &:has(#nav-bar-customization-target > :nth-child(1 of .unified-extensions-item)) { --loom-pinned: 1; }
+        &:has(#nav-bar-customization-target > :nth-child(2 of .unified-extensions-item)) { --loom-pinned: 2; }
+        &:has(#nav-bar-customization-target > :nth-child(3 of .unified-extensions-item)) { --loom-pinned: 3; }
+    }
+}
+
+#sidebar-launcher-splitter { display: none; }
+sidebar-main { position: relative; }
+#sidebar-container[sidebar-launcher-expanded] {
+    width: var(--loom-sidebar) !important;
+    padding-top: calc(var(--loom-box) + var(--loom-gap) - 2px);
+}
+#vertical-tabs { width: var(--loom-sidebar); -moz-window-dragging: drag; }
+
+/* Firefox hides it in a full screen window */
+:root[fullscreenNavToolboxHidden]:not([inDOMFullscreen]) #sidebar-container {
+    content-visibility: unset !important;
+    flex-basis: unset !important;
+    min-width: unset !important;
+}
+
+/* the thread between the tabs and the page, the window's full height; the hidden sidebar brings its own frame */
+:root:not([inDOMFullscreen], [customizing], [popup-window], [mini-window], [taskbartab]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) #browser::after {
+    content: "";
+    position: fixed;
+    inset-block: 0;
+    left: calc(var(--loom-sidebar) - 1px);
+    width: 1px;
+    background: var(--loom-edge);
+    pointer-events: none;
+}
+
+#vertical-pinned-tabs-splitter, #sidebar-tools-and-extensions-splitter {
+    width: 20px;
+    min-height: 2px !important;
+    margin: -1px auto !important;
+    background: transparent !important;
+    &:hover { width: 50%; background-color: var(--loom-edge) !important; }
+}
+#sidebar-tools-and-extensions-splitter { margin-block: 4px !important; }
+
+/* the tools, a row at the bottom */
+.wrapper:has(.tools-and-extensions) { width: 100% !important; }
+.buttons-wrapper { height: unset !important; }
+.tools-and-extensions {
+    --button-size-icon: var(--loom-button);
+    --button-min-height: var(--loom-button);
+    box-sizing: border-box;
+    width: 100%;
+    height: 100% !important;
+    justify-content: space-between !important;
+    gap: 2px;
+    padding: 0 var(--loom-gap) var(--loom-gap) !important;
+    &.overflow-button { display: none !important; }
+}
+.actions-list[orientation="vertical"] { flex-direction: row !important; align-items: center !important; }
+.actions-list > moz-button { visibility: visible !important; }
+button { --button-outer-padding-inline: 0; --button-outer-padding-inline-start: 0; --button-outer-padding-inline-end: 0; --button-outer-padding-block: 0; --button-outer-padding-block-start: 0; --button-outer-padding-block-end: 0; }
+
+/* the panel a tool opens */
+#sidebar-box { overflow: clip; border: none !important; outline: 1px solid var(--loom-line) !important; box-shadow: none; -moz-window-dragging: no-drag; }
+#sidebar-splitter { margin-inline: calc((var(--loom-gap) - var(--splitter-width)) / 2) !important; }
+#sidebar-panel-header { padding-inline-start: 1.25rem !important; }
+
+/* the sidebar hidden (Ctrl+Alt+Z, or "Hide tabs and sidebar"): it slides in from the left edge */
+
+:is(#nav-bar, #sidebar-container) { --loom-away: calc((var(--loom-sidebar) + var(--loom-gap)) * (var(--loom-shown, 0) - 1)); }
+:root:not([customizing], [popup-window], [mini-window], [taskbartab]):has(#sidebar-container:not([sidebar-launcher-expanded])) {
+    --loom-inset: var(--loom-gap);
+
+    #sidebar-container {
+        display: flex !important;
+        position: fixed;
+        inset: var(--loom-gap) auto var(--loom-gap) var(--loom-gap);
+        z-index: 3;
+        width: var(--loom-sidebar);
+        padding-top: calc(var(--loom-row) + var(--loom-box) + var(--loom-gap) - 2px);
+        overflow: unset !important;
+        background: color-mix(in srgb, var(--loom-bg) 82%, transparent);
+        backdrop-filter: blur(72px);
+        outline: 1px solid var(--loom-edge);
+        outline-offset: -1px;
+        transform: translateX(var(--loom-away));
+        transition: transform var(--loom-slide);
+    }
+    /* 12px past its edge calls it */
+    #tabbrowser-tabs[orient="vertical"]::before {
+        content: "";
+        position: absolute;
+        inset: calc(-1 * (var(--loom-row) + var(--loom-box) + var(--loom-gap))) -12px 0;
+        z-index: -1;
+    }
+    #vertical-spacer::before { visibility: hidden; }
+
+    #sidebar-button, #back-button, #forward-button, #stop-reload-button {
+        position: fixed;
+        top: calc(var(--loom-gap) + 7px);
+        z-index: 4;
+    }
+    #sidebar-button { left: calc(2 * var(--loom-gap)); }
+    #back-button { left: calc(var(--loom-sidebar) - 3 * var(--loom-button) - 4px); }
+    #forward-button { left: calc(var(--loom-sidebar) - 2 * var(--loom-button) - 2px); }
+    #stop-reload-button { left: calc(var(--loom-sidebar) - var(--loom-button)); }
+    #sidebar-button, #back-button, #forward-button, #stop-reload-button, #PanelUI-button, #unified-extensions-button,
+    #nav-bar-customization-target > :is(.unified-extensions-item, #downloads-button) {
+        transform: translateX(var(--loom-away));
+        transition: transform var(--loom-slide) !important;
+    }
+    #urlbar:not([popover-open]), #urlbar-container::before {
+        --loom-box-x: calc(2 * var(--loom-gap));
+        --loom-box-y: calc(var(--loom-row) + var(--loom-gap));
+        z-index: 4;
+        transform: translateX(var(--loom-away));
+        transition: transform calc(0.25s * var(--loom-settled)) cubic-bezier(0.125, 1.125, 0.25, 1.0125) calc(35ms * var(--loom-settled));
+        animation: loom-settle 0.001s step-end forwards;
+    }
+
+    /* shown under the pointer, and while something of it is in use */
+    &:has(
+        #sidebar-container:hover, #tabbrowser-tabs[movingtab], .tab-drop-indicator:not([hidden]), .tabbrowser-tab[multiselected]:not([selected]),
+        :is(#tabContextMenu, #new-tab-button-popup, #backForwardMenu, #split-view-menu):hover, #tabs-newtab-button[open],
+        :is(.tab-group-editor-panel, #tabgroup-preview-panel[animate="open"])[panelopen],
+        :is(#sidebar-button, #back-button, #forward-button, #stop-reload-button, #PanelUI-button, #unified-extensions-button, #downloads-button, .unified-extensions-item):hover,
+        :is(#back-button, #forward-button, #PanelUI-menu-button, #unified-extensions-button, #downloads-button, .unified-extensions-item, .unified-extensions-item *)[open],
+        #urlbar:not([popover-open], [focused]) :is(:hover, :is(#trust-icon-container, #notification-popup-box, .identity-box-button, .urlbar-page-action)[open])
+    ) :is(#nav-bar, #sidebar-container) { --loom-shown: 1; }
+
+    &:not([inDOMFullscreen]) #tabbrowser-tabbox:not([sidebar-panel-open]) { margin-inline: var(--loom-gap) !important; }
+    #sidebar-box { margin-inline-start: var(--loom-gap) !important; }
+
+    /* Firefox draws a collapsed sidebar's tabs as icons only: give them their titles back */
+    #tabbrowser-tabs[orient="vertical"] { --loom-expanded: 1; }
+    #pinned-tabs-container[orient="vertical"] { padding-inline: 4px !important; .tab-background { --tab-margin-inline-inner: 4px; } }
+    #pinned-drop-indicator[visible] { width: -moz-available !important; height: 70px !important; }
+    #pinned-drop-indicator-text { display: flex !important; }
+    tab-split-view-wrapper { align-self: unset !important; }
+    tab-split-view-wrapper .tab-content, .tabbrowser-tab[pinned], .tab-background { width: unset !important; }
+    .tabbrowser-tab:not([pinned]) {
+        :is(.tab-throbber, .tab-icon-pending, .tab-icon-image) { margin-inline-end: var(--tab-icon-margin-inline-end); }
+        .tab-label-container, .tab-audio-button:is([soundplaying], [muted], [activemedia-blocked]) { display: flex !important; }
+        .tab-icon-overlay { display: none; }
+        .tab-close-button {
+            position: unset !important;
+            width: var(--tab-content-button-size) !important;
+            height: var(--tab-content-button-size) !important;
+            margin-inline-end: calc(var(--tab-close-button-padding) / -2) !important;
+            padding: var(--tab-content-button-padding) !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            &:hover { background-color: var(--loom-hover) !important; }
+        }
+    }
+    .tab-group-label { font-size-adjust: unset !important; }
+    :is(#tabs-newtab-button, #vertical-tabs-newtab-button) { width: 100% !important; .toolbarbutton-text { display: flex !important; } }
+    #vertical-tabs-newtab-button { width: auto !important; }
+}
+
+/* 0 for the first frame of a state, so that the address box does not glide in from where it floated */
+@property --loom-settled { syntax: "<number>"; inherits: false; initial-value: 0; }
+@keyframes loom-settle { to { --loom-settled: 1; } }
+
+@media (prefers-reduced-motion: reduce) { :root { --loom-slide: 0s; } }
+
+:root {
+    --tab-min-height: var(--loom-box) !important;
+    --tab-margin-block: 2px !important;
+    --tab-margin-block-vertical: 2px !important;
+    --tab-margin-inline-inner: var(--loom-gap) !important;
+    --tab-margin-inline-pinned-expanded: 4px !important;
+    --tab-container-margin-inline-pinned-expanded: 4px !important;
+    --tab-background-width-pinned-expanded: 48px !important;
+    --tab-background-color-selected: color-mix(in srgb, var(--loom-accent) 10%, transparent) !important;
+    --tab-box-shadow-selected: inset 0 0 0 1px var(--loom-accent) !important;
+}
+
+#tabbrowser-tabs[orient="vertical"] {
+    --tab-icon-margin-inline-end: calc((var(--tab-min-height) - var(--icon-size)) / 2) !important;
+    --tab-padding-block-start: 0px !important;
+    --tab-padding-block-end: 0px !important;
+    width: 100%;
+    gap: 2px !important;
+    font-size: 13px;
+    &[expanded] { --loom-expanded: 1; }
+    &::after { visibility: collapse; }
+
+    /* "New Tab" stays above the tabs, over a line that meets the thread */
+    #tabbrowser-arrowscrollbox-periphery { order: -1; margin-block: 0 9px !important; }
+    :is(#tabs-newtab-button, #vertical-tabs-newtab-button)::before {
+        inset-inline: calc(-1 * var(--loom-gap)) !important;
+        border-block: none !important;
+        pointer-events: none;
+    }
+    &:not([overflow]) #tabs-newtab-button::before { inset-block: 0 -5px !important; border-block-end: 1px solid var(--loom-edge) !important; }
+    #vertical-tabs-newtab-button {
+        margin-block-start: 3px !important;
+        &::before { inset-block-start: -5px; border-block-start: 1px solid var(--loom-edge) !important; }
+    }
+    .tabbrowser-tab:nth-child(1 of :not([hidden], [pinned])) { padding-block-start: 0 !important; }
+    .tabbrowser-tab:is([muted], [soundplaying], [activemedia-blocked]) { --tab-icon-margin-inline-end: 4px !important; }
+
+    /* the current tab is tied to the thread */
+    .tabbrowser-tab[selected]:not([pinned]) { background: linear-gradient(var(--loom-accent)) no-repeat right center / var(--loom-gap) 1px !important; }
+
+    #pinned-drop-indicator { display: flex !important; margin-bottom: -2px; }
+    #pinned-drop-indicator:not([visible]) { visibility: hidden; height: 0 !important; }
+}
+scrollbox[orient="vertical"][smoothscroll="true"] { --tab-overflow-fade-start: 0px !important; --tab-overflow-fade-end: 0px !important; }
+
+#pinned-tabs-container[orient="vertical"] {
+    --tab-height-with-margin-padding: calc(var(--tab-min-height) + 2 * var(--tab-margin-block));
+    @container style(--loom-expanded: 1) { --tab-min-height: 46px; --tab-margin-block: 4px; margin-block: -1px; }
+}
+.tabbrowser-tab[pinned] .tab-background:not([selected], [multiselected]) { background-color: var(--loom-line) !important; }
+
+.tabbrowser-tab {
+    &[pending]:not([pinned]) :is(.tab-icon-stack, .tab-label-container) { opacity: 0.5; }
+    &[dragtarget]:is([small-stack], [big-stack]) { overflow: visible !important; }
+    &:not([pinned], :hover) .tab-close-button { visibility: collapse !important; }
+}
+.tab-background {
+    background-image: none !important;
+    border: none !important;
+    outline: none !important;
+    &[multiselected]:not([selected]) { --tab-background-color-selected: var(--loom-hover); --tab-box-shadow-selected: none; }
+    &[dragover-groupTarget] { background-color: color-mix(in srgb, var(--dragover-tab-group-color) 15%, transparent) !important; }
+}
+.tab-icon-image:is(:not([src]), :-moz-broken) { content: var(--loom-icon-square) !important; fill: color-mix(in srgb, currentColor 35%, transparent) !important; }
+.tab-close-button, .tab-audio-button { outline: none !important; }
+.tab-icon-overlay { outline: none !important; box-shadow: none !important; }
+.tab-context-line { opacity: 0.75; }
+#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab[usercontextid] {
+    &:not([pinned]) .tab-context-line { inset-inline: var(--loom-gap) auto !important; }
+    &[pinned] .tab-context-line { inset-block: auto var(--tab-margin-block) !important; }
+}
+
+/* two split tabs are one row */
+#tabbrowser-tabs[orient="vertical"] tab-split-view-wrapper {
+    --split-view-padding-block: 0px !important;
+    --tab-margin-inline-inner: revert !important;
+    margin-inline: var(--loom-indent, 0px) 0 !important;
+    padding: 2px var(--loom-gap) !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    @container style(--loom-expanded: 1) { grid-template-columns: 1fr 1fr !important; }
+    &::before { content: ""; position: absolute; inset: 2px var(--loom-gap); z-index: -1; }
+    &:not([hasactivetab], [multiselected]):hover::before { background-color: var(--loom-hover); }
+    &[hasactivetab]::before { background-color: var(--tab-background-color-selected); box-shadow: var(--tab-box-shadow-selected); }
+    &::after { content: ""; position: absolute; inset-inline-start: 50%; inset-block: 10px; width: 1px; background-color: var(--loom-line); pointer-events: none; }
+    .tabbrowser-tab {
+        --tab-min-height: var(--loom-box) !important;
+        --tab-collapsed-background-width: var(--loom-box) !important;
+        background: none !important;
+        @container style(--loom-expanded: 1) { overflow: clip !important; }
+    }
+    .tab-background { box-shadow: none !important; }
+    &[hasactivetab] .tab-background { background-color: transparent !important; }
+    .tab-stack { border: none !important; }
+    .tab-content { padding-inline: calc(var(--tab-padding-inline) - var(--loom-gap)) !important; }
+}
+
+/* a tab group is a folder: its colour, its name, its tabs indented */
+#tabbrowser-tabs[orient="vertical"] {
+    --tab-group-label-size: var(--tab-min-height) !important;
+    --tab-group-label-hover-inset: 0px !important;
+    @container style(--loom-expanded: 1) {
+        :is(tab-group, .tabbrowser-tab) { --loom-indent: 16px; --tab-group-line-thickness: 0; }
+    }
+    .tab-group-label-container {
+        margin: 0 !important;
+        padding: 2px var(--loom-gap) !important;
+        &::after { inset-block-start: 2px !important; }
+        &:has(.tab-group-label[dragover-groupTarget]) { background-color: color-mix(in srgb, var(--dragover-tab-group-color) 15%, transparent); }
+    }
+    .tab-group-label-hover-highlight {
+        position: relative;
+        margin-inline: 0 !important;
+        &:hover { background-color: var(--loom-hover); }
+        &::after {
+            content: url("chrome://global/skin/icons/arrow-right-12.svg");
+            position: absolute;
+            inset-inline-end: 10px;
+            fill: currentColor;
+            fill-opacity: 0.35;
+            -moz-context-properties: fill, fill-opacity;
+            pointer-events: none;
+        }
+        tab-group:not([collapsed]) &::after { transform: rotate(90deg); }
+    }
+    .tab-group-label {
+        display: flex;
+        align-items: center;
+        width: 100% !important;
+        max-width: unset !important;
+        padding-inline: 0 28px !important;
+        background: none !important;
+        color: var(--loom-fg) !important;
+        outline: none !important;
+        &::before {
+            content: var(--loom-icon-folder);
+            margin-inline: 10px;
+            fill: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
+            -moz-context-properties: fill;
+        }
+        &[aria-expanded="true"]::before { content: var(--loom-icon-folder-open); }
+    }
+    tab-group > :is(.tabbrowser-tab, tab-split-view-wrapper) { margin-inline-start: var(--loom-indent, 0px) !important; }
+}
+.tab-group-overflow-count-container { display: none !important; }
+
+.urlbar {
+    --urlbar-height: var(--loom-box) !important;
+    --urlbar-input-container-padding: 4px !important;
+    --urlbar-basic-component-size: calc(var(--urlbar-height) - 8px) !important;
+    --urlbar-icon-padding: calc((var(--urlbar-basic-component-size) - var(--icon-size)) / 2) !important;
+    --urlbar-component-gap: 0px !important;
+    --urlbar-background-border: none !important;
+}
+
+:root:not([customizing], [popup-window], [mini-window], [taskbartab]) {
+    --loom-box-x: var(--loom-gap);
+    --loom-box-y: var(--loom-row);
+    #urlbar-container { z-index: 4 !important; max-width: 0 !important; }
+
+    #urlbar:not([focused], [popover-open]) {
+        position: fixed !important;
+        left: var(--loom-box-x) !important;
+        top: var(--loom-box-y) !important;
+        width: calc(var(--loom-sidebar) - 2 * var(--loom-gap)) !important;
+        .urlbar-background { background: transparent !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--loom-edge) !important; }
+        &:hover .urlbar-background { background: var(--loom-line) !important; }
+        .urlbar-input-container { padding-inline-end: calc(32px + 28px * var(--loom-pinned)) !important; }
+        &[pageproxystate="valid"] .urlbar-input-box { margin-inline: 8px !important; }
+        &[pageproxystate="invalid"] .urlbar-input-box { mask-image: linear-gradient(to left, transparent, black 1em); }
+
+        /* it is narrow: only what warns stays, the rest shows under the pointer */
+        .urlbar-go-button, #trust-icon-container:not([open], .insecure), #tracking-protection-icon-container:not([open]),
+        #identity-box:not([pageproxystate="invalid"], .notSecure) #identity-icon-box:not([open]) { visibility: collapse !important; }
+        .urlbar-page-action:not([open], #translations-button[translationsactive], #reader-mode-button[readeractive]) { margin-inline-start: -28px !important; opacity: 0; }
+        &:hover .urlbar-page-action, :root:has(#sidebar-container:hover) & .urlbar-page-action { margin-inline-start: 0 !important; opacity: 1; }
+    }
+
+    /* its place while it floats */
+    #urlbar-container:has(> #urlbar:is([focused], [popover-open]))::before {
+        content: "Search";
+        position: fixed;
+        left: var(--loom-box-x);
+        top: var(--loom-box-y);
+        box-sizing: border-box;
+        width: calc(var(--loom-sidebar) - 2 * var(--loom-gap));
+        height: var(--loom-box);
+        padding-inline: 12px;
+        line-height: var(--loom-box);
+        font-size: 13px;
+        color: color-mix(in srgb, var(--loom-fg) 65%, transparent);
+        box-shadow: inset 0 0 0 1px var(--loom-edge);
+        pointer-events: none;
+    }
+
+    /* a launcher: a field, and its list 6px under it */
+    #urlbar:is([focused], [popover-open]) {
+        --urlbar-height: 32px !important;
+        --urlbarview-row-min-height: 40px !important;
+        position: fixed !important;
+        left: calc(50% - min(80vw, 640px) / 2) !important;
+        top: 25% !important;
+        width: min(80vw, 640px) !important;
+        z-index: 100 !important;
+        transform: none !important;
+        transition: none !important;
+        animation: none !important;
+        #urlbar-input { font-size: 14px !important; }
+        .urlbar-background, .urlbarView-background {
+            background: var(--loom-bg) !important;
+            border: none !important;
+            box-shadow: inset 0 0 0 1px var(--loom-edge), 0 3px 8px rgba(0, 0, 0, .24) !important;
+            clip-path: none !important;
+        }
+        .urlbar-background { inset: calc(-1 * var(--urlbar-background-overhang-open)) !important; }
+        &[popover-open] .urlbar-background { inset-block-end: calc(-1 * var(--urlbar-input-growth-open-block, 0px)) !important; }
+        &[popover-open] .urlbar-input-container { padding-bottom: var(--urlbar-background-overhang-open) !important; outline: none !important; }
+        &[popover-open]:is([pageproxystate="invalid"], [unifiedsearchbutton-available]) .urlbar-input-box { margin-inline-start: calc(14px - var(--urlbar-icon-padding)) !important; }
+        .urlbarView { margin-top: 6px !important; }
+        .urlbarView-background { inset-block-start: 0 !important; }
+        &[noresults] .urlbarView { visibility: hidden; }
+        &[noresults] .urlbar-background { inset-block-end: calc(-1 * var(--urlbar-background-overhang-open)) !important; }
+    }
+    #navigator-toolbox:has(#urlbar[focused]:not([popover-open])) { z-index: 100 !important; }
+
+    #identity-box, #trust-icon-container, #tracking-protection-icon-container { order: 1 !important; }
+    #translations-button-locale, #identity-icon-label, #trust-label, #urlbar-label-box, #identity-permission-box > #blocked-permissions-container, #userContext-label { display: none; }
+}
+
+.urlbarView { --urlbarview-padding: var(--loom-gap); }
+.urlbarView-row {
+    margin: calc(var(--urlbar-background-overhang-open) / 2) !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+    &[selected] {
+        background: color-mix(in srgb, var(--loom-accent) 22%, transparent) !important;
+        box-shadow: inset 0 0 0 1px var(--loom-accent) !important;
+        &, & * { color: var(--loom-fg) !important; }
+        .urlbarView-title { font-weight: 700 !important; }
+        .urlbarView-favicon { fill: var(--loom-accent) !important; }
+    }
+    &[label] { margin-block-start: 0 !important; &::before { content: none !important; } }
+    .urlbarView-title { max-width: fit-content !important; }
+    .urlbarView-url { color: currentColor !important; opacity: 0.7; }
+    .urlbarView-favicon {
+        box-sizing: content-box !important;
+        padding: 5px !important;
+        &[src^="chrome://"] { fill-opacity: 0.5; }
+        &[src="chrome://global/skin/icons/search-glass.svg"] { content: var(--loom-icon-search); }
+    }
+    &[has-url][type]:not([type="switchtab"]) .urlbarView-row-body-top {
+        display: flex !important;
+        align-items: center !important;
+        .urlbarView-row-body-top-no-wrap { max-width: fit-content !important; }
+        .urlbarView-title-separator { display: flex !important; opacity: 0.5; &::before { content: "\2013" !important; } }
+    }
+    &[type="switchtab"] {
+        .urlbarView-type-icon { display: none !important; }
+        .urlbarView-favicon { mask-image: none !important; }
+        .urlbarView-switchToTab {
+            margin-inline-start: auto !important;
+            border: none !important;
+            background: none !important;
+            font-size: 13px !important;
+            color: color-mix(in srgb, currentColor 60%, transparent);
+        }
+    }
+}
+
+.urlbar-icon, #urlbar-zoom-button, #identity-box, #trust-icon-container { color: var(--loom-fg) !important; }
+.identity-box-button { padding-inline: var(--urlbar-icon-padding) !important; }
+#userContext-icons { order: 99 !important; margin-inline: 0 !important; padding-inline: var(--urlbar-icon-padding) !important; background-color: transparent !important; }
+#urlbar-zoom-button { order: 98 !important; height: var(--urlbar-basic-component-size); margin-inline: 0 !important; animation: none !important; &:not(:hover) { background-color: transparent !important; } }
+.searchmode-switcher {
+    --button-background-color-muted: transparent !important;
+    --button-padding: var(--urlbar-icon-padding) !important;
+    --button-icon-fill: color-mix(in srgb, var(--loom-fg) 70%, transparent);
+    --space-small: 0;
+    .urlbar:not([searchmode]) & { --button-icon-content: var(--loom-icon-search) !important; }
+}
+.searchmode-switcher-content { display: none !important; }
+
+menupopup { --panel-padding: 5px 4px !important; }
+menu, menuitem, menucaption { --menuitem-padding-block: 4px; --menuitem-padding-inline: 10px; --menuitem-margin: 1px; --menuitem-text-padding-block: 0; }
+menuseparator { padding-inline: 10px !important; }
+toolbarseparator { --panel-separator-color: var(--loom-line); }
+toolbarseparator.proton-zap::before { border-image: none !important; }
+
+/* the extensions panel, a grid of icons: the names are in the tooltips */
+#unified-extensions-view {
+    width: 236px !important;
+    .panel-header, .panel-header + toolbarseparator { display: none !important; }
+    .panel-subview-body { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px !important; }
+    #unified-extensions-messages-container, #unified-extensions-empty-state { grid-column: 1 / -1; }
+    #overflowed-extensions-list, #unified-extensions-area, .unified-extensions-list { display: contents !important; }
+    .unified-extensions-item, .unified-extensions-item-action-button {
+        width: auto !important;
+        min-width: 0 !important;
+        height: 36px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        align-items: center;
+        justify-content: center !important;
+    }
+    .unified-extensions-item { background: var(--loom-line) !important; &:hover { background: var(--loom-hover) !important; } }
+    .unified-extensions-item-action-button { --uei-icon-size: 16px; background: none !important; }
+    :is(.unified-extensions-item-icon, .toolbarbutton-badge-stack, .toolbarbutton-icon) { margin: 0 !important; padding: 0 !important; }
+    :is(#unified-extensions-messages-container:not(:has(*)), .unified-extensions-item-contents, .unified-extensions-item-menu-button, unified-extensions-item-messagebar-wrapper, .unified-extensions-item .toolbarbutton-text) { display: none !important; }
+}
+#unified-extensions-manage-extensions { border: 1px solid var(--loom-line); .toolbarbutton-text { text-align: center !important; } }
+
+/* the link under the pointer */
+#statuspanel-label { margin: 0 var(--loom-gap) var(--loom-gap) !important; padding: 4px 10px !important; border: 1px solid var(--loom-edge) !important; }
+
+notification-message { background-color: var(--loom-bg) !important; border: 1px solid var(--loom-edge) !important; }
+
+/* Ctrl+F: a box over the page's corner */
+.browserContainer > findbar {
+    --findbar-height: 40px !important;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    grid-area: unset !important;
+    width: 320px;
+    padding-block: 0 !important;
+    background: var(--loom-bg) !important;
+    border: none !important;
+    outline: 1px solid var(--loom-edge) !important;
+    transition: none !important;
+    .findbar-container { flex-wrap: wrap; height: 100% !important; margin-inline-start: 0 !important; padding-inline-start: 0 !important; }
+    .findbar-closebutton { position: absolute; top: 8px; right: 8px; margin: 0 !important; padding: 4px !important; border: none !important; }
+    hbox[anonid="findbar-textbox-wrapper"] {
+        width: 100%;
+        gap: 4px;
+        padding: 8px 36px 8px 4px;
+        border-bottom: 1px solid var(--loom-line);
+        .findbar-textbox { width: 100% !important; min-height: auto !important; background: none !important; border: none !important; box-shadow: none !important; outline: none !important; }
+        toolbarbutton { margin: 0 !important; padding: 4px !important; }
+    }
+    checkbox { margin: 8px !important; }
+}
+
+:root {
+    --loom-icon-reload: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='context-fill' fill-opacity='context-fill-opacity' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 1.938a7 7 0 0 1 8.348 1.013l1.298-1.298a.5.5 0 0 1 .854.353V5.5a.5.5 0 0 1-.5.5h-3.493a.5.5 0 0 1-.354-.853l1.132-1.133a5.498 5.498 0 0 0-9.098 5.411 5.501 5.501 0 0 0 10.625 0 .75.75 0 0 1 1.45.388A7 7 0 0 1 8 15a7 7 0 0 1-6.762-5.188A7 7 0 0 1 4.5 1.938'/%3E%3C/svg%3E");
+    --loom-icon-sidebar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='context-fill' fill-opacity='context-fill-opacity' viewBox='0 0 16 16'%3E%3Cpath d='M4.25 7a.75.75 0 0 1 0 1.5h-1a.75.75 0 0 1 0-1.5zm0-2.5a.75.75 0 0 1 0 1.5h-1a.75.75 0 0 1 0-1.5z'/%3E%3Cpath d='M8 1c1.455 0 3.056.059 4.777.213l.746.072.258.04A2.76 2.76 0 0 1 16 4.024v7.95c0 1.4-1.049 2.59-2.454 2.737a53.6 53.6 0 0 1-10.323.075l-.745-.072-.26-.04A2.76 2.76 0 0 1 0 11.976v-7.95c0-1.4 1.049-2.59 2.454-2.737A54 54 0 0 1 8 1m-.5 1.503v10.99q.253.005.5.007c1.945 0 3.75-.11 5.39-.28a1.246 1.246 0 0 0 1.11-1.245v-7.95c0-.638-.49-1.18-1.133-1.248A52 52 0 0 0 7.5 2.503M6 2.539c-1.195.046-2.327.13-3.39.241A1.246 1.246 0 0 0 1.5 4.025v7.95c0 .639.49 1.18 1.133 1.248 1.18.122 2.304.197 3.367.238z'/%3E%3C/svg%3E");
+    --loom-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='context-fill' fill-opacity='context-fill-opacity' viewBox='0 0 16 16'%3E%3Cpath d='M7.625 2a5.5 5.5 0 0 1 4.382 8.821l1.648 1.649a.75.75 0 1 1-1.06 1.06l-1.649-1.648A5.5 5.5 0 1 1 7.625 2m0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8'/%3E%3C/svg%3E");
+    --loom-icon-square: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='context-fill' fill-opacity='context-fill-opacity' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='16' height='16'/%3E%3C/svg%3E");
+    --loom-icon-folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='context-fill' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' d='M13.5 2c.828 0 1.5.806 1.5 1.8v8.4c0 .994-.672 1.8-1.5 1.8h-11c-.828 0-1.5-.806-1.5-1.8V3.8C1 2.806 1.672 2 2.5 2z'/%3E%3Cpath fill-opacity='.9' d='M13.5 1A2.5 2.5 0 0 1 16 3.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5v-9A2.5 2.5 0 0 1 2.5 1z'/%3E%3Cpath fill='%23000' fill-opacity='.1' d='M13.5 1A2.5 2.5 0 0 1 16 3.5V7L9.472 9.798a2.5 2.5 0 0 1-.985.202h-.974a2.5 2.5 0 0 1-.985-.202L0 7V3.5A2.5 2.5 0 0 1 2.5 1z'/%3E%3Cpath fill='%23fff' fill-opacity='.4' d='M13.5 1A2.5 2.5 0 0 1 16 3.5V6L9.472 8.798A2.5 2.5 0 0 1 8.487 9h-.974a2.5 2.5 0 0 1-.985-.202L0 6V3.5A2.5 2.5 0 0 1 2.5 1z'/%3E%3Cpath fill='%23fff' fill-opacity='.8' d='M8 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/%3E%3C/svg%3E");
+    --loom-icon-folder-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='context-fill' viewBox='0 0 16 16'%3E%3Cpath d='M5.395 1a2 2 0 0 1 1.109.336l1.992 1.328A2 2 0 0 0 9.606 3H12.5A2.5 2.5 0 0 1 15 5.5v7a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 12.5v-9A2.5 2.5 0 0 1 3.5 1z'/%3E%3Cpath fill='%23fff' d='M12.5 4A1.5 1.5 0 0 1 14 5.5v7a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5v-7A1.5 1.5 0 0 1 3.5 4z'/%3E%3Cpath fill-opacity='.9' d='M13.734 7a2 2 0 0 1 1.985 2.248l-.446 3.563A2.5 2.5 0 0 1 12.793 15H3.207a2.5 2.5 0 0 1-2.48-2.19L.28 9.249A2 2 0 0 1 2.266 7z'/%3E%3Cpath fill='%23fff' fill-opacity='.5' d='M13.734 7a2 2 0 0 1 1.985 2.248l-.446 3.563A2.5 2.5 0 0 1 12.793 15H3.207a2.5 2.5 0 0 1-2.48-2.19L.28 9.249A2 2 0 0 1 2.266 7z'/%3E%3C/svg%3E");
+}

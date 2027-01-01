@@ -93,6 +93,46 @@ ln -sfn "$OTHER_HOME/gone" "$CONFIG"
 run_install "$FAKE_HOME" --yes --non-interactive --profile core
 [ "$STATUS" -eq 0 ] && [ ! -L "$CONFIG" ] && [ -s "$CONFIG" ] || fail "a dangling config.jsonc link should be replaced"
 pass "a dangling config.jsonc link is replaced"
+
+# Firefox: only in the full profile, which also offers to build yay
+for tool in git makepkg; do printf '#!/bin/sh\n' > "$STUB_BIN/$tool"; chmod +x "$STUB_BIN/$tool"; done
+MOZ="$FAKE_HOME/.config/mozilla/firefox"; OLD="$FAKE_HOME/.mozilla/firefox/old"
+mkdir -p "$MOZ/a b.default" "$MOZ/mine/chrome" "$OLD/chrome"
+printf '[Profile0]\nPath=a b.default\n[Profile1]\nPath=mine\n[Profile2]\nPath=gone\n' > "$MOZ/profiles.ini"
+printf '[Profile0]\nPath=old\n' > "$FAKE_HOME/.mozilla/firefox/profiles.ini"
+echo own > "$MOZ/mine/chrome/userChrome.css"; echo older > "$MOZ/mine/chrome/userChrome.css.bak"; echo own > "$MOZ/mine/user.js"
+ln -s /x/Loom/firefox/chrome/userChrome.css "$OLD/chrome/userChrome.css"
+ln -s /x/Loom/firefox/user.js "$OLD/user.js"
+firefox_files() { find "$FAKE_HOME/.mozilla" "$FAKE_HOME/.config/mozilla" -printf '%p %l\n' | sort; }
+before="$(firefox_files)"
+run_install "$FAKE_HOME" --yes --non-interactive --profile core
+run_install "$FAKE_HOME" --yes --dry-run --non-interactive --profile full
+[ "$STATUS" -eq 0 ] && [ "$(firefox_files)" = "$before" ] || fail "core and --dry-run should leave Firefox alone"
+grep -q 'dry-run.*ln -sfn .*/firefox/user.js' "$LOG" || fail "--dry-run should say what it would link"
+pass "the core profile and --dry-run leave Firefox alone"
+printf '#!/bin/sh\nexit 1\n' > "$STUB_BIN/pywalfox"; chmod +x "$STUB_BIN/pywalfox"
+printf '#!/bin/sh\ncase "$*" in *yuzufox*) exit 1 ;; esac\n' > "$STUB_BIN/yay"
+run_install "$FAKE_HOME" --yes --non-interactive --profile full
+[ "$STATUS" -eq 0 ] && grep -q 'YuzuFox was not installed' "$LOG" && grep -q 'pywalfox was not registered' "$LOG" ||
+    fail "a failed Firefox step should be reported and passed over"
+pass "failed Firefox steps are reported and the install goes on"
+for file in chrome/userChrome.css chrome/userContent.css user.js; do
+    for profile in "$MOZ/a b.default" "$OLD"; do
+        [ "$(readlink "$profile/$file")" = "$REPO_DIR/firefox/$file" ] || fail "$profile/$file is not linked"
+    done
+done
+pass "the Firefox theme is linked into every profile, over Loom's links"
+[ "$(cat "$MOZ/mine/chrome/userChrome.css.bak")" = own ] && [ "$(cat "$MOZ/mine/chrome/userChrome.css.bak.~1~")" = older ] &&
+    [ "$(cat "$MOZ/mine/user.js")" = own ] && grep -q "mine/user.js is your own" "$LOG" || fail "the user's own Firefox files should be kept"
+pass "the user's own userChrome.css and user.js are kept"
+after="$(firefox_files)"
+printf '#!/bin/sh\n' > "$STUB_BIN/pywalfox"
+run_install "$FAKE_HOME" --yes --non-interactive --profile full
+[ "$STATUS" -eq 0 ] && [ "$(firefox_files | grep -v native-messaging)" = "$after" ] || fail "a second run should change nothing"
+[ "$(readlink "$FAKE_HOME/.config/mozilla/native-messaging-hosts/pywalfox.json")" = "$FAKE_HOME/.mozilla/native-messaging-hosts/pywalfox.json" ] ||
+    fail "pywalfox's host is not linked"
+pass "a second run changes nothing, and pywalfox's host is linked"
+
 printf '#!/bin/sh\ncase "$*" in *enable*) exit 1 ;; esac\n' > "$STUB_BIN/sudo"
 printf '#!/bin/sh\n[ "$1" != is-enabled ]\n' > "$STUB_BIN/systemctl"
 run_install "$FAKE_HOME" --yes --non-interactive --profile core
