@@ -43,6 +43,7 @@ PATH="$STUB_BIN:$PATH"; export PATH
 export DBUS_SESSION_BUS_ADDRESS=unused
 export RINGO_APPS_DIR="$STUB_BIN"
 : > "$STUB_BIN/mpv.desktop"
+: > "$STUB_BIN/feh.desktop"
 
 # install.sh downloads the Maple Mono NF font from the GitHub API. This stub
 # keeps the test offline and makes the font step take its "no download
@@ -80,8 +81,8 @@ grep -q 'gtk-theme Ringo$' "$CALLS" && grep -q 'icon-theme Reversal-Ringo$' "$CA
 pass "the GTK, icon and cursor themes are set"
 [ "$(grep -c '^xfconf-query -c thunar' "$CALLS")" -eq 5 ] || fail "Thunar should get five settings"
 pass "Thunar gets its look"
-grep -q '^xdg-mime default mpv.desktop video/mp4 ' "$CALLS" && ! grep -q FileRoller "$CALLS" || fail "only installed apps should become defaults"
-pass "mpv opens video and music, and an app that is not installed is skipped"
+grep -q '^xdg-mime default mpv.desktop video/mp4 ' "$CALLS" && grep -q '^xdg-mime default feh.desktop image/png ' "$CALLS" && ! grep -q FileRoller "$CALLS" || fail "only installed apps should become defaults"
+pass "mpv opens video and music, feh pictures, and an app that is not installed is skipped"
 [ ! -e "$FAKE_HOME/Pictures/Wallpapers" ] && ! grep -qi wallpapers "$LOG" || fail "the wallpaper folder is the user's"
 pass "no wallpaper folder is made or mentioned"
 grep -q 'Bibata-Modern-Amber was not downloaded' "$LOG" && [ -z "$(ls "$FAKE_HOME/.local/share/icons")" ] || fail "a failed cursor download should be reported and leave nothing"

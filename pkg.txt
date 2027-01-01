@@ -49,6 +49,7 @@ tesseract-data-eng
 tesseract-data-vie
 yt-dlp
 mpv
+feh
 croc
 zenity
 imagemagick
