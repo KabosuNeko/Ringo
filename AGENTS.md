@@ -82,8 +82,9 @@ QML files need no build step, but **a newly added QML file must be stowed** (`st
 - 2-space indent, PascalCase components, one component per file.
 - Colours, fonts and sizes come from `Theme.*` and `Config.*` (`Theme.font*`, `Theme.radius*`, `Theme.motion*`); no new hardcoded values (the recording dot is the one deliberate exception).
 - Animations: `Behavior on <prop> { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }`. Never leave an infinite animation running in an invisible item — it repaints the scene forever.
-- Overlays (launcher, clipboard, power menu, keybinds, …) are hosted in an `OverlaySlot` inside `shell.qml`, gated by `blocked:` on higher-priority surfaces, and closed from `closeOverlays()`.
-- A panel takes `shown` + `onCloseRequested`, so the host stays in charge of state.
+- Overlays (launcher, clipboard, power menu, keybinds, …) are hosted in an `OverlaySlot` inside `shell.qml`, which loads the panel while it is on screen, focuses it and hides it under a popup, an OSD or the password prompt. `box.panel` names the one in view (its IPC target, or `""`): `root.toggle(name)`, `root.hide(name)`, `root.closeOverlays()`.
+- A panel starts from `Component.onCompleted` and asks to go with `closeRequested()`; the host stays in charge of state. Its first field has `focus: true`.
+- A setting is read as `Config.s.<key>` and written with `Config.set()`.
 - Paths from `config.jsonc` may start with `~/` — expand them (`WallpaperController.expand()`).
 
 **IPC and keybinds**
