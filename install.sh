@@ -167,6 +167,16 @@ else
     echo ":: Skipping package installation."
 fi
 
+# asusd has no [Install] section: its udev rule starts it at every boot
+if [ "$PROFILE" = full ] && grep -qi asus "${RINGO_DMI_DIR:-/sys/class/dmi/id}/sys_vendor" 2>/dev/null &&
+    ask "===> ASUS laptop: install asusctl (keyboard lights, fan curves, a charge limit that stays)?"; then
+    if run yay -S --needed --noconfirm asusctl && run sudo systemctl start asusd.service; then
+        report ":: asusctl installed: asusctl --help"
+    else
+        echo "!!! asusctl was not set up; the rest goes on." >&2
+    fi
+fi
+
 run mkdir -p "$HOME/Pictures/Screenshots"
 
 if ask "===> Deploy dotfiles via GNU Stow (symlinks)?"; then

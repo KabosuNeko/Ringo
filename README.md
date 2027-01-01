@@ -130,7 +130,7 @@ git clone https://github.com/KabosuNeko/Ringo.git ~/Ringo
 cd ~/Ringo && ./install.sh
 ```
 
-`install.sh` asks before each step: yay, the packages in [`pkg.txt`](pkg.txt), the dotfiles via GNU Stow, the GTK theme,
+`install.sh` asks before each step: yay, the packages in [`pkg.txt`](pkg.txt), `asusctl` on an ASUS laptop, the dotfiles via GNU Stow, the GTK theme,
 the Bibata cursor, Maple Mono NF, Thunar's look, default apps, Firefox, system services (NetworkManager, Bluetooth, the [ly](https://github.com/fairyglade/ly) login screen) and
 building `~/.local/bin/qs`, the command that runs the shell. If a file of yours is in the way, it names every conflict and
 stops before linking anything.

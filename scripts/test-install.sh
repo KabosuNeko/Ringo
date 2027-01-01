@@ -41,7 +41,7 @@ for tool in gsettings xfconf-query xdg-mime; do
 done
 PATH="$STUB_BIN:$PATH"; export PATH
 export DBUS_SESSION_BUS_ADDRESS=unused
-export RINGO_APPS_DIR="$STUB_BIN"
+export RINGO_APPS_DIR="$STUB_BIN" RINGO_DMI_DIR="$STUB_BIN"
 : > "$STUB_BIN/mpv.desktop"
 : > "$STUB_BIN/feh.desktop"
 
@@ -165,6 +165,19 @@ pass "no font files written when the download fails"
 run_install "$OTHER_HOME" --dry-run --non-interactive --profile core
 [ "$STATUS" -eq 0 ] || fail "--dry-run should exit 0 (status $STATUS)"
 pass "--dry-run --non-interactive --profile core exits 0"
+
+run_install "$OTHER_HOME" --yes --dry-run --non-interactive --profile full
+! grep -q asusctl "$LOG" || fail "asusctl is for ASUS laptops only"
+echo "ASUSTeK COMPUTER INC." > "$STUB_BIN/sys_vendor"
+run_install "$OTHER_HOME" --yes --dry-run --non-interactive --profile core
+! grep -q asusctl "$LOG" || fail "the core profile skips asusctl"
+run_install "$OTHER_HOME" --yes --dry-run --non-interactive --profile full
+[ "$STATUS" -eq 0 ] && grep -q 'yay -S --needed --noconfirm asusctl' "$LOG" || fail "an ASUS laptop should be offered asusctl"
+pass "asusctl is offered on an ASUS laptop, in the full profile"
+printf '#!/bin/sh\ncase "$*" in *asusctl*) exit 1 ;; esac\n' > "$STUB_BIN/yay"; printf '#!/bin/sh\n' > "$STUB_BIN/sudo"
+run_install "$FAKE_HOME" --yes --non-interactive --profile full
+grep -q 'asusctl was not set up' "$LOG" && grep -q 'Firefox theme linked' "$LOG" || fail "a failed asusctl should be reported and passed over"
+pass "a failed asusctl is reported and the install goes on"
 
 # the real $HOME was never touched by any of the above.
 [ "$(stamp "$REAL_CONFIG")" = "$real_before" ] || fail "real \$HOME config.jsonc changed"
