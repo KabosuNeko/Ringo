@@ -9,7 +9,7 @@ REPO_DIR=$(cd -- "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
-for f in markup.js calc.js battery.js media.js outputs.js weather.js system.js nmcli.js WiredVpnModel.qml; do
+for f in markup.js calc.js battery.js media.js outputs.js weather.js system.js nmcli.js palette.js WiredVpnModel.qml; do
     cp "$REPO_DIR/home/.config/ringo-shell/$f" "$TMP/"
 done
 
@@ -24,6 +24,7 @@ import "outputs.js" as Outputs
 import "weather.js" as Weather
 import "system.js" as System
 import "nmcli.js" as Nm
+import "palette.js" as Palette
 
 ShellRoot {
   WiredVpnModel { id: wired }
@@ -100,6 +101,20 @@ ShellRoot {
     eq("weather rain icon", Weather.parse(wttr, "metric").iconColor, "#4a9de8")
     eq("weather error page", Weather.parse("Sorry, we are over quota", "metric"), null)
     eq("weather other json", Weather.parse("{}", "metric"), null)
+
+    // what Loom's palette.js makes of the same colours
+    const wal = "#161009 #4F5532 #3D4944 #495651 #55676A #616960 #6A7B86 #c4c3c1 #6c6359 #4F5532 #3D4944 #495651 #55676A #F1F2FF #808080 #c4c3c1".split(" ")
+    const json = colors => JSON.stringify({ wallpaper: "None", special: { background: colors[0] }, colors: Object.assign({}, ...colors.map((c, i) => ({ ["color" + i]: c }))) })
+    const scheme = (...args) => Palette.scheme(json(wal), "/a.png", ...args)
+    eq("lifted palette", Object.values(scheme(false, "").colors).join(" "), "#161009 #aab37f #90a29b #91a19b #8ea1a4 #959e94 #8d9ca5 #c4c3c1 #6c6359 #c0c69f #acb9b4 #acb9b4 #aab9bb #b3b8ff #b3b3b3 #c4c3c1")
+    eq("the picture is recorded", scheme(false, "").wallpaper, "/a.png")
+    eq("accent from the palette", scheme(false, "").special.accent, "#aab37f")
+    eq("own accent", scheme(false, "#ABCDEF").special.accent, "#ABCDEF")
+    eq("a theme keeps its colours", Object.values(scheme(true, "").colors).join(" "), wal.join(" "))
+    eq("folder shades", Palette.folderShades("#c18a74").join(" "), "#ffc841 #e4c2b4 #f5aa1e #d7a38e #f08705 #c98469")
+    let refused = false
+    try { Palette.scheme(json(wal.slice(1)), "", false, "") } catch (e) { refused = true }
+    eq("15 colours are refused", refused, true)
 
     eq("rate", System.rate(1536), "1.5 KB/s")
     eq("uptime", System.uptime(90061), "1d 1h")

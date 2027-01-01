@@ -30,6 +30,7 @@ assert(!/undefined|null|NaN/.test(all), all)
 assert.equal(all.match(/^(input|layout|cursor|binds) /gm).length, 4) // niri refuses a second one
 assert(all.includes('active-color "#abcdef"') && all.includes("position x=-1080 y=0") && all.includes('output "DP-2" {\n    off\n}'))
 assert(all.includes('app-id="^org\\\\.gnome\\\\.x$"'))
+assert(config({ accentColor: "#abcdef" }).includes('tab-indicator {\n        active-color "#abcdef"'))
 // quotes cannot leave the string
 assert(config({ kbOptions: 'a" } evil "' }).includes('options "a\\" } evil \\""'))
 

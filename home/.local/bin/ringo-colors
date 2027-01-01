@@ -1,0 +1,95 @@
+#!/bin/sh
+# The palette outside the shell, for WallpaperController.qml:
+#   ringo-colors scan <picture> [<wal theme>]        pywal16's colors.json for it, on stdout
+#   ringo-colors apply <colors.json> [<from> <to>]...  hands those colours to every app; the pairs recolour the folder icons
+set -u
+cache="$HOME/.cache/ringo-shell"
+mkdir -p "$cache"
+
+# In a cache of its own: pywal renders every template, and apps must not see the colours before the shell lifts them.
+scan() {
+    [ -f "$1" ] || { echo "wallpaper not found: $1" >&2; exit 66; }
+    export PYWAL_CACHE_DIR="$cache/scan"
+    if [ -z "${2:-}" ]; then
+        wal -i "$1" -n -s -t -e -q >&2 || exit
+    else
+        # a light theme is only found with -l
+        wal -f "$2" -n -s -t -e -q >/dev/null 2>&1 || wal -l -f "$2" -n -s -t -e -q >&2 || exit
+    fi
+    cat "$PYWAL_CACHE_DIR/colors.json"
+}
+
+# Reversal with its folders in the accent; without Reversal the theme is only its index, which hands every icon on.
+folders() {
+    from=${RINGO_FOLDER_ICONS:-/usr/share/icons/Reversal/places/scalable}
+    t="$HOME/.local/share/icons/Reversal-Ringo"
+    shades="$*"
+    [ -d "$from" ] || shades=none
+    [ "$(cat "$t/shades" 2>/dev/null)" = "$shades" ] && return
+    edits=
+    while [ $# -ge 2 ]; do edits="$edits;s/$1/$2/gi"; shift 2; done
+    rm -rf "$t/scalable"
+    mkdir -p "$t/scalable/places"
+    for f in "$from"/*.svg; do
+        [ ! -e "$f" ] || sed "${edits#;}" "$f" > "$t/scalable/places/${f##*/}"
+    done
+    cat > "$t/index.theme" <<'INDEX'
+[Icon Theme]
+Name=Reversal-Ringo
+Comment=Reversal with folders in the wallpaper colours
+Inherits=Reversal-dark,Reversal,Adwaita,hicolor
+Directories=scalable/places
+
+[scalable/places]
+Context=Places
+Size=128
+MinSize=8
+MaxSize=512
+Type=Scalable
+INDEX
+    echo "$shades" > "$t/shades"
+}
+
+# GTK reads a theme again only when its name changes: two names for one theme. Another theme the user picked stays.
+switch_gtk() { # <gsettings key> <folder in ~/.local/share> <theme>
+    ln -sfn "$3" "$HOME/.local/share/$2/$3-b"
+    case $(gsettings get org.gnome.desktop.interface "$1" 2>/dev/null) in
+        "'$3'") gsettings set org.gnome.desktop.interface "$1" "$3-b" ;;
+        "'$3-b'") gsettings set org.gnome.desktop.interface "$1" "$3" ;;
+    esac
+}
+
+apply() {
+    # a shell reload must not stop wal halfway through a file
+    trap '' TERM
+    printf '%s\n' "$1" > "$cache/colors.json"
+    shift
+    # this also recolours the open terminals, through their escape sequences; it has none for a selection in the accent
+    wal -f "$cache/colors.json" -n -t -e -q >&2 || exit
+    accent=$(jq -r .special.accent "$cache/colors.json") background=$(jq -r .special.background "$cache/colors.json")
+    for tty in /dev/pts/[0-9]*; do
+        [ ! -w "$tty" ] || printf '\033]17;%s\033\\\033]19;%s\033\\' "$accent" "$background" > "$tty"
+    done
+
+    # universal variables reach every open fish
+    ! command -v fish >/dev/null || fish -c 'string replace "set " "set -U " < ~/.cache/wal/colors.fish | source'
+
+    # apps that read a theme only from their own folder; copied, as Equicord watches that folder and not a link's target
+    for theme in Equicord/themes/pywal-vencord.theme.css btop/themes/btopwal.theme; do
+        dir="$HOME/.config/${theme%/*}"
+        [ ! -d "${dir%/*}" ] || { mkdir -p "$dir" && cp --remove-destination "$HOME/.cache/wal/${theme##*/}" "$dir/"; }
+    done
+
+    # qt6ct watches its folder: open Qt apps read their colours again
+    : > "$HOME/.config/qt6ct/.reload"; rm -f "$HOME/.config/qt6ct/.reload"
+
+    mkdir -p "$HOME/.local/share/themes"
+    folders "$@"
+    switch_gtk gtk-theme themes Ringo
+    switch_gtk icon-theme icons Reversal-Ringo
+}
+
+case ${1:-} in
+    scan | apply) "$@" ;;
+    *) sed -n '2,4s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

@@ -2,8 +2,9 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "palette.js" as Palette
 
-// Which wallpaper is shown and how: runs wal for the palette, then hands the
+// Which wallpaper is shown and how: runs ringo-colors for the palette, then hands the
 // image to Wallpaper.qml, Backdrop.qml and LockScreen.qml.
 Singleton {
   id: root
@@ -18,7 +19,7 @@ Singleton {
     return modes.includes(saved) ? saved : "fill"
   }
   property string error: ""
-  readonly property bool busy: pipeline.running
+  readonly property bool busy: scan.running || hand.running
 
   property bool slideshowEnabled: StateStore.get("wallpaper.slideshow", false) === true
   property int slideshowIntervalMinutes: 30
@@ -55,7 +56,7 @@ Singleton {
   function start(): void {
     let saved = ""
     try { saved = JSON.parse(colors.text()).wallpaper || "" } catch (e) {}
-    // a fixed theme leaves "None" there
+    // pywal itself leaves "None" there for a fixed theme
     if (saved === "" || saved === "None") saved = StateStore.get("wallpaper.path", "")
     if (saved === "") {
       error = "no wallpaper recorded in " + colorsPath
@@ -67,15 +68,22 @@ Singleton {
 
   readonly property string theme: Config.s.theme
   onThemeChanged: if (path !== "") apply(path)
+  Connections {
+    target: Theme
+    function onOwnAccentChanged() { if (root.path !== "") root.apply(root.path) }
+  }
 
   function apply(path: string): void {
-    if (busy) {
+    // not `busy`: that binding is still false when a second change comes in the same turn
+    if (scan.running || hand.running) {
       pendingPath = path
       return
     }
     error = ""
-    pipeline.target = path.startsWith("file://") ? decodeURIComponent(path.slice(7)) : expand(path)
-    pipeline.running = true
+    scan.target = path.startsWith("file://") ? decodeURIComponent(path.slice(7)) : expand(path)
+    scan.theme = theme
+    // not a binding: one on root.theme still holds the old theme while onThemeChanged runs
+    scan.exec([tool, "scan", scan.target, scan.theme])
   }
 
   function reload(): void {
@@ -98,34 +106,49 @@ Singleton {
     printErrors: false
   }
 
+  readonly property string tool: home + "/.local/bin/ringo-colors"
+
+  // pywal's colours for the picture, lifted here, then handed to every app
   Process {
-    id: pipeline
+    id: scan
     property string target: ""
-    // TERM is ignored so a shell reload cannot kill wal between truncating
-    // colors.json and writing it: start() reads the wallpaper back from there.
-    // foot re-reads its colours on USR1.
-    command: ["sh", "-c", `
-      [ -f "$1" ] || { echo "wallpaper not found: $1"; exit 66; }
-      trap '' TERM
-      if [ "$2" ]; then wal --theme "$2" -q -n -e 2>&1; else wal -i "$1" -q -n -e 2>&1; fi || exit
-      pkill -USR1 foot
-      exit 0`, "sh", target, root.theme]
-    stdout: StdioCollector { id: walOutput }
+    property string theme: ""
+    stdout: StdioCollector { id: scanned }
+    stderr: StdioCollector { id: scanError }
     onExited: code => {
-      const output = walOutput.text.trim().slice(-400)
+      const said = scanError.text.trim().slice(-400)
       if (code === 66) {
-        root.error = output
-      } else {
-        if (code !== 0) root.error = `wal ${root.theme || target} failed (exit code ${code}): ${output || "(no output)"}`
-        root.path = target
-        StateStore.set("wallpaper.path", target)
+        root.error = said
+        root.applyPending()
+        return
       }
-      if (root.pendingPath !== "") {
-        const next = root.pendingPath
-        root.pendingPath = ""
-        Qt.callLater(root.apply, next)
+      root.path = target
+      StateStore.set("wallpaper.path", target)
+      try {
+        if (code !== 0) throw new Error(said || "exit code " + code)
+        const scheme = Palette.scheme(scanned.text, target, theme !== "", Theme.ownAccent)
+        hand.exec([root.tool, "apply", JSON.stringify(scheme, null, 2)].concat(Palette.folderShades(scheme.special.accent)))
+      } catch (e) {
+        root.error = `no colours from ${theme || target}: ${e.message}`
+        root.applyPending()
       }
     }
+  }
+
+  Process {
+    id: hand
+    stderr: StdioCollector { id: handError }
+    onExited: code => {
+      if (code !== 0) root.error = "colours not applied: " + (handError.text.trim().slice(-400) || "exit code " + code)
+      root.applyPending()
+    }
+  }
+
+  function applyPending(): void {
+    if (pendingPath === "") return
+    const next = pendingPath
+    pendingPath = ""
+    Qt.callLater(apply, next)
   }
 
   Timer {

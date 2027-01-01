@@ -39,7 +39,7 @@ Singleton {
   }
 
   readonly property string text: Niri.config(Config.s, Config.saved,
-    { outputs: outputs, appOpacity: appOpacity, accent: String(Theme.accent).slice(0, 7) })
+    { outputs: outputs, appOpacity: appOpacity, accent: String(Theme.walAccent) })
   onTextChanged: settle.restart()
 
   Timer { id: settle; interval: 500; running: true; onTriggered: if (!writer.running) writer.write() }

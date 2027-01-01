@@ -32,6 +32,9 @@ jobs:
       - name: Shell restarts and clipboard pause
         run: sh scripts/test-session-scripts.sh
 
+      - name: Colours for every app
+        run: sh scripts/test-colors.sh
+
       - name: Tmux sessions
         run: sh scripts/test-tmux-session.sh
 

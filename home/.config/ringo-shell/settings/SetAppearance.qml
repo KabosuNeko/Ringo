@@ -13,7 +13,8 @@ ColumnLayout {
   Process {
     running: true
     command: ["wal", "--theme"]
-    stdout: StdioCollector { onStreamFinished: page.colourThemes = [...new Set(text.split("\n").filter(l => l.startsWith(" - ")).map(l => l.slice(3).trim()))].sort() }
+    // "name (last used)", "random (select a random dark theme)"
+    stdout: StdioCollector { onStreamFinished: page.colourThemes = [...new Set(text.split("\n").filter(l => l.startsWith(" - ")).map(l => l.slice(3).replace(/ \(.*\)$/, "").trim()))].sort() }
   }
   spacing: 10
 
@@ -28,7 +29,8 @@ ColumnLayout {
       onStreamFinished: {
         const found = { icons: [], cursors: [] }
         for (const [kind, name] of text.split("\n").map(l => l.split("\t")))
-          if (name && name !== "default" && !found[kind].includes(name)) found[kind].push(name)
+          // the second name of ringo-colors' theme
+          if (name && name !== "default" && name !== "Reversal-Ringo-b" && !found[kind].includes(name)) found[kind].push(name)
         page.themes = { icons: found.icons.sort(), cursors: found.cursors.sort() }
       }
     }
@@ -79,7 +81,7 @@ ColumnLayout {
   }
   Setting {
     label: "Colours"
-    hint: "Of the shell, the terminal and the borders"
+    hint: "Of the shell and every app that follows it"
     Select {
       options: [{ value: "", label: "From the wallpaper" }].concat(page.colourThemes.map(t => ({ value: t, label: t })))
       current: page.s.theme
@@ -88,7 +90,7 @@ ColumnLayout {
   }
   Setting {
     label: "Accent"
-    hint: "The shell's; Auto takes it from the colours"
+    hint: "Auto takes it from the colours"
     ColorPick { value: page.s.accentColor; choices: [{ value: "", label: "Auto" }]; onPicked: v => Config.set("accentColor", v) }
   }
 

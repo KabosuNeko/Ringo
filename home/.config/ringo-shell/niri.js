@@ -41,6 +41,7 @@ function config(s, saved, extra) {
         layout.push(block("border", s.borderWidth === 0 ? ["off"]
             : ["on", "width " + s.borderWidth, "active-color " + str(s.borderColor === "accent" ? extra.accent : s.borderColor), 'inactive-color "#00000000"']))
     if (has("shadows")) layout.push(block("shadow", [s.shadows ? "on" : "off"]))
+    if (s.accentColor) layout.push(block("tab-indicator", ["active-color " + str(extra.accent)]))
     out.push(block("layout", layout))
 
     const rule = (match, ...lines) => out.push(block("window-rule", (match ? ["match " + match] : []).concat(lines)))
