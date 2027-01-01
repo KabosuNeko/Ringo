@@ -299,7 +299,8 @@ ringo-shell call lock lock
 
 [niri](https://github.com/YaLTeR/niri); [Quickshell](https://quickshell.org) and its fork
 [dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime), which takes the same QML and uses much less memory;
-[pywal16](https://github.com/eylles/pywal16) for the colours; Gruvbox for the GTK and icon themes. On X11 instead?
+[pywal16](https://github.com/eylles/pywal16) for the colours; [Reversal](https://github.com/yeyushengfan258/Reversal-icon-theme) for the icons and
+[Bibata](https://github.com/ful1e5/Bibata_Cursor) for the cursor. On X11 instead?
 [Loom](https://github.com/KabosuNeko/Loom) is the same idea on dwm.
 
 ## Hacking

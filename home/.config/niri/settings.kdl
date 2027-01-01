@@ -11,7 +11,7 @@ overview {
 }
 
 cursor {
-    xcursor-theme "Adwaita"
+    xcursor-theme "Bibata-Modern-Amber"
     xcursor-size 24
     hide-when-typing
 }

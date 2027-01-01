@@ -238,15 +238,33 @@ if ! command -v fish > /dev/null 2>&1; then
     fi
 fi
 
+# an icon or cursor theme chosen in Settings stays
+picked() {
+    grep -Eqs "^[[:space:]]*\"$1\"[[:space:]]*:[[:space:]]*\"[^\"]" "$HOME/.config/ringo-shell/config.jsonc"
+}
+
 if command -v gsettings > /dev/null 2>&1; then
     if ask "===> Apply GTK theme settings?"; then
         run gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
-        run gsettings set org.gnome.desktop.interface gtk-theme "Gruvbox-Orange-Dark"
-        run gsettings set org.gnome.desktop.interface icon-theme "Gruvbox-Plus-Dark"
-        run gsettings set org.gnome.desktop.interface cursor-theme "Adwaita"
+        run gsettings set org.gnome.desktop.interface gtk-theme "Ringo"
+        picked iconTheme || run gsettings set org.gnome.desktop.interface icon-theme "Reversal-Ringo"
+        picked cursorTheme || run gsettings set org.gnome.desktop.interface cursor-theme "Bibata-Modern-Amber"
         run gsettings set org.gnome.desktop.interface font-name "Maple Mono NF 16"
         run gsettings set org.gnome.desktop.interface monospace-font-name "Maple Mono NF 16"
         report ":: GTK settings applied."
+    fi
+fi
+
+# Bibata-Modern-Amber alone: the bibata-cursor-theme package carries every variant, 320 MB.
+CURSOR_DIR="$HOME/.local/share/icons/Bibata-Modern-Amber"
+if [ -d "$CURSOR_DIR" ]; then
+    echo ":: Bibata-Modern-Amber already installed in $CURSOR_DIR."
+elif ask "===> Install the Bibata-Modern-Amber cursor (2 MB download)?"; then
+    if run mkdir -p "${CURSOR_DIR%/*}" && run sh -c 'archive=$(mktemp) && curl -fsSL "$1" -o "$archive" && tar -xJf "$archive" -C "$2" Bibata-Modern-Amber; status=$?; rm -f "$archive"; exit $status' sh \
+        https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Amber.tar.xz "${CURSOR_DIR%/*}"; then
+        report ":: Bibata-Modern-Amber installed in $CURSOR_DIR."
+    else
+        echo "XXX [ERROR] Bibata-Modern-Amber was not downloaded: the cursor falls back to the default. Run this again later." >&2
     fi
 fi
 

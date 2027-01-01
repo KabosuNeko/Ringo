@@ -33,9 +33,7 @@ xdg-desktop-portal-gtk
 xdg-desktop-portal-gnome
 xdg-utils
 qt6-wayland
-gruvbox-gtk-theme-git
-gruvbox-plus-icon-theme
-adwaita-cursors
+reversal-icon-theme-git
 python-pywal16
 niri
 xwayland-satellite

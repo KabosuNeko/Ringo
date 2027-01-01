@@ -1,0 +1,2 @@
+/* GTK4 asks for the variant alone when dark is preferred, and for this file otherwise */
+@import url("gtk-dark.css");

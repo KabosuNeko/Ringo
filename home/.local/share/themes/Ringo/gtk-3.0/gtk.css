@@ -1,0 +1,175 @@
+/* A GTK3 theme, not ~/.config/gtk-3.0/gtk.css: GTK reads that file once per app, a theme again whenever
+   ringo-colors switches its name (Ringo, Ringo-b), so open apps take new colours. Paths are relative to this file */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+@import url("../../../../../.cache/wal/gtk-colors");
+/* the names Firefox reads for AccentColor; it takes the darker of the two unless the text is pure black or white */
+@define-color accent_bg_color @accent_color;
+@define-color accent_fg_color #000000;
+
+/* Thunar: square, flat, the accent only on what is picked.
+   Text on the accent is the background colour, so it stays readable on light and dark accents. */
+
+/* :backdrop too: Wayland tells GTK which window has no focus, and Adwaita paints that one grey */
+.thunar,
+.thunar:backdrop {
+    background-color: @wal_base;
+}
+
+.thunar .view {
+    background-color: transparent;
+    color: @wal_fg;
+}
+
+.thunar headerbar,
+.thunar toolbar {
+    background-color: transparent;
+    padding: 8px 10px;
+    border-bottom: 1px solid alpha(@wal_fg, 0.06);
+}
+
+.thunar toolbar button {
+    border-radius: 0;
+    padding: 6px 10px;
+    margin: 0 2px;
+    background: none;
+    color: @wal_fg;
+    border: none;
+    box-shadow: none;
+}
+
+.thunar toolbar button:hover {
+    background-color: alpha(@wal_fg, 0.1);
+}
+
+.thunar toolbar button:checked,
+.thunar toolbar button:active,
+.thunar .path-bar-button:checked {
+    background-color: @accent_color;
+    background-image: none;
+    color: @wal_base;
+}
+
+.thunar toolbar entry {
+    border-radius: 0;
+    border: 1px solid alpha(@wal_fg, 0.08);
+    background-color: alpha(@wal_fg, 0.05);
+    box-shadow: none;
+}
+
+.thunar toolbar entry:focus {
+    border-color: @accent_color;
+}
+
+.thunar .sidebar {
+    background-color: transparent;
+    padding: 8px 10px;
+    border-right: 1px solid alpha(@wal_fg, 0.06);
+}
+
+/* tree rows take no min-height or padding in GTK 3: these style properties space them */
+.thunar .sidebar treeview {
+    background-color: transparent;
+    -GtkTreeView-vertical-separator: 18px;
+    -GtkTreeView-horizontal-separator: 12px;
+}
+
+/* the focus ring in the accent; it also makes these views redraw on a new accent: GTK redraws a view only when
+   its own style changes, and a selected row's colour belongs to the row */
+.thunar treeview,
+.thunar iconview {
+    outline-color: @accent_color;
+}
+
+.thunar .sidebar treeview row:hover {
+    background-color: alpha(@wal_fg, 0.08);
+}
+
+.thunar .sidebar treeview row:selected {
+    background-color: @accent_color;
+    color: @wal_base;
+}
+
+.thunar .view:selected,
+.thunar .cell:selected,
+.thunar iconview:selected {
+    background-color: @accent_color;
+    color: @wal_base;
+    border-radius: 0;
+}
+
+/* the icon view draws each item as a .cell: Adwaita rounds it */
+.thunar .cell,
+.thunar .cell:selected {
+    border-radius: 0;
+}
+
+.thunar notebook > header {
+    background-color: transparent;
+    padding: 6px 6px 0;
+    border: none;
+}
+
+.thunar notebook > header > tabs {
+    background-color: transparent;
+}
+
+.thunar notebook > header > tabs > tab {
+    padding: 6px 14px;
+    border-radius: 0;
+    background-color: alpha(@wal_fg, 0.05);
+    margin: 0 2px;
+    color: alpha(@wal_fg, 0.6);
+    border: none;
+}
+
+.thunar notebook > header > tabs > tab:hover {
+    background-color: alpha(@wal_fg, 0.1);
+    color: @wal_fg;
+}
+
+.thunar notebook > header > tabs > tab:checked {
+    background-color: @accent_color;
+    color: @wal_base;
+}
+
+.thunar statusbar {
+    background-color: transparent;
+    padding: 4px 12px;
+    border-top: 1px solid alpha(@wal_fg, 0.06);
+    color: alpha(@wal_fg, 0.5);
+}
+
+.thunar paned,
+.thunar paned separator,
+.thunar separator,
+.thunar notebook,
+.thunar notebook stack {
+    border-style: none;
+    background-color: transparent;
+}
+
+menu,
+.popup {
+    background-color: @wal_base;
+    border: 1px solid alpha(@wal_fg, 0.12);
+    border-radius: 0;
+    padding: 4px;
+    box-shadow: none;
+}
+
+menu menuitem {
+    border-radius: 0;
+    padding: 6px 12px;
+    color: @wal_fg;
+}
+
+menu menuitem:hover {
+    background-color: @accent_color;
+    color: @wal_base;
+}
+
+menu separator {
+    background-color: alpha(@wal_fg, 0.08);
+    margin: 4px 8px;
+    min-height: 1px;
+}

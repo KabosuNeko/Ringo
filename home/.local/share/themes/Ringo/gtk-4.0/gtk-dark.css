@@ -1,0 +1,3 @@
+/* A theme, not ~/.config/gtk-4.0/gtk.css, for the same reason as gtk-3.0 */
+@import url("resource:///org/gtk/libgtk/theme/Default/Default-dark.css");
+@import url("../../../../../.cache/wal/gtk4-rules");

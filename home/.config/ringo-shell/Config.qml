@@ -47,7 +47,7 @@ Singleton {
     property string accentColor: "" // "" follows the wallpaper
     property string theme: "" // one of `wal --theme`; "" follows the wallpaper
     property string iconTheme: ""
-    property string cursorTheme: "Adwaita"
+    property string cursorTheme: "Bibata-Modern-Amber"
     property int cursorSize: 24
     property bool barDate: true
     property bool barWeather: true
