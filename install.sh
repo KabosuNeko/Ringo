@@ -10,8 +10,8 @@ Ringo installer for Arch Linux (Niri + Wayland only).
 
 Without flags it asks before every step: installs the yay AUR helper, the
 packages listed in pkg.txt, deploys the dotfiles with GNU Stow, downloads the
-Maple Mono NF font, applies GTK settings, enables the system services and
-builds qs, the command that runs the shell.
+Maple Mono NF font and the Bibata cursor, applies GTK and Thunar settings,
+enables the system services and builds qs, the command that runs the shell.
 
 Flags:
   --help                Print this help and exit.
@@ -374,6 +374,24 @@ fi
 if command -v xdg-mime > /dev/null 2>&1 && command -v thunar > /dev/null 2>&1; then
     run xdg-mime default thunar.desktop inode/directory
     report ":: Default file manager: thunar"
+fi
+
+# The menu is still behind the ... button. xfconf needs a session bus, which an install from a tty does not have.
+if command -v thunar > /dev/null 2>&1 && command -v xfconf-query > /dev/null 2>&1 &&
+    ask "===> Set Thunar to Ringo's look (no menu bar or status bar, the path as buttons, plain sidebar icons)?"; then
+    bus=""
+    [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || bus="dbus-run-session --"
+    # shellcheck disable=SC2086 # no bus is no word
+    if run $bus sh -ec 'while [ "$#" -gt 0 ]; do xfconf-query -c thunar -p "$1" -n -t "$2" -s "$3"; shift 3; done' sh \
+        /last-menubar-visible bool false \
+        /last-statusbar-visible bool false \
+        /misc-symbolic-icons-in-sidepane bool true \
+        /last-location-bar string ThunarLocationButtons \
+        /shortcuts-icon-size string THUNAR_ICON_SIZE_16; then
+        report ":: Thunar set."
+    else
+        echo "!!! Thunar was not set; the rest goes on." >&2
+    fi
 fi
 
 # dux-qt-runtime is only a library: this is the command that runs it.

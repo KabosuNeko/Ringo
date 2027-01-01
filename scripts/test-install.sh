@@ -27,13 +27,19 @@ REAL_CONFIG="$REAL_HOME/.config/ringo-shell/config.jsonc"
 real_before="$(stamp "$REAL_CONFIG")"
 
 # Stub the machine-facing commands: they only have to succeed, changing nothing.
-for tool in yay sudo cc systemctl gsettings xdg-mime fc-list; do
+for tool in yay sudo cc systemctl xdg-mime fc-list thunar; do
     printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/$tool"
     chmod +x "$STUB_BIN/$tool"
 done
 YAY_LOG="$STUB_BIN/yay.log"
 printf '#!/bin/sh\necho "$*" >> "%s"\n' "$YAY_LOG" > "$STUB_BIN/yay"
+CALLS="$STUB_BIN/calls.log"
+for tool in gsettings xfconf-query; do
+    printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$tool" "$CALLS" > "$STUB_BIN/$tool"
+    chmod +x "$STUB_BIN/$tool"
+done
 PATH="$STUB_BIN:$PATH"; export PATH
+export DBUS_SESSION_BUS_ADDRESS=unused
 
 # install.sh downloads the Maple Mono NF font from the GitHub API. This stub
 # keeps the test offline and makes the font step take its "no download
@@ -65,10 +71,19 @@ CONFIG="$FAKE_HOME/.config/ringo-shell/config.jsonc"
 pass "config.jsonc is the user's own copy"
 grep -q '^-S --needed ' "$YAY_LOG" && ! grep -v -- '--needed' "$YAY_LOG" || fail "yay would reinstall packages that are already there"
 pass "packages already installed are left alone"
-echo '{ "clockFormat": "h:mm AP" }' > "$CONFIG"
+grep -q 'gtk-theme Ringo$' "$CALLS" && grep -q 'icon-theme Reversal-Ringo$' "$CALLS" && grep -q 'cursor-theme Bibata-Modern-Amber$' "$CALLS" || fail "themes not set: $(cat "$CALLS")"
+pass "the GTK, icon and cursor themes are set"
+[ "$(grep -c '^xfconf-query -c thunar' "$CALLS")" -eq 5 ] || fail "Thunar should get five settings"
+pass "Thunar gets its look"
+grep -q 'Bibata-Modern-Amber was not downloaded' "$LOG" && [ -z "$(ls "$FAKE_HOME/.local/share/icons")" ] || fail "a failed cursor download should be reported and leave nothing"
+pass "a failed cursor download is reported and the install goes on"
+: > "$CALLS"
+printf '{\n  "clockFormat": "h:mm AP",\n  "iconTheme": "Papirus",\n  // "cursorTheme": "Old",\n  "cursorTheme": ""\n}\n' > "$CONFIG"
 run_install "$FAKE_HOME" --yes --non-interactive --profile core
 [ "$STATUS" -eq 0 ] && grep -q 'h:mm AP' "$CONFIG" || fail "a second install should keep the settings"
 pass "a second install keeps the settings"
+! grep -q 'icon-theme' "$CALLS" && grep -q 'cursor-theme' "$CALLS" || fail "only the icon theme was picked: $(cat "$CALLS")"
+pass "an icon theme picked in Settings stays"
 OLD_CONFIG="$OTHER_HOME/config.jsonc"
 mv "$CONFIG" "$OLD_CONFIG"; ln -s "$OLD_CONFIG" "$CONFIG"
 run_install "$FAKE_HOME" --yes --non-interactive --profile core
