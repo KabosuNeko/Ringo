@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: mediaCard
-    implicitHeight: Media.hasPlayer ? 116 : 0
+    implicitHeight: !Media.hasPlayer ? 0 : Media.choices.length > 1 ? 148 : 116
     radius: Theme.radiusLg
     color: Theme.cardBg
     visible: Media.hasPlayer
@@ -217,6 +217,50 @@ Rectangle {
                     text: mediaCard.time(Media.polledLength)
                     color: Theme.fg5
                     font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
+                }
+            }
+        }
+
+        // more than one player: the one to show and control
+        RowLayout {
+            visible: Media.choices.length > 1
+            Layout.fillWidth: true
+            spacing: 6
+
+            Repeater {
+                model: Media.choices
+
+                Rectangle {
+                    id: choice
+                    required property var modelData
+                    readonly property bool current: modelData === Media.player
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 22
+                    radius: Theme.radiusMd
+                    color: current ? Theme.accentSoft : choiceMouse.containsMouse ? Theme.chipBgHover : Theme.chipBg
+                    border.width: 1
+                    border.color: current ? Theme.accent : Theme.chipBorder
+
+                    Text {
+                        anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: choice.modelData.identity
+                        textFormat: Text.PlainText
+                        color: choice.current ? Theme.fg : Theme.fg4
+                        font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 500 }
+                        elide: Text.ElideRight
+                    }
+
+                    MouseArea {
+                        id: choiceMouse
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Show " + choice.modelData.identity
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Media.chosen = choice.modelData
+                    }
                 }
             }
         }

@@ -78,6 +78,8 @@ ShellRoot {
     eq("media keeps the last paused", Media.pickPlayer([pausedA, pausedB], pausedB), pausedB)
     eq("media any paused", Media.pickPlayer([stopped, pausedA], null), pausedA)
     eq("media none", Media.pickPlayer([], null), null)
+    eq("media the chosen one before the playing", Media.pickPlayer([playing, pausedA], playing, pausedA), pausedA)
+    eq("media a chosen one that stopped or left", [Media.pickPlayer([playing, stopped], null, stopped), Media.pickPlayer([playing], null, pausedA)].every(p => p === playing), true)
     eq("media youtube art", Media.artUrl("", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1"), "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
     eq("media own art wins", Media.artUrl("file:///a.png", "https://youtu.be/x"), "file:///a.png")
 

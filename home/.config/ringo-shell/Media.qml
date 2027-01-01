@@ -12,14 +12,17 @@ Singleton {
   property bool active: false
 
   property var lastPlayer: null
+  property var chosen: null // picked on the media card
+  // what the card offers to pick from
+  readonly property var choices: Mpris.players.values.filter(p => p.isPlaying || p.playbackState === MprisPlaybackState.Paused)
   readonly property var player: {
     const players = Mpris.players.values.map(p => ({
       player: p,
       isPlaying: p.isPlaying,
       paused: p.playbackState === MprisPlaybackState.Paused
     }))
-    const last = players.find(e => e.player === root.lastPlayer) || null
-    const picked = MediaLogic.pickPlayer(players, last)
+    const entry = p => players.find(e => e.player === p) || null
+    const picked = MediaLogic.pickPlayer(players, entry(root.lastPlayer), entry(root.chosen))
     return picked ? picked.player : null
   }
   // deferred: writing lastPlayer inside the change would re-run the binding above
