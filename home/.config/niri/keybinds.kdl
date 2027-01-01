@@ -41,7 +41,6 @@ binds {
     Mod+Shift+Y hotkey-overlay-title="Download the Copied Link" { spawn-sh "grab.sh link"; }
     Mod+Shift+U hotkey-overlay-title="Send Files (croc)" { spawn-sh "grab.sh send"; }
 
-
     // Windows & layout
     Mod+Q repeat=false { close-window; }
     Mod+Space { toggle-window-floating; }
@@ -122,7 +121,6 @@ binds {
     Mod+Shift+WheelScrollUp        { focus-column-left; }
     Mod+Ctrl+Shift+WheelScrollDown { move-column-right; }
     Mod+Ctrl+Shift+WheelScrollUp   { move-column-left; }
-
 
     Mod+U { focus-workspace-down; }
     Mod+I { focus-workspace-up; }

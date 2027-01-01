@@ -76,7 +76,6 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 
-# run executes a command, or only prints it under --dry-run.
 run() {
     if [ "$DRY_RUN" -eq 1 ]; then
         echo "[dry-run] $*"
@@ -85,16 +84,13 @@ run() {
     "$@"
 }
 
-# report prints the result of an action only when the action really ran;
-# --dry-run already printed the command itself.
+# silent under --dry-run: nothing was done
 report() {
     if [ "$DRY_RUN" -eq 0 ]; then
         echo "$1"
     fi
 }
 
-# ask answers a confirmation prompt: "y" for --yes, "n" without touching stdin
-# for --non-interactive, otherwise it reads the answer from stdin.
 ask() {
     if [ "$ASSUME_YES" -eq 1 ]; then
         printf "%s (y/n): y (--yes)\n" "$1"
@@ -259,11 +255,8 @@ elif ask "===> Install the Bibata-Modern-Amber cursor (2 MB download)?"; then
     fi
 fi
 
-# The shell, foot and the GTK defaults all name the Maple Mono NF family, so an
-# install without it would silently fall back to whatever fontconfig happens to
-# have. It is not packaged for pacman: fetch the upstream release zip into
-# ~/.local/share/fonts, the same way the other desktop configs install it.
-# Not gated on --profile: every profile needs the font to render correctly.
+# In every profile: the shell, foot and GTK name this font, and without it fontconfig quietly picks another.
+# From upstream, as the official repositories do not have it.
 if ask "===> Install the Maple Mono NF font (~20 MB download)?"; then
     MAPLE_FONT_DIR="$HOME/.local/share/fonts/maple-mono-nf"
     MAPLE_ASSET="MapleMono-NF-unhinted.zip"
@@ -280,9 +273,7 @@ if ask "===> Install the Maple Mono NF font (~20 MB download)?"; then
     elif command -v fc-list > /dev/null 2>&1 && fc-list :family 2> /dev/null | grep -q "Maple Mono NF"; then
         echo ":: Maple Mono NF already installed (found by fc-list)."
     else
-        # The asset URL only exists behind the release API, so the query cannot
-        # be a plain run() step: --dry-run prints it with the rest of the plan
-        # instead of executing it, which keeps a dry run off the network.
+        # not run(): its output is needed, and a dry run stays off the network
         maple_url=""
         if [ "$DRY_RUN" -eq 1 ]; then
             echo "[dry-run] curl -fsSL \"$MAPLE_API\" | jq -r '$MAPLE_JQ'"
@@ -307,8 +298,7 @@ if ask "===> Install the Maple Mono NF font (~20 MB download)?"; then
             else
                 MAPLE_ZIP="$(mktemp "${TMPDIR:-/tmp}/ringo-maple.XXXXXX.zip")" || exit 1
             fi
-            # Download first, then create the font directory: a failed download
-            # must not leave an empty directory behind.
+            # the download first: a failed one leaves no empty folder
             if run curl -fsSL "$maple_url" -o "$MAPLE_ZIP" &&
                 run mkdir -p "$MAPLE_FONT_DIR" &&
                 run unzip -o -q "$MAPLE_ZIP" -d "$MAPLE_FONT_DIR"; then

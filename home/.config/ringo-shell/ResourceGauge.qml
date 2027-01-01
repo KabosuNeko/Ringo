@@ -62,9 +62,7 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
-            // the card is wider than this row's content, and a ColumnLayout does
-            // not stretch a nested layout across it: without this the CPU/RAM
-            // block hugs the left edge while the network card's spans its card
+            // a ColumnLayout does not stretch a layout inside it
             Layout.alignment: Qt.AlignHCenter
             spacing: 14
 

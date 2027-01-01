@@ -50,7 +50,7 @@ export RINGO_APPS_DIR="$STUB_BIN"
 printf '#!/bin/sh\nexit 1\n' > "$STUB_BIN/curl"
 chmod +x "$STUB_BIN/curl"
 
-# 2. a target file stow does not own must abort before anything is linked.
+# a target file stow does not own must abort before anything is linked.
 mkdir -p "$FAKE_HOME/.config/niri"
 printf 'hand written config\n' > "$FAKE_HOME/.config/niri/config.kdl"
 run_install "$FAKE_HOME" --yes --non-interactive --profile core
@@ -61,7 +61,7 @@ pass "stow pre-flight message printed"
 [ "$(links "$FAKE_HOME")" -eq 0 ] || fail "symlinks were created before the abort"
 pass "zero symlinks in \$HOME after the abort"
 
-# 3. free target: the core install really deploys everything.
+# free target: the core install really deploys everything.
 rm -f "$FAKE_HOME/.config/niri/config.kdl"
 run_install "$FAKE_HOME" --yes --non-interactive --profile core
 [ "$STATUS" -eq 0 ] || fail "core install should succeed (status $STATUS)"
@@ -152,7 +152,7 @@ run_install "$FAKE_HOME" --yes --non-interactive --profile core
 [ "$STATUS" -eq 1 ] && grep -q 'qs was not built' "$LOG" || fail "a failed qs build should stop the install"
 pass "failed qs build stops the install"
 
-# 4. the font step runs (--yes), cannot download (curl stub) and must stay soft:
+# the font step runs (--yes), cannot download (curl stub) and must stay soft:
 grep -q "Install the MapleMono-NF-unhinted.zip release into" "$LOG" ||
     fail "font step should print the manual hint when the download is unavailable"
 pass "failed font download falls back to the manual hint"
@@ -160,12 +160,12 @@ pass "failed font download falls back to the manual hint"
     fail "font step wrote font files without a successful download"
 pass "no font files written when the download fails"
 
-# 5. dry run changes nothing and succeeds.
+# dry run changes nothing and succeeds.
 run_install "$OTHER_HOME" --dry-run --non-interactive --profile core
 [ "$STATUS" -eq 0 ] || fail "--dry-run should exit 0 (status $STATUS)"
 pass "--dry-run --non-interactive --profile core exits 0"
 
-# 6. the real $HOME was never touched by any of the above.
+# the real $HOME was never touched by any of the above.
 [ "$(stamp "$REAL_CONFIG")" = "$real_before" ] || fail "real \$HOME config.jsonc changed"
 pass "real \$HOME untouched"
 

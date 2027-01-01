@@ -101,7 +101,7 @@ Singleton {
     property color borderBgFocus: Qt.darker(root.walFg, 2.56)
 
     property color focusBg1: Qt.alpha(Qt.lighter(root.walBg, 2.09), root.surfaceOpacity)
-    property color focusBgL: Qt.alpha(Qt.lighter(root.walBg, 2.41), root.surfaceOpacity) // L == lighter
+    property color focusBgL: Qt.alpha(Qt.lighter(root.walBg, 2.41), root.surfaceOpacity)
 
     property color focusFg1: Qt.darker(root.walFg, 1.16)
 

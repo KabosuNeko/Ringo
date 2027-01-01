@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Color Picker for Niri Wayland
 COLOR=$(niri msg pick-color 2>/dev/null)
 if [ -n "$COLOR" ]; then
     printf "%s" "$COLOR" | wl-copy

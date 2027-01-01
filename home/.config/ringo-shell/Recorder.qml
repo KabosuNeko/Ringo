@@ -11,7 +11,6 @@ Singleton {
 
   property bool active: false
 
-  // pid file absent is the normal idle state, hence printErrors: false
   FileView {
     path: root.pidFile
     watchChanges: true

@@ -152,7 +152,6 @@ ShellRoot {
     }
   }
 
-  // Health report: engines, palette, state, external tools.
   IpcHandler {
     target: "doctor"
     function check(): string { return root.doctorReport() }
@@ -324,7 +323,7 @@ ShellRoot {
 
   Component.onCompleted: {
     root.checkBattery() // a shell started on a low battery warns now, not at the next 1% drop
-    root.reportConfigError() // a file broken before the start
+    root.reportConfigError()
     WeatherController.refresh()
     WallpaperController.start()
     NightLightController.start()
@@ -478,9 +477,7 @@ ShellRoot {
     }
   }
 
-  // refresh timer only runs while the weather UI is on screen
   readonly property bool weatherUiVisible: weatherPopup.shown || miniDashboardPanel.open
-  // playback timer stays off while the control center is closed
   Binding {
     target: Media
     property: "active"
@@ -492,7 +489,6 @@ ShellRoot {
     property: "active"
     value: root.weatherUiVisible
   }
-  // Opening the weather UI fetches immediately so it never shows stale data.
   onWeatherUiVisibleChanged: if (weatherUiVisible) WeatherController.refresh()
 
   // the island lives on the output that has keyboard focus
@@ -551,7 +547,6 @@ ShellRoot {
               : Math.ceil(box.height * box.dpi)
     }
 
-    // click outside a popover closes it
     MouseArea {
       anchors.fill: parent
       visible: box.popoverActive
@@ -661,7 +656,7 @@ ShellRoot {
       color: Qt.alpha(Theme.bg, Math.min(1, Theme.surfaceOpacity + 0.05))
 
       // one length for every island resize; bar-only changes (hover padding,
-      // a wider clock) glide in-out instead of snapping in 70 ms
+      // a wider clock) glide in-out
       Behavior on implicitHeight {
         enabled: !(notificationModule.active || box.activeOsd !== "")
         NumberAnimation {
@@ -843,7 +838,7 @@ ShellRoot {
         iconColor: box.batteryIconColor
         valueText: box.charging ? "Charging" : "Charging stopped"
         barWidth: 0
-        spacing: 5 // gap between battery icon and text
+        spacing: 5
       }
 
       NotificationPopup {
@@ -910,7 +905,6 @@ ShellRoot {
         sourceComponent: KeybindViewer { onCloseRequested: root.closeOverlays() }
       }
 
-      // control center opens on left click
       Item {
         id: controlCenterPanel
         anchors.fill: parent
@@ -931,7 +925,7 @@ ShellRoot {
           anchors.margins: 10
           spacing: 6
           opacity: controlCenterPanel.open ? 1 : 0
-          // content follows the island's morph instead of fading in mid-resize
+          // after the island has begun to grow
           Behavior on opacity {
             SequentialAnimation {
               PauseAnimation { duration: Theme.motionInstant }
@@ -992,7 +986,6 @@ ShellRoot {
         }
       }
 
-      // mini dashboard opens on right click
       Item {
         id: miniDashboardPanel
         anchors.fill: parent
@@ -1018,7 +1011,7 @@ ShellRoot {
           anchors.margins: 10
           spacing: 8
           opacity: miniDashboardPanel.open ? 1 : 0
-          // content follows the island's morph instead of fading in mid-resize
+          // after the island has begun to grow
           Behavior on opacity {
             SequentialAnimation {
               PauseAnimation { duration: Theme.motionInstant }

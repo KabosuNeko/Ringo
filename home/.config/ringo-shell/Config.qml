@@ -159,7 +159,7 @@ Singleton {
   // the keys config.jsonc itself holds: NiriSettings leaves the others to niri's own files
   property var saved: ({})
 
-  readonly property real paddingScale: 1 + (values.pillScale - 1) * 0.6  // sub linear, keep padding sane
+  readonly property real paddingScale: 1 + (values.pillScale - 1) * 0.6
 
   // whole numbers only where the property holds one
   readonly property var realKeys: ["pillScale", "dpiScale", "nightLightGamma", "nightLightLatitude", "nightLightLongitude",

@@ -3,7 +3,6 @@
 # second stops it. Modes: only-sound (system audio) | micro (mic only: wl-screenrec
 # takes one audio device) | no-sound.
 
-# Notifications go through the shell's own server when it is running.
 notify() { # summary, body, icon, urgency
     "$HOME/.local/bin/ringo-shell" call notify post "$1" "$2" "$3" "$4" > /dev/null 2>&1 || \
         notify-send -i "$3" "$1" "$2"

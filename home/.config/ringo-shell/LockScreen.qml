@@ -120,7 +120,7 @@ WlSessionLock {
           Layout.topMargin: 24
           implicitWidth: 260
           implicitHeight: 44
-          // input neutralised while a PAM conversation is in flight so a second Enter cannot queue
+          // a second Enter must not queue behind the check
           enabled: !LockController.authenticating
           placeholderText: LockController.authenticating ? "Checking…" : LockController.fingerprint ? "Password or finger" : "Password"
           echoMode: TextInput.Password
@@ -140,7 +140,6 @@ WlSessionLock {
           onAccepted: {
             if (passField.text.length === 0) return
             errorText.visible = false
-            // Async: the outcome arrives via LockController.unlockResult().
             LockController.tryUnlock(passField.text)
             passField.clear()
           }
@@ -214,7 +213,6 @@ WlSessionLock {
       precision: SystemClock.Minutes
     }
 
-    // PAM runs in the background; the outcome lands here.
     Connections {
       target: LockController
       function onUnlockResult(success, message) {
@@ -238,7 +236,6 @@ WlSessionLock {
       NumberAnimation { target: shakeOffset; property: "x"; to: 0; duration: Theme.motionInstant }
     }
 
-    // surfaces are created on lock and destroyed on unlock
     Component.onCompleted: passField.forceActiveFocus()
   }
 }
