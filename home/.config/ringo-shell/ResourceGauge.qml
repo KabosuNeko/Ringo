@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 Rectangle {
-    // Percentages tick every second; a fixed slot stops the pill resizing.
+    // The numbers tick every second; a fixed slot stops the pill resizing.
     TextMetrics {
         id: pctMetrics
         font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
@@ -12,7 +12,8 @@ Rectangle {
     component Gauge: RowLayout {
         id: gauge
         property string label
-        property int percent
+        property int value
+        property string unit: "%"
         property color barColor
         Layout.fillWidth: true
         spacing: 5
@@ -26,7 +27,7 @@ Rectangle {
             Rectangle {
                 anchors.bottom: parent.bottom
                 width: parent.width
-                height: parent.height * (gauge.percent / 100)
+                height: parent.height * Math.min(1, gauge.value / 100)
                 radius: Theme.radiusXs
                 color: gauge.barColor
                 Behavior on height { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easeOut } }
@@ -42,7 +43,7 @@ Rectangle {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: gauge.percent + "%"
+            text: gauge.value + gauge.unit
             color: Theme.fg4
             font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
             Layout.preferredWidth: pctMetrics.width
@@ -55,19 +56,15 @@ Rectangle {
     border.width: 1
     border.color: Theme.cardBorder
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 10
-        spacing: 4
+    GridLayout {
+        anchors.centerIn: parent
+        columns: 2
+        rowSpacing: 8
+        columnSpacing: 14
 
-        RowLayout {
-            Layout.fillWidth: true
-            // a ColumnLayout does not stretch a layout inside it
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 14
-
-            Gauge { label: "CPU"; percent: SystemMonitor.cpuPercent; barColor: Theme.accent }
-            Gauge { label: "RAM"; percent: SystemMonitor.ramPercent; barColor: Theme.warning }
-        }
+        Gauge { label: "CPU"; value: SystemMonitor.cpuPercent; barColor: Theme.accent }
+        Gauge { label: "RAM"; value: SystemMonitor.ramPercent; barColor: Theme.warning }
+        Gauge { label: "DISK"; value: SystemMonitor.diskPercent; barColor: Theme.success }
+        Gauge { visible: SystemMonitor.cpuTemp > 0; label: "TEMP"; value: SystemMonitor.cpuTemp; unit: "°"; barColor: Theme.deleting }
     }
 }

@@ -14,6 +14,8 @@ Singleton {
   property string txRate: "0 B/s"
   property int cpuPercent: 0
   property int ramPercent: 0
+  property int diskPercent: 0 // of /
+  property int cpuTemp: 0 // degrees C, 0 without a sensor
   property string uptime: "..."
   property string ip: "..."
   property string iface: "..."
@@ -52,6 +54,8 @@ Singleton {
       if (root.cpu) root.cpuPercent = System.cpuPercent(root.cpu, cpu)
       root.cpu = cpu
 
+      if (sensor.path.toString() !== "") root.cpuTemp = Math.round(Number(root.read(sensor)) / 1000)
+
       if (root.hardware.length === 0) return
       const traffic = System.traffic(root.read(netDev), root.hardware)
       if (root.traffic) {
@@ -70,6 +74,7 @@ Singleton {
     onTriggered: {
       root.uptime = System.uptime(parseFloat(root.read(uptimeFile)))
       links.running = true
+      disk.running = true
     }
   }
 
@@ -90,6 +95,25 @@ Singleton {
     }
   }
 
+  Process {
+    id: disk
+    command: ["df", "--output=pcent", "/"]
+    stdout: StdioCollector { onStreamFinished: root.diskPercent = parseInt(text.split("\n")[1]) || 0 }
+  }
+
+  // hwmon numbers change between boots: the driver's name says which one is the CPU (Intel, AMD)
+  Process {
+    running: true
+    command: ["sh", "-c", 'grep -lxE "coretemp|k10temp|zenpower" /sys/class/hwmon/hwmon*/name']
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const name = text.split("\n")[0]
+        if (name) sensor.path = name.replace(/name$/, "temp1_input")
+      }
+    }
+  }
+
+  FileView { id: sensor; preload: false; blockAllReads: true }
   FileView { id: meminfo; path: "/proc/meminfo"; preload: false; blockAllReads: true }
   FileView { id: stat; path: "/proc/stat"; preload: false; blockAllReads: true }
   FileView { id: netDev; path: "/proc/net/dev"; preload: false; blockAllReads: true }
