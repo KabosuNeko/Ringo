@@ -319,7 +319,7 @@ ShellRoot {
     { name: "fd",                needed: false, why: "launcher file search" },
     { name: "tmux",              needed: false, why: "launcher projects and sessions" },
     { name: "slurp",             needed: false, why: "region recording and screen tools" },
-    { name: "grim",              needed: false, why: "OCR and QR from the screen" },
+    { name: "grim",              needed: false, why: "OCR, QR and delayed or JPEG screenshots" },
     { name: "tesseract",         needed: false, why: "OCR" },
     { name: "zbarimg",           needed: false, why: "QR scanning" },
     { name: "qrencode",          needed: false, why: "QR codes" },

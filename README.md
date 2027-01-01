@@ -81,7 +81,7 @@ niri's columns on an endless strip: <kbd>Super</kbd> <kbd>R</kbd> changes the wi
 #### Notifications and OSD
 <img src="https://github.com/user-attachments/assets/eac5c5dc-3fc5-4e7e-b981-6dcbf6a940ef" alt="Two notifications and the volume display in the bar" width="100%" />
 
-Both grow out of the bar and shrink back into it. Quiet mode holds popups, by hand, at night or while recording.
+Both grow out of the bar and shrink back into it; popups can go to a corner instead. Quiet mode holds popups, by hand, at night or while recording.
 
 </td>
 </tr>
@@ -117,7 +117,7 @@ Both grow out of the bar and shrink back into it. Quiet mode holds popups, by ha
   libadwaita ones (Files, File Roller) when they are next started.
 - **Firefox**: vertical tabs, the buttons and the address box share one sidebar (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Z</kbd> hides it, the
   left edge calls it back), and <kbd>Ctrl</kbd> <kbd>L</kbd> opens the address bar as a launcher. It lives in [`firefox/`](firefox).
-- **Capture**: niri's own screenshots on <kbd>Print</kbd>; <kbd>Super</kbd> <kbd>F11</kbd> records with wl-screenrec, a
+- **Capture**: niri's own screenshots on <kbd>Print</kbd>, with a delay or as JPEG if you want; <kbd>Super</kbd> <kbd>F11</kbd> records with wl-screenrec, a
   screen or a region.
 - **More panels**: calendar, weather, a mini dashboard, a power menu, a searchable list of keys, and polkit's password prompt.
 
@@ -255,6 +255,11 @@ Settings covers all of it; `~/.config/ringo-shell/config.jsonc` is the same thin
 | `pillTopMargin` / `pillBottomMargin` | `9` / `26` | Vertical margins of the island |
 | `textFontFamily` / `nerdFontFamily` | `Maple Mono NF` | Text and icon fonts |
 | `pillScale` / `dpiScale` | `1.0` / `1.0` | Island scale and global DPI multiplier |
+| `textSize` | `12` | Text in the shell, 11 to 14 px |
+| `surfaceOpacity` | `0.8` | The bar and the panels, 0.7 to 1 |
+| `reduceMotion` | `false` | No animations in the shell or in niri |
+| `notificationPosition` | `island` | Or `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+| `notificationWidth` / `notificationCount` | `320` / `3` | Popup width; how many at once in a corner |
 | `notificationDisplayTime` | `3000` | Toast duration, ms |
 | `maxNotificationsInStack` | `20` | Notification history depth |
 | `avoidDuplicateNotifications` | `true` | Collapse repeats into `(n)` |
@@ -273,6 +278,8 @@ Settings covers all of it; `~/.config/ringo-shell/config.jsonc` is the same thin
 | `slideshowIntervalMinutes` | `30` | How often the slideshow rotates the wallpaper |
 | `idleDimSeconds` / `idleLockSeconds` | `600` / `900` | When the screen dims and the lock screen appears |
 | `idleScreenOffSeconds` / `idleSuspendSeconds` | `1800` / `3600` | When monitors power off; `0` disables auto-suspend |
+| `shotDelay` / `shotFormat` | `0` / `png` | Seconds before a screenshot; `png` or `jpeg` |
+| `shotPointer` / `shotCopy` / `shotNotify` | `true` | The pointer in the picture, a copy on the clipboard, a notification |
 | `lockFingerprint` | `false` | Unlock with a finger next to the password; needs `fprintd` and `fprintd-enroll` |
 
 Every key is at the top of [`Config.qml`](home/.config/ringo-shell/Config.qml).
@@ -317,8 +324,8 @@ ringo-shell call lock lock
 
 ## Hacking
 
-Read [AGENTS.md](AGENTS.md) first: architecture, conventions, and how to check a change. The tests in `scripts/` run on every
-push and pull request.
+Read [AGENTS.md](AGENTS.md) first: architecture, conventions, and how to check a change. `scripts/test-all.sh` runs every
+check, and CI runs it on each push and pull request.
 
 ## License
 
