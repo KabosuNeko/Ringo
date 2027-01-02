@@ -38,9 +38,9 @@ animations {
         curve "ease-out-quad"
     }
 
+    // a spring carries on at the speed of the touchpad swipe
     overview-open-close {
-        duration-ms 260
-        curve "ease-out-cubic"
+        spring damping-ratio=1.0 stiffness=700 epsilon=0.0001
     }
 
     recent-windows-close {
