@@ -10,7 +10,7 @@ ColumnLayout {
   Section { text: "Screenshots" }
   Setting {
     label: "Folder"
-    hint: "Print: a region, Ctrl+Print: the screen, Alt+Print: the window"
+    hint: "Print: a region, to draw on in satty; Ctrl+Print: the screen, Alt+Print: the window"
     Field { text: page.s.screenshotDir; placeholder: "~/Pictures/Screenshots"; onAccepted: t => Config.set("screenshotDir", t.trim() || "~/Pictures/Screenshots") }
   }
   Setting {
@@ -34,11 +34,11 @@ ColumnLayout {
   }
   Setting {
     label: "Include the pointer"
+    hint: "In a region only after a delay"
     Toggle { checked: page.s.shotPointer; onToggled: on => Config.set("shotPointer", on) }
   }
   Setting {
     label: "Copy to the clipboard"
-    hint: "With a delay, a JPEG or no copy, a region is picked with slurp instead of niri's own screen"
     Toggle { checked: page.s.shotCopy; onToggled: on => Config.set("shotCopy", on) }
   }
   Setting {

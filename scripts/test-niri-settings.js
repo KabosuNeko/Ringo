@@ -32,6 +32,7 @@ assert(all.includes('active-color "#abcdef"') && all.includes("position x=-1080 
 assert(all.includes('app-id="^org\\\\.gnome\\\\.x$"'))
 assert(config({ accentColor: "#abcdef" }).includes('tab-indicator {\n        active-color "#abcdef"'))
 assert(config({ shotDelay: 3 }).includes('Ctrl+Print { spawn "~/.local/bin/screenshot.sh" "screen" "3" "png" "true" "true" "true" '))
+assert(config({ screenshotDir: "~/Shots" }).includes('"true" "~/Shots" "screenshot_'))
 // quotes cannot leave the string
 assert(config({ kbOptions: 'a" } evil "' }).includes('options "a\\" } evil \\""'))
 

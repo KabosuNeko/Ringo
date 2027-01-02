@@ -54,6 +54,11 @@ window-rule {
 }
 
 window-rule {
+    match app-id=r#"\.satty$"#
+    open-floating true
+}
+
+window-rule {
     match app-id=r#"foot-scratchpad"#
     open-floating true
     default-column-width { fixed 960; }
