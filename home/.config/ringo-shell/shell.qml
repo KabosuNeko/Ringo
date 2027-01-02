@@ -633,11 +633,18 @@ ShellRoot {
 
       readonly property real barContentOpacity: !popoverActive && !notificationModule.active && box.activeOsd === "" ? 1 : 0
 
+      readonly property real barWidth: barRow.implicitWidth + (boxHover.hovered && !popoverActive ? 68 : 58) * Config.paddingScale
+      readonly property real barHeight: Math.max(barRow.implicitHeight, centerClock.implicitHeight) * Config.s.pillScale + 10
+      // not over an open panel: the pointer is there for the panel, which the popup hides
+      readonly property bool popupHovered: boxHover.hovered && notificationModule.active && !panelWindow.overlayActive
+
       // null: the island hugs the bar row
       readonly property var surfaceSize: {
         if (polkitOpen) return Qt.size(420, polkitSlot.openHeight + 28)
-        if (activeOsd !== "") return Qt.size(220, 40)
-        if (notificationModule.active) return Qt.size(Config.s.notificationWidth, notificationModule.current.actions.length > 0 ? 78 : 52)
+        if (activeOsd !== "") return Qt.size(Math.max(200, barWidth), barHeight)
+        if (notificationModule.active) return islandPopup.compact
+          ? Qt.size(Math.max(barWidth, Math.min(Config.s.notificationWidth - 40, islandPopup.implicitWidth + 28)), barHeight)
+          : Qt.size(Config.s.notificationWidth, islandPopup.implicitHeight + 24)
         switch (panel) {
         case "controlCenter": return Qt.size(410, ccColumn.implicitHeight + 20)
         case "cliphist": return cliphistSlot.item?.imgFullPreview ? Qt.size(400, 380) : Qt.size(460, 270)
@@ -651,10 +658,8 @@ ShellRoot {
         }
       }
 
-      readonly property real baseWidth: surfaceSize ? surfaceSize.width
-          : barRow.implicitWidth + (boxHover.hovered && !popoverActive ? 68 : 58) * Config.paddingScale
-      readonly property real baseHeight: surfaceSize ? surfaceSize.height
-          : Math.max(barRow.implicitHeight, centerClock.implicitHeight) * Config.s.pillScale + 10
+      readonly property real baseWidth: surfaceSize ? surfaceSize.width : barWidth
+      readonly property real baseHeight: surfaceSize ? surfaceSize.height : barHeight
 
       implicitWidth: baseWidth
       implicitHeight: baseHeight
@@ -668,20 +673,17 @@ ShellRoot {
       // a little more solid than the panels: its text is the smallest
       color: Qt.alpha(Theme.bg, Math.min(1, Theme.surfaceOpacity + 0.05))
 
-      // one length for every island resize; bar-only changes (hover padding,
-      // a wider clock) glide in-out
+      // one length for every island resize
       Behavior on implicitHeight {
-        enabled: !(notificationModule.active || box.activeOsd !== "")
         NumberAnimation {
           duration: Theme.motionOverlay
-          easing.type: box.popoverActive ? Theme.easeOut : Theme.easeInOut
+          easing.type: Theme.easeOut
         }
       }
       Behavior on implicitWidth {
-        enabled: !(notificationModule.active || box.activeOsd !== "")
         NumberAnimation {
           duration: Theme.motionOverlay
-          easing.type: box.popoverActive ? Theme.easeOut : Theme.easeInOut
+          easing.type: Theme.easeOut
         }
       }
 
@@ -833,7 +835,7 @@ ShellRoot {
           icon: volumeModule.icon
           iconColor: volumeModule.muted ? Theme.deleting : Theme.fg
           percent: volumeModule.vol / 100
-          barWidth: volumeModule.muted ? 90 : 110
+          dimmed: volumeModule.muted
           valueText: volumeModule.muted ? "muted" : volumeModule.vol + "%"
       }
 
@@ -842,7 +844,6 @@ ShellRoot {
           icon: BrightnessController.icon
           percent: BrightnessController.percent
           valueText: Math.round(BrightnessController.percent * 100) + "%"
-          barWidth: 100
       }
 
       OsdBar {
@@ -850,16 +851,25 @@ ShellRoot {
         icon: box.batteryIcon
         iconColor: box.batteryIconColor
         valueText: box.charging ? "Charging" : "Charging stopped"
-        barWidth: 0
-        spacing: 5
+        hasBar: false
       }
 
       NotificationPopup {
+        id: islandPopup
+        anchors { top: parent.top; topMargin: compact ? 0 : 12; horizontalCenter: parent.horizontalCenter }
+        width: (compact ? box.baseWidth : Config.s.notificationWidth) - 28
+        height: compact ? box.barHeight : implicitHeight
+        compact: !box.popupHovered && !notif?.critical
         active: notificationModule.active
                 && box.activeOsd === ""
                 && !box.polkitOpen
-        notif: notificationModule.current
-        onDismissRequested: notificationModule.dismiss(notificationModule.current._id)
+        // the last one stays in it while it fades out
+        Binding on notif {
+          when: notificationModule.current !== null
+          value: notificationModule.current
+          restoreMode: Binding.RestoreNone
+        }
+        onDismissRequested: notificationModule.dismiss(notif._id)
       }
 
       OverlaySlot {
@@ -1203,9 +1213,9 @@ ShellRoot {
     }
   }
 
-  NotificationModule { id: notificationModule; visible: false; overlayOpen: panelWindow.overlayActive }
+  NotificationModule { id: notificationModule; visible: false; overlayOpen: panelWindow.overlayActive; held: box.popupHovered }
   LazyLoader {
-    active: !notificationModule.onIsland && notificationModule.current !== null && !LockController.locked
+    active: !notificationModule.onIsland && !LockController.locked
     NotificationCorner { screen: root.barScreen; source: notificationModule; dpi: box.dpi }
   }
 

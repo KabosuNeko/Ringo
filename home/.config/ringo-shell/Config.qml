@@ -59,7 +59,7 @@ Singleton {
     property string launcherMode: "apps"
     property string searchUrl: "" // "" asks Firefox's own engine; else a page with %s
     property string notificationPosition: "island" // island, top-left, top-right, bottom-left or bottom-right
-    property int notificationWidth: 320
+    property int notificationWidth: 380
     property int notificationCount: 3 // at once, in a corner; the island holds one
     property bool notificationSound: false
     property bool quietHours: false

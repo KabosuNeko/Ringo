@@ -21,6 +21,13 @@ Item {
   property bool overlayOpen: false
   onOverlayOpenChanged: if (current?.critical) { start(current); armTimer() }
 
+  // the pointer is on the island's popup: it stays, and gets its whole time again afterwards
+  property bool held: false
+  onHeldChanged: {
+    if (!held && current) start(current)
+    armTimer()
+  }
+
   property int _idCounter: 0
   property var notifications: []
   readonly property var notificationsReversed: notifications.slice().reverse()
@@ -105,7 +112,7 @@ Item {
   function armTimer(): void {
     const next = Math.min(...popups.map(e => until[e._id]))
     hideTimer.stop()
-    if (next === Infinity) return // no popup, or only critical ones
+    if (held || next === Infinity) return // no popup, or only critical ones
     hideTimer.interval = Math.max(1, next - Date.now())
     hideTimer.start()
   }

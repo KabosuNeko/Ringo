@@ -42,6 +42,14 @@ ShellRoot {
     },
     () => {
       check("then the next", "b | c")
+      m.held = true
+    },
+    () => {
+      check("the pointer on it holds it", "b | c")
+      m.held = false
+    },
+    () => {
+      check("and lets it go", "c | ")
       m.clearAll()
       Config.s.notificationPosition = "top-right"
       Config.s.notificationCount = 2

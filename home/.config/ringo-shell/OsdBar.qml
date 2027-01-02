@@ -8,39 +8,39 @@ Item {
     property bool active: false
     property string icon: ""
     property real percent: 0 // 0.0 - 1.0
+    property bool hasBar: true
+    property bool dimmed: false
     property string valueText: "" // e.g. "muted" or "72%" or "charging"
-    property int spacing: 10
 
-    property int barWidth: 110
-
-    anchors.centerIn: parent
+    anchors.fill: parent
     opacity: active ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: Theme.motionBase } }
 
     RowLayout {
         anchors.centerIn: parent
-        spacing: root.spacing
+        width: root.hasBar ? parent.width - 28 : implicitWidth
+        spacing: root.hasBar ? 10 : 5
 
         Text {
             text: root.icon
             color: root.iconColor || Theme.fg
-            font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg }
+            font { family: Theme.nerdFontFamily; pixelSize: Theme.fontLg * Config.s.pillScale }
         }
 
         Rectangle {
-            Layout.preferredWidth: root.barWidth; Layout.preferredHeight: 8
-            radius: 4
-            color: Theme.cardBg
-            border.width: 1
-            border.color: Theme.cardBorder
-            visible: root.barWidth > 0
+            Layout.fillWidth: true
+            Layout.preferredHeight: 4
+            radius: height / 2
+            color: Theme.chipBgHover
+            visible: root.hasBar
 
             Rectangle {
-                width: parent.width * root.percent
+                width: parent.width * Math.min(1, root.percent)
                 height: parent.height
-                radius: 4
+                radius: height / 2
                 color: Theme.accent
+                opacity: root.dimmed ? 0.4 : 1
                 Behavior on width {
                     NumberAnimation {
                         duration: Theme.motionFast
@@ -51,9 +51,12 @@ Item {
         }
 
         Text {
+            // as wide as "muted", so the bar keeps its length from 9% to 100%
+            Layout.minimumWidth: root.hasBar ? 38 * Theme.textScale * Config.s.pillScale : 0
+            horizontalAlignment: Text.AlignRight
             text: root.valueText
             color: Theme.fg
-            font { family: Theme.fontFamily; pixelSize: Theme.fontXs; weight: 600 }
+            font { family: Theme.fontFamily; pixelSize: Theme.fontXs * Config.s.pillScale; weight: 600 }
         }
     }
 }

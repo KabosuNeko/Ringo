@@ -81,7 +81,7 @@ niri's columns on an endless strip: <kbd>Super</kbd> <kbd>R</kbd> changes the wi
 #### Notifications and OSD
 <img src="https://github.com/user-attachments/assets/eac5c5dc-3fc5-4e7e-b981-6dcbf6a940ef" alt="Two notifications and the volume display in the bar" width="100%" />
 
-Both grow out of the bar and shrink back into it; popups can go to a corner instead. Quiet mode holds popups, by hand, at night or while recording.
+Volume and brightness show inside the bar. A popup is one line there; point at it and it opens into a card and waits. An arrow means it has buttons. Critical ones open by themselves. Popups can go to a corner instead. Quiet mode holds popups, by hand, at night or while recording.
 
 </td>
 </tr>
@@ -260,7 +260,7 @@ Settings covers all of it; `~/.config/ringo-shell/config.jsonc` is the same thin
 | `surfaceOpacity` | `0.8` | The bar and the panels, 0.7 to 1 |
 | `reduceMotion` | `false` | No animations in the shell or in niri |
 | `notificationPosition` | `island` | Or `top-left`, `top-right`, `bottom-left`, `bottom-right` |
-| `notificationWidth` / `notificationCount` | `320` / `3` | Popup width; how many at once in a corner |
+| `notificationWidth` / `notificationCount` | `380` / `3` | Popup width, opened; how many at once in a corner |
 | `notificationDisplayTime` | `3000` | Toast duration, ms |
 | `maxNotificationsInStack` | `20` | Notification history depth |
 | `avoidDuplicateNotifications` | `true` | Collapse repeats into `(n)` |
