@@ -1,0 +1,26 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  // an apple: ringo
+  "logo": {
+    "type": "file-raw",
+    "source": "~/.config/fastfetch/apple.txt",
+    "padding": { "top": 1, "left": 2, "right": 4 }
+  },
+  "display": {
+    "separator": "",
+    "color": { "keys": "blue" },
+    "key": { "width": 9 }
+  },
+  "modules": [
+    "break",
+    { "type": "title", "color": { "user": "blue", "at": "90", "host": "blue" } },
+    { "type": "os", "key": "os", "format": "{name}" },
+    { "type": "kernel", "key": "kernel", "format": "{release}" },
+    { "type": "uptime", "key": "uptime" },
+    { "type": "wm", "key": "wm", "format": "{pretty-name} {version}" },
+    { "type": "memory", "key": "memory", "format": "{used} / {total}" },
+    "break",
+    { "type": "colors", "symbol": "circle" },
+    "break"
+  ]
+}

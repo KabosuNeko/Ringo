@@ -217,6 +217,7 @@ bluetoothctl
 | **[pywal16](https://github.com/eylles/pywal16)** | Palette from the wallpaper, with templates for niri, foot, GTK, Qt and Equicord; pywalfox takes it to Firefox |
 | **[wlsunset](https://git.sr.ht/~kennylevinsen/wlsunset)** | Night light that follows the sun, started and watched by the shell |
 | **[foot](https://codeberg.org/dnkl/foot), fish, tmux** | Terminal, shell, sessions |
+| **[fastfetch](https://github.com/fastfetch-cli/fastfetch)** | System summary, with an apple |
 | **cliphist, wl-screenrec** | Clipboard history, screen recording |
 | **WirePlumber** | A headset you plug in becomes the output |
 | **fcitx5** | Input methods |
