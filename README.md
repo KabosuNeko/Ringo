@@ -117,7 +117,7 @@ Both grow out of the bar and shrink back into it; popups can go to a corner inst
   libadwaita ones (Files, File Roller) when they are next started.
 - **Firefox**: vertical tabs, the buttons and the address box share one sidebar (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Z</kbd> hides it, the
   left edge calls it back), and <kbd>Ctrl</kbd> <kbd>L</kbd> opens the address bar as a launcher. It lives in [`firefox/`](firefox).
-- **Capture**: <kbd>Print</kbd> picks a region and opens it in satty to draw on, with a delay or as JPEG if you want; <kbd>Super</kbd> <kbd>F11</kbd> records with wl-screenrec, a
+- **Capture**: niri's own screenshots on <kbd>Print</kbd>, with a delay or as JPEG if you want; <kbd>Super</kbd> <kbd>F11</kbd> records with wl-screenrec, a
   screen or a region.
 - **More panels**: calendar, weather, a mini dashboard, a power menu, a searchable list of keys, and polkit's password prompt.
 
@@ -212,7 +212,7 @@ bluetoothctl
 
 | Part | Job |
 |---|---|
-| **[niri](https://github.com/YaLTeR/niri)** | Compositor: scrollable tiling, blur, shadows, overview |
+| **[niri](https://github.com/YaLTeR/niri)** | Compositor: scrollable tiling, blur, shadows, overview, screenshots |
 | **ringo-shell** | Everything you see around the windows, in plain QML and JavaScript on [dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime) |
 | **[pywal16](https://github.com/eylles/pywal16)** | Palette from the wallpaper, with templates for niri, foot, GTK, Qt and Equicord; pywalfox takes it to Firefox |
 | **[wlsunset](https://git.sr.ht/~kennylevinsen/wlsunset)** | Night light that follows the sun, started and watched by the shell |

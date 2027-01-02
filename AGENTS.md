@@ -36,7 +36,7 @@ State split (do not mix these):
 | `home/.config/ringo-shell/` | The shell: `shell.qml`, panels, controllers, `Config.qml`, `Theme.qml` |
 | `home/.config/niri/autostart.kdl` | What starts with the session; the night light is started by `NightLightController`, not from here |
 | `home/.config/niri/` | Compositor config: `config.kdl` includes `keybinds/rules/settings/autostart.kdl` |
-| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh`, `tmux-session.sh` (shows a session), `clip-store.sh` (what `wl-paste --watch` runs), `grab.sh` (OCR, QR, downloads, croc), `screenshot.sh` (Print: slurp, grim, satty), `ringo-update` (pull, link, build `qs`), `ringo-colors` (the palette, to every app) |
+| `home/.local/bin/` | User scripts: `ringo-shell`, `record.sh`, `color-picker.sh`, `scratchpad.sh`, `tmux-session.sh` (shows a session), `clip-store.sh` (what `wl-paste --watch` runs), `grab.sh` (OCR, QR, downloads, croc), `screenshot.sh` (Print, once Settings > Capture changed something), `ringo-update` (pull, link, build `qs`), `ringo-colors` (the palette, to every app) |
 | `home/.config/ringo-shell/settings/` | The Settings window: `SettingsWindow.qml`, one `Set<Name>.qml` per page, and its controls |
 | `firefox/` | userChrome.css, userContent.css, user.js; `install.sh` links them into every profile. Same as Loom's, so keep the `--loom-*` names |
 | `home/.local/share/themes/Ringo/` | The GTK 3 and GTK 4 theme; libadwaita only reads `gtk-4.0/gtk.css` in `~/.config` |

@@ -64,7 +64,7 @@ function config(s, saved, extra) {
     const binds = []
     if (s.defaultTerminal !== "foot")
         binds.push("Mod+Return hotkey-overlay-title=" + str("Open a Terminal: " + s.defaultTerminal) + " { spawn " + str(s.defaultTerminal) + "; }")
-    if (has("shotDelay", "shotFormat", "shotPointer", "shotCopy", "shotNotify", "screenshotDir", "screenshotName"))
+    if (s.shotDelay > 0 || s.shotFormat !== "png" || !s.shotPointer || !s.shotCopy || !s.shotNotify)
         for (const [key, what] of [["Print", "region"], ["Ctrl+Print", "screen"], ["Alt+Print", "window"]])
             binds.push(key + " { spawn " + ["~/.local/bin/screenshot.sh", what, s.shotDelay, s.shotFormat === "jpeg" ? "jpeg" : "png",
                 s.shotPointer, s.shotCopy, s.shotNotify, s.screenshotDir, s.screenshotName].map(str).join(" ") + "; }")

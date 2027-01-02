@@ -1,14 +1,13 @@
 #!/bin/sh
-# Print: slurp picks the region, grim takes it and satty draws on it; a screen or a window is saved at once.
-#   screenshot.sh region|screen|window [<delay> png|jpeg <pointer> <copy> <notify> <folder> <name>]
-# niri.js writes the binds with all of them once Settings > Capture changed something.
+# Print, once Settings > Capture changed something; niri.js writes the binds that run it:
+#   screenshot.sh region|screen|window <delay> png|jpeg <pointer> <copy> <notify> <folder> <name>
+# niri takes the picture where it can: it has no delay and no JPEG, and always copies. grim does the rest.
 set -u
-what=$1 delay=${2:-0} format=${3:-png} pointer=${4:-true} copy=${5:-true} notify=${6:-true}
-folder=${7:-"~/Pictures/Screenshots"} name=${8:-screenshot_%Y-%m-%d_%H-%M-%S}
+what=$1 delay=$2 format=$3 pointer=$4 copy=$5 notify=$6 folder=$7 name=$8
 
-# niri takes a window whole, also where another one covers it, but has no delay and no JPEG, and always copies
-if [ "$what$delay$format$copy" = window0pngtrue ]; then
-    exec niri msg action screenshot-window --show-pointer "$pointer" --send-notification "$notify"
+if [ "$delay$format$copy" = 0pngtrue ]; then
+    case $what in region) action=screenshot ;; *) action=screenshot-$what ;; esac
+    exec niri msg action "$action" --show-pointer "$pointer" --send-notification "$notify"
 fi
 
 note() { # icon, title, body
@@ -22,8 +21,6 @@ if [ "$what" = region ]; then
     # slurp's own shade has to leave the screen first
     sleep 0.1
     set -- -g "$area"
-    # until it is moved, the pointer is on the corner where the region was let go
-    [ "$delay" != 0 ] || pointer=false
 fi
 sleep "$delay"
 case $what in
@@ -41,16 +38,6 @@ esac
 shot=$(mktemp --suffix=.png) || exit 1
 trap 'rm -f "$shot"' EXIT
 grim "$@" "$shot" || fail "grim could not read the screen"
-if [ "$what" = region ]; then
-    # Enter, Ctrl+C and Ctrl+S write the picture back and go on below; Esc leaves it unwritten. Without satty the plain one stays
-    edited=$shot.edited.png
-    trap 'rm -f "$shot" "$edited"' EXIT
-    if satty --filename "$shot" --output-filename "$edited" --early-exit all --initial-tool arrow --disable-notifications \
-        --copy-command wl-copy --save-after-copy --actions-on-enter save-to-file,exit --actions-on-escape exit; then
-        [ -s "$edited" ] || exit 0
-        mv "$edited" "$shot"
-    fi
-fi
 # as PNG whatever the file is: few apps paste a JPEG
 [ "$copy" = false ] || wl-copy --type image/png < "$shot"
 

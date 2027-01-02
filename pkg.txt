@@ -43,7 +43,6 @@ wl-screenrec-git
 slurp
 qrencode
 grim
-satty
 zbar
 tesseract
 tesseract-data-eng

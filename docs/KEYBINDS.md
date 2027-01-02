@@ -47,9 +47,9 @@ Regenerate with `scripts/gen-keybinds-doc.sh` after changing either file
 
 | Keys | Action |
 | :--- | :--- |
-| `Print` | Screenshot a Region and Draw on It — `spawn-sh "screenshot.sh region"` |
-| `Ctrl+Print` | Screenshot the Screen — `spawn-sh "screenshot.sh screen"` |
-| `Alt+Print` | Screenshot the Window — `spawn-sh "screenshot.sh window"` |
+| `Print` | `screenshot` |
+| `Ctrl+Print` | `screenshot-screen` |
+| `Alt+Print` | `screenshot-window` |
 | `Mod+F11` | Record Screen — `spawn-sh "record.sh"` |
 | `Mod+Shift+T` | Copy Text from the Screen (OCR) — `spawn-sh "grab.sh text"` |
 | `Mod+Shift+X` | Scan a QR Code on the Screen — `spawn-sh "grab.sh qr"` |

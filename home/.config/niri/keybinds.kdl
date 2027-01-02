@@ -31,9 +31,9 @@ binds {
     Mod+Alt+L repeat=false allow-when-locked=true hotkey-overlay-title="Lock Screen" { spawn-sh "ringo-shell call lock lock || ringo-shell"; } // a dead shell is started again, locked
 
     // Screenshots & media
-    Print hotkey-overlay-title="Screenshot a Region and Draw on It" { spawn-sh "screenshot.sh region"; }
-    Ctrl+Print hotkey-overlay-title="Screenshot the Screen" { spawn-sh "screenshot.sh screen"; }
-    Alt+Print hotkey-overlay-title="Screenshot the Window" { spawn-sh "screenshot.sh window"; }
+    Print { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
 
     Mod+F11 hotkey-overlay-title="Record Screen" { spawn-sh "record.sh"; }
     Mod+Shift+T hotkey-overlay-title="Copy Text from the Screen (OCR)" { spawn-sh "grab.sh text"; }
