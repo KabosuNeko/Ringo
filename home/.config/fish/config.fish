@@ -8,48 +8,25 @@ status is-interactive; or return
 # colours: pywal16's colors.fish, set as universal variables by ringo-colors on each change, so every open fish
 # takes them at once
 
-function fish_greeting
-    echo
-    set -l current_time (date +"%-I:%M%P")
-    set -l uptime_text (uptime -p | string replace -r '^up ' '')
-    set -l kernel (uname -r)
-
-    set_color -b black
-    printf " "
-
-    set_color brblack
-    printf "it's  "
-    set_color blue
-    printf "%s  " $current_time
-    set_color green
-    printf "%s  " "$uptime_text"
-    set_color magenta
-    printf "%s " $kernel
-
-    set_color normal
-    echo
-end
+set -g fish_greeting
 
 function fish_prompt
+    set -l last $status
     echo
-
-    set -l shell_path /bin/fish
-    set -l user_name "$USER"
-    set -l cwd (prompt_pwd)
-
-    set_color -b black brwhite
-    printf " %s " $shell_path
-
-    set_color -b brblack brwhite
-    printf " %s " $user_name
-
-    set_color -b blue black
-    printf " %s " $cwd
-
-    set_color normal
+    if set -q SSH_CONNECTION
+        set_color brblack
+        printf '%s ' $hostname
+    end
     set_color blue
-    printf " ❯ "
-
+    printf '%s' (prompt_pwd -D 2)
+    set_color brblack
+    fish_git_prompt ' %s'
+    if test $last -eq 0
+        set_color blue
+    else
+        set_color e32626 # Theme.deleting: the palette's red can be any colour
+    end
+    printf ' ❯ '
     set_color normal
 end
 
