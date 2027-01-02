@@ -79,7 +79,7 @@ niri's columns on an endless strip: <kbd>Super</kbd> <kbd>R</kbd> changes the wi
 <td width="50%" valign="top">
 
 #### Notifications and OSD
-<img src="https://github.com/user-attachments/assets/eac5c5dc-3fc5-4e7e-b981-6dcbf6a940ef" alt="Two notifications and the volume display in the bar" width="100%" />
+<img src="https://github.com/user-attachments/assets/d0fcb7a8-43cb-4aa7-bc57-d61a608967f2" alt="Two notifications and the volume display in the bar" width="100%" />
 
 Volume and brightness show inside the bar. A popup is one line there; point at it and it opens into a card and waits. An arrow means it has buttons. Critical ones open by themselves. Popups can go to a corner instead. Quiet mode holds popups, by hand, at night or while recording.
 
